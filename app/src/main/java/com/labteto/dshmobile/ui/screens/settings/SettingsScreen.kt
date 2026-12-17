@@ -90,6 +90,7 @@ import com.labteto.dshmobile.core.wire.dto.PluginInventoryEntry
 import com.labteto.dshmobile.core.wire.dto.PluginInventorySnapshot
 import com.labteto.dshmobile.distribution.BuiltInSettingsSection
 import com.labteto.dshmobile.distribution.Distribution
+import com.labteto.dshmobile.distribution.rememberBuiltInHarnessVersion
 import com.labteto.dshmobile.distribution.SupportSettingsRows
 import com.labteto.dshmobile.distribution.UpdateSettingsRows
 import com.labteto.dshmobile.termux.HarnessControl
@@ -1165,12 +1166,13 @@ private fun SessionDataSection(
 
 @Composable
 private fun AboutVersionSection() {
+    val protocolVersion = rememberBuiltInHarnessVersion() ?: DshCore.PROTOCOL_BASELINE
     SettingsSectionCard(SettingsSection.AboutVersion.titleRes) {
         SettingsNoteRow(
             stringResource(
                 R.string.settings_about_version,
                 BuildConfig.VERSION_NAME,
-                DshCore.PROTOCOL_BASELINE,
+                protocolVersion,
             ),
         )
     }

@@ -28,7 +28,12 @@ object DshCore {
      * 0.2.1-rc.2 is the first baseline this client *writes into* a stream: the terminal moved from
      * `terminal/write` and `terminal/resize` calls onto the uplink of one `terminal/attach` stream.
      * Hosts before 0.2.1-alpha.3 still get the follow-and-call terminal.
+     *
+     * The displayed baseline follows the host line this fork now targets. The wire itself stays
+     * unversioned; the contract fixture below still pins the older 0.2.1-rc.2 transcription.
      */
-    const val PROTOCOL_BASELINE = "0.2.1-rc.2"
+    const val PROTOCOL_BASELINE = "0.3.0-rc.3"
+
+    /** Commit of the pinned 0.2.1-rc.2 wire fixture used by the core contract tests. */
     const val PROTOCOL_COMMIT = "687f282e8625c6b8d11ff58211a90524be2e4317"
 }

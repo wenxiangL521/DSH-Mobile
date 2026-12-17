@@ -119,6 +119,7 @@ import com.labteto.dshmobile.core.wire.dto.SessionStatsView
 import com.labteto.dshmobile.core.wire.dto.SubagentListEntry
 import com.labteto.dshmobile.core.wire.dto.TokenUsageView
 import com.labteto.dshmobile.data.ActionOutcome
+import com.labteto.dshmobile.distribution.rememberBuiltInHarnessVersion
 import com.labteto.dshmobile.data.ArchiveOutcome
 import com.labteto.dshmobile.data.CommandOutcome
 import com.labteto.dshmobile.data.PermissionSwitchResult
@@ -822,6 +823,8 @@ private fun SessionCard(
     }
     val address = host?.displayAddress
     val identityLine = listOfNotNull(modeLabel, address).joinToString(" · ")
+    val builtInVersion = rememberBuiltInHarnessVersion()
+    val protocolVersion = if (host?.isLoopback == true) builtInVersion ?: DshCore.PROTOCOL_BASELINE else DshCore.PROTOCOL_BASELINE
     val modelName = modelDisplayName(models)
     val presetLabel = session.agentPreset?.let { agentPresetLabel(it, presets) }
 
@@ -859,7 +862,7 @@ private fun SessionCard(
                     )
                 }
                 Text(
-                    stringResource(R.string.connect_protocol_baseline, DshCore.PROTOCOL_BASELINE),
+                    stringResource(R.string.connect_protocol_baseline, protocolVersion),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
@@ -1718,6 +1721,8 @@ private fun WorkflowRow(workflows: List<WorkflowView>) {
 @Composable
 private fun HostCard(hostInfo: HostDescription?, host: HostConfig?, models: SessionModelsValue?) {
     val colors = MaterialTheme.colorScheme
+    val builtInVersion = rememberBuiltInHarnessVersion()
+    val protocolVersion = if (host?.isLoopback == true) builtInVersion ?: DshCore.PROTOCOL_BASELINE else DshCore.PROTOCOL_BASELINE
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = colors.surfaceBright),
@@ -1755,7 +1760,7 @@ private fun HostCard(hostInfo: HostDescription?, host: HostConfig?, models: Sess
             )
         }
         Text(
-            stringResource(R.string.connect_protocol_baseline, DshCore.PROTOCOL_BASELINE),
+            stringResource(R.string.connect_protocol_baseline, protocolVersion),
             style = MaterialTheme.typography.labelSmall,
             color = colors.onSurfaceVariant,
         )

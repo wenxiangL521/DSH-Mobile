@@ -1,6 +1,6 @@
 # Compatibility
 
-DSH Mobile speaks the DeepSeek Harness web-client protocol over `/api`. The protocol is not versioned on the wire, so the app pins the harness release its call shapes were checked against. `DshCore.PROTOCOL_BASELINE` is shown in Settings → About.
+DSH Mobile speaks the DeepSeek Harness web-client protocol over `/api`. The protocol is not versioned on the wire, so the app pins the harness release its call shapes were checked against. `DshCore.PROTOCOL_BASELINE` is shown in Settings → About and Details; this fork tracks the 0.3 host line (`0.3.0-rc.3`), and Android additionally shows the installed built-in runtime version when the connection is loopback. The core contract fixtures below still record the older 0.2.1-rc.2 shapes they pin.
 
 ## Harness
 

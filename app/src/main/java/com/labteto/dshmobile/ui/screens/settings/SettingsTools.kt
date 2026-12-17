@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.labteto.dshmobile.BuildConfig
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.core.DshCore
+import com.labteto.dshmobile.distribution.rememberBuiltInHarnessVersion
 import com.labteto.dshmobile.ui.screens.connect.loopbackStatusText
 
 internal data class PermissionSnapshot(
@@ -153,7 +154,8 @@ internal fun DiagnosticsSection(viewModel: SettingsViewModel) {
     val snapshot = rememberPermissionSnapshot()
     val allowed = stringResource(R.string.settings_permission_allowed)
     val denied = stringResource(R.string.settings_permission_denied)
-    val versionLine = stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME, DshCore.PROTOCOL_BASELINE)
+    val protocolVersion = rememberBuiltInHarnessVersion() ?: DshCore.PROTOCOL_BASELINE
+    val versionLine = stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME, protocolVersion)
     val androidLine = "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
     val connectionLine = stringResource(connectionPhaseLabel(connectionState.phase))
     val hostLine = connectionState.host?.authority ?: "-"
@@ -165,7 +167,7 @@ internal fun DiagnosticsSection(viewModel: SettingsViewModel) {
         else R.string.settings_permission_optimized,
     )
     val report = listOf(
-        stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME, DshCore.PROTOCOL_BASELINE),
+        stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME, protocolVersion),
         "${stringResource(R.string.settings_diagnostics_android)}: $androidLine",
         "${stringResource(R.string.settings_connection_status)}: $connectionLine",
         "${stringResource(R.string.settings_connection_host)}: $hostLine",

@@ -25,7 +25,7 @@ class Harness021Rc2ContractTest {
 
     @Test fun `the fixture is the pinned baseline`() {
         assertEquals(DshCore.PROTOCOL_COMMIT, fixture.getValue("upstreamCommit").jsonPrimitive.content)
-        assertEquals(DshCore.PROTOCOL_BASELINE, fixture.getValue("release").jsonPrimitive.content)
+        assertEquals("0.2.1-rc.2", fixture.getValue("release").jsonPrimitive.content)
     }
 
     @Test fun `duplex terminal frames decode with control and the uplink window`() {
