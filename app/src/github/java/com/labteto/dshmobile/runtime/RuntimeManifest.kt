@@ -91,6 +91,23 @@ data class RuntimeManifest(
         val debianArch: String = "",
         val proot: List<AssetFile> = emptyList(),
         val layers: List<Layer>,
+        /** Optional base layer variant that also carries LXQt, TigerVNC and fonts. */
+        val desktopBase: Layer? = null,
+        /** Optional incremental feature layers on top of the base; absent in older manifests. */
+        val features: List<Feature> = emptyList(),
+    )
+
+    /**
+     * An optional incremental layer stack on top of the ABI's base layer (for example the
+     * desktop). Each layer's [Layer.owns] says which guest paths it may write and [Layer.excludes]
+     * carves out paths it promises not to touch. [requiresBase] pins the feature to the base layer
+     * id it was built against.
+     */
+    @Serializable
+    data class Feature(
+        val id: String,
+        val requiresBase: String,
+        val layers: List<Layer>,
     )
 
     @Serializable
@@ -146,7 +163,8 @@ data class RuntimeManifest(
         if (!assetBaseUrl.startsWith("https://") || !assetBaseUrl.endsWith("/")) {
             throw ManifestException("assetBaseUrl must be https and end with /")
         }
-        if (!runtime.entrypoint.startsWith("/")) throw ManifestException("entrypoint ${runtime.entrypoint}")
+        if (!isGuestPath(runtime.entrypoint)) throw ManifestException("entrypoint ${runtime.entrypoint}")
+        if (!isGuestPath(runtime.resolvConf)) throw ManifestException("resolvConf ${runtime.resolvConf}")
         if (runtime.readinessPrefix.isBlank()) throw ManifestException("readinessPrefix is empty")
         previous?.let { p ->
             if (!p.manifestUrl.startsWith("https://") || !p.manifestUrl.endsWith("/manifest.json")) {
@@ -175,9 +193,67 @@ data class RuntimeManifest(
                 if (layer.compression != "zstd") throw ManifestException("$abi ${layer.name}: compression ${layer.compression}")
                 if (layer.id.isBlank()) throw ManifestException("$abi ${layer.name}: empty id")
                 if (layer.unpackedSize < 0 || layer.entries < 0) throw ManifestException("$abi ${layer.name}: negative sizes")
+                checkLayerPaths(abi, layer.name, layer)
+            }
+            arch.desktopBase?.let { layer ->
+                checkAsset(abi, layer.file, layer.size, layer.sha256)
+                if (layer.name != LAYER_BASE) throw ManifestException("$abi desktopBase name ${layer.name}")
+                if (layer.compression != "zstd") throw ManifestException("$abi desktopBase: compression ${layer.compression}")
+                if (layer.id.isBlank()) throw ManifestException("$abi desktopBase: empty id")
+                if (layer.unpackedSize < 0 || layer.entries < 0) throw ManifestException("$abi desktopBase: negative sizes")
+                checkLayerPaths(abi, "desktopBase", layer)
             }
             val names = arch.layers.map { it.name }
             if (names != listOf(LAYER_BASE, LAYER_HARNESS)) throw ManifestException("$abi layers $names")
+            val baseId = arch.layers.first { it.name == LAYER_BASE }.id
+            val featureIds = HashSet<String>()
+            val featureOwns = ArrayList<Pair<String, List<String>>>()
+            for (feature in arch.features) {
+                if (!FEATURE_ID.matches(feature.id)) throw ManifestException("$abi feature id '${feature.id}'")
+                if (!featureIds.add(feature.id)) throw ManifestException("$abi duplicate feature id '${feature.id}'")
+                if (feature.requiresBase != baseId) {
+                    throw ManifestException("$abi feature '${feature.id}': requiresBase ${feature.requiresBase} is not base $baseId")
+                }
+                if (feature.layers.isEmpty()) throw ManifestException("$abi feature '${feature.id}': no layers")
+                val layerNames = HashSet<String>()
+                for (layer in feature.layers) {
+                    if (layer.name.isBlank()) throw ManifestException("$abi feature '${feature.id}': empty layer name")
+                    if (layer.name == LAYER_BASE || layer.name == LAYER_HARNESS) {
+                        throw ManifestException("$abi feature '${feature.id}': layer name ${layer.name}")
+                    }
+                    if (!layerNames.add(layer.name)) throw ManifestException("$abi feature '${feature.id}': duplicate layer ${layer.name}")
+                    checkAsset(abi, layer.file, layer.size, layer.sha256)
+                    if (layer.compression != "zstd") throw ManifestException("$abi feature '${feature.id}' ${layer.name}: compression ${layer.compression}")
+                    if (layer.id.isBlank()) throw ManifestException("$abi feature '${feature.id}' ${layer.name}: empty id")
+                    if (layer.unpackedSize < 0 || layer.entries < 0) throw ManifestException("$abi feature '${feature.id}' ${layer.name}: negative sizes")
+                    checkLayerPaths(abi, "feature '${feature.id}' ${layer.name}", layer)
+                    checkFeatureReserved(abi, feature.id, layer)
+                }
+                val owns = feature.layers.flatMap { it.owns }
+                for ((otherId, otherOwns) in featureOwns) {
+                    for (a in owns) for (b in otherOwns) {
+                        if (guestPathCovers(a, b) || guestPathCovers(b, a)) {
+                            throw ManifestException("$abi features '$feature.id' and '$otherId' overlap at $a and $b")
+                        }
+                    }
+                }
+                featureOwns += feature.id to owns
+            }
+        }
+    }
+
+    private fun checkLayerPaths(abi: String, label: String, layer: Layer) {
+        for (path in layer.owns + layer.excludes) {
+            if (!isGuestTreePath(path)) throw ManifestException("$abi $label: path '$path'")
+        }
+    }
+
+    private fun checkFeatureReserved(abi: String, featureId: String, layer: Layer) {
+        if (layer.owns.isEmpty()) return
+        for (reserved in RESERVED_LAYER_PATHS) {
+            if (layer.owns.none { guestPathCovers(it, reserved) }) continue
+            if (layer.excludes.any { guestPathCovers(it, reserved) }) continue
+            throw ManifestException("$abi feature '$featureId' ${layer.name}: owns reserved $reserved without excluding it")
         }
     }
 
@@ -188,6 +264,13 @@ data class RuntimeManifest(
     }
 
     fun layer(abi: String, name: String): Layer? = archs[abi]?.layers?.firstOrNull { it.name == name }
+
+    /** The base layer for [abi], or its optional desktop variant when [desktop] is true. */
+    fun baseLayer(abi: String, desktop: Boolean): Layer? {
+        val arch = archs[abi] ?: return null
+        if (desktop) arch.desktopBase?.let { return it }
+        return arch.layers.firstOrNull { it.name == LAYER_BASE }
+    }
 }
 
 const val LAYER_BASE = "base"
@@ -196,12 +279,42 @@ const val LAYER_HARNESS = "harness"
 private val SHA256_HEX = Regex("[0-9a-f]{64}")
 private val GUEST_ENV_NAME = Regex("[A-Z_][A-Z0-9_]{0,63}")
 private val GUEST_ENV_VALUE = Regex("[A-Za-z0-9._-]{1,64}")
+private val FEATURE_ID = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+private val RESERVED_LAYER_PATHS = listOf("/opt/dsh", "/usr/local/bin/dsh")
 
 internal fun isPlainFileName(name: String): Boolean =
     name.isNotEmpty() && name.length <= 200 && name != "." && name != ".." &&
         name.all { it.isLetterOrDigit() || it == '.' || it == '-' || it == '_' } && name.none { it.code > 127 }
 
-private fun isGuestPath(path: String): Boolean =
-    path.startsWith("/") && path.split('/').none { it == ".." } && '\u0000' !in path
+private val GUEST_PATH_SEGMENT = Regex("[A-Za-z0-9._+@-]+")
+
+/** Plain absolute guest path: no dot/empty segments, trailing slash, colon or control chars. */
+internal fun isGuestPath(path: String): Boolean {
+    if (path.length !in 2..512 || !path.startsWith("/")) return false
+    if (path.any { it == '\u0000' || it == '\n' || it == '\r' || it == ':' }) return false
+    return path.substring(1).split('/').all { segment ->
+        segment.isNotEmpty() && segment != "." && segment != ".." && GUEST_PATH_SEGMENT.matches(segment)
+    }
+}
+
+/**
+ * Absolute guest path used by layer `owns`/`excludes` and overlay extraction. It is stricter than
+ * [isGuestPath] about control characters and also accepts `/`, the root of the guest tree.
+ * A directory prefix is written without a trailing slash: `/usr/share/app` covers itself and
+ * everything below it.
+ */
+internal fun isGuestTreePath(path: String): Boolean {
+    if (path.isEmpty() || path.length > 512 || !path.startsWith("/")) return false
+    if (path.any { it == ':' || it.code < 0x20 || it.code == 0x7f || it.code in 0x80..0x9f }) return false
+    if (path == "/") return true
+    if (path.endsWith("/")) return false
+    return path.substring(1).split('/').all { segment ->
+        segment.isNotEmpty() && segment != "." && segment != ".." && GUEST_PATH_SEGMENT.matches(segment)
+    }
+}
+
+/** Whether [prefix] names [path] itself or one of its ancestor directories in the guest tree. */
+internal fun guestPathCovers(prefix: String, path: String): Boolean =
+    prefix == "/" || path == prefix || path.startsWith(prefix + "/")
 
 class ManifestException(message: String) : Exception(message)

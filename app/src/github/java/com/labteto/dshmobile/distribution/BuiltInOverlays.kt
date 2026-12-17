@@ -15,4 +15,5 @@ fun BuiltInOverlays() {
         atLog = false,
         onClose = OpenRuntimeControls::done,
     )
+    com.labteto.dshmobile.desktop.DesktopOverlayHost()
 }

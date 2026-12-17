@@ -81,6 +81,30 @@ class BuiltInHarnessHost @Inject constructor(
     /** How the last update or go-back ended, until [dismissOutcome] or the next one. */
     private val _outcome = MutableStateFlow<UpdateOutcome?>(null)
 
+    /** Root-assisted chroot fast launch; off until the person turns it on and grants root. */
+    val chroot: StateFlow<Boolean> get() = controller.chroot
+
+    /** Prefer the runtime release's desktop base variant (LXQt + TigerVNC). */
+    val desktopRuntime: StateFlow<Boolean> get() = controller.desktopRuntime
+
+    fun setDesktopRuntime(enabled: Boolean) {
+        controller.setDesktopRuntime(enabled)
+        // The desktopRuntime listener below refreshes the release once for any change, whether it
+        // came from this toggle or from installing the desktop feature; no explicit fetch here.
+    }
+
+    /** Toggle chroot fast launch; enabling asks the root manager for the app first. */
+    fun setChroot(enabled: Boolean) {
+        if (!enabled) {
+            controller.setChroot(false)
+            return
+        }
+        scope.launch {
+            val granted = ChrootCommand.RootShell.findSu() != null && ChrootCommand.RootShell.available()
+            controller.setChroot(granted)
+        }
+    }
+
     private val updatePrefs get() = controller.updatePreferences
 
     private data class Extras(val last: DownloadProgress?, val skipped: ReleaseRef?, val outcome: UpdateOutcome?)
@@ -113,10 +137,23 @@ class BuiltInHarnessHost @Inject constructor(
     private var resumeJob: Job? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
+    /** Last preference value seen by the listener, so a change before the collector starts is not lost. */
+    @Volatile
+    private var lastDesktopRuntime = controller.desktopRuntime.value
+
     init {
         scope.launch { controller.state.collect(::follow) }
         scope.launch { controller.outcomes.collect { _outcome.value = it } }
-        if (controller.state.value == RuntimeState.NotInstalled) refreshRelease()
+        scope.launch {
+            controller.desktopRuntime.collect { enabled ->
+                if (enabled != lastDesktopRuntime) {
+                    lastDesktopRuntime = enabled
+                    // Includes a desktop feature installed from the desktop page (false -> true)
+                    // and the NotAvailable rollback (true -> false).
+                    refreshRelease(force = true)
+                }
+            }
+        }
     }
 
     // ---- The port --------------------------------------------------------------------------
@@ -184,13 +221,7 @@ class BuiltInHarnessHost @Inject constructor(
         flow.update { current ->
             when (result) {
                 is RuntimeInstaller.CheckResult.Available -> current.copy(
-                    release = RuntimeReleaseInfo(
-                        releaseId = result.manifest.releaseId,
-                        harnessVersion = result.manifest.harness.version,
-                        layers = result.decision.layers.map { ReleaseLayerPlan(it.name, it.size, it.unpackedSize, it.entries) },
-                        commandPermissions = result.manifest.runtime.permissions != null,
-                        commandPermissionsVersion = result.manifest.runtime.permissions?.version ?: 0,
-                    ),
+                    release = runtimeReleaseInfo(result.manifest, result.decision),
                     releaseProblem = null,
                 )
                 is RuntimeInstaller.CheckResult.UpToDate -> current.copy(releaseProblem = null)
@@ -377,4 +408,39 @@ internal fun RuntimeState.hasInstall(): Boolean = when (this) {
     -> true
     is RuntimeState.Failed -> installed != null
     else -> false
+}
+
+/**
+ * The sizes and feature availability for [manifest] on [decision]'s ABI. Totals are for a fresh
+ * install: minimal base + harness, and the desktop path + harness. The desktop path prefers the
+ * `desktop` feature (minimal base + every feature layer) and falls back to an old manifest's
+ * `desktopBase`; [RuntimeReleaseInfo.desktopAvailable] is true when either is offered.
+ */
+internal fun runtimeReleaseInfo(
+    manifest: RuntimeManifest,
+    decision: ManifestPolicy.Decision.Install,
+): RuntimeReleaseInfo {
+    val abi = decision.abi
+    val arch = manifest.archs[abi]
+    val harness = arch?.layers?.firstOrNull { it.name == LAYER_HARNESS }
+    val minimalBase = arch?.layers?.firstOrNull { it.name == LAYER_BASE }
+    val desktopBase = arch?.desktopBase
+    val desktopFeature = arch?.features?.firstOrNull { it.id == ManifestPolicy.FEATURE_DESKTOP }
+    val minimalBytes = (minimalBase?.size ?: 0) + (harness?.size ?: 0)
+    val desktopBytes = when {
+        desktopFeature != null -> (minimalBase?.size ?: 0) + desktopFeature.layers.sumOf { it.size } + (harness?.size ?: 0)
+        desktopBase != null -> desktopBase.size + (harness?.size ?: 0)
+        else -> 0
+    }
+    return RuntimeReleaseInfo(
+        releaseId = manifest.releaseId,
+        harnessVersion = manifest.harness.version,
+        layers = decision.layers.map { ReleaseLayerPlan(it.name, it.size, it.unpackedSize, it.entries) },
+        abi = abi,
+        desktopAvailable = desktopFeature != null || desktopBase != null,
+        minimalDownloadBytes = minimalBytes,
+        desktopDownloadBytes = desktopBytes,
+        commandPermissions = manifest.runtime.permissions != null,
+        commandPermissionsVersion = manifest.runtime.permissions?.version ?: 0,
+    )
 }

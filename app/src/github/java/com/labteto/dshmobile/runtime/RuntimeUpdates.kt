@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Provider
@@ -43,20 +44,38 @@ import javax.inject.Singleton
  * [com.labteto.dshmobile.connection.KeepAliveWorker]), reads the connection and the session list to
  * know whether an automatic update would cut a turn off, and posts the update notifications on
  * their own quiet channel.
+ *
+ * Nothing here builds [BuiltInHarnessHost] on its own: the coordinator is only created once the
+ * host exists ([onHostReady], called by [LazyBuiltInHarness]) or an automatic/manual check is
+ * actually due ([onAppOpen], [onBackground], [checkNow]), after the cheap [RuntimeUpdateGate].
  */
 @Singleton
 class RuntimeUpdates @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val host: BuiltInHarnessHost,
+    private val harnessProvider: Provider<LazyBuiltInHarness>,
     private val connection: ConnectionManager,
     private val sessions: Provider<SessionStore>,
     private val hostsStore: HostsStore,
     private val notifications: DshNotifications,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val controller get() = host.controller
+    private val probe = RuntimeInstallProbe(runtimeLayoutFor(context))
+    private val system = AndroidRuntimeSystem(context)
 
-    private val coordinator: RuntimeUpdateCoordinator by lazy {
+    // Only lastCheckAt is read here; the coordinator uses the controller's own preferences instance.
+    private val gatePrefs: RuntimeUpdatePreferences by lazy {
+        RuntimeUpdatePreferences.over(context.getSharedPreferences(RuntimeUpdatePreferences.FILE, Context.MODE_PRIVATE))
+    }
+
+    private val harness: LazyBuiltInHarness get() = harnessProvider.get()
+
+    private val coordinatorLock = Any()
+
+    @Volatile
+    private var coordinator: RuntimeUpdateCoordinator? = null
+
+    private fun buildCoordinator(host: BuiltInHarnessHost): RuntimeUpdateCoordinator {
+        val controller = host.controller
         val link = combine(connection.state, sessions.get().sessions, controller.state) { conn, rows, runtime ->
             val port = (runtime as? RuntimeState.Running)?.port ?: host.port
             val active = conn.host
@@ -68,7 +87,7 @@ class RuntimeUpdates @Inject constructor(
             )
         }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, RuntimeUpdateCoordinator.LinkState())
 
-        RuntimeUpdateCoordinator(
+        return RuntimeUpdateCoordinator(
             scope = scope,
             prefs = controller.updatePreferences,
             runtime = controller.state,
@@ -101,25 +120,78 @@ class RuntimeUpdates @Inject constructor(
         )
     }
 
-    fun start() {
-        coordinator.start()
-        // The daily check only while there is something to update.
-        scope.launch {
-            controller.state.map { it.hasInstall() }.distinctUntilChanged().collect { installed ->
-                if (installed) RuntimeUpdateWorker.schedule(context) else RuntimeUpdateWorker.cancel(context)
+    /** Creates and starts the coordinator for [host] exactly once. */
+    private fun ensureCoordinatorStarted(host: BuiltInHarnessHost): RuntimeUpdateCoordinator {
+        synchronized(coordinatorLock) {
+            coordinator?.let { return it }
+            val created = buildCoordinator(host)
+            coordinator = created
+            created.start()
+            // The daily check only while there is something to update.
+            scope.launch {
+                host.controller.state.map { it.hasInstall() }.distinctUntilChanged().collect { installed ->
+                    if (installed) RuntimeUpdateWorker.schedule(context) else RuntimeUpdateWorker.cancel(context)
+                }
             }
+            return created
         }
+    }
+
+    /** Called by [LazyBuiltInHarness] once the host exists. Idempotent. */
+    fun onHostReady() {
+        if (coordinator != null) return
+        val host = harness.hostOrNull() ?: return
+        ensureCoordinatorStarted(host)
+    }
+
+    private fun installedNow(): Boolean =
+        runCatching { probe.initialState(system.unsupportedReason()).hasInstall() }.getOrDefault(false)
+
+    fun start() {
+        // Light check only: the coordinator's host (and its state collector) is started by onHostReady
+        // once the runtime host is actually built. Still schedules the worker in a background-only
+        // process (RuntimeUpdateWorker runs onBackground without start() having run in an activity).
+        scope.launch {
+            if (installedNow()) RuntimeUpdateWorker.schedule(context) else RuntimeUpdateWorker.cancel(context)
+        }
+    }
+
+    private suspend fun automaticCheckDue(): Boolean {
+        val installed = installedNow()
+        if (!installed) return false
+        val enabled = runCatching { hostsStore.settingsOnce().updateCheckEnabled }.getOrDefault(true)
+        return RuntimeUpdateGate.automaticCheckDue(
+            installed = installed,
+            updateCheckEnabled = enabled,
+            lastCheckAt = gatePrefs.lastCheckAt,
+            now = System.currentTimeMillis(),
+        )
     }
 
     /** The app came to the foreground. */
     fun onAppOpen() {
-        scope.launch { runCatching { coordinator.onAppOpen() } }
+        scope.launch {
+            val due = runCatching { automaticCheckDue() }.getOrDefault(false)
+            if (!due) return@launch
+            runCatching {
+                // Host construction registers lifecycle callbacks, so it belongs on the main thread.
+                val host = withContext(Dispatchers.Main.immediate) { harness.host() }
+                ensureCoordinatorStarted(host).onAppOpen()
+            }
+        }
     }
 
-    suspend fun onBackground() = coordinator.onBackground()
+    suspend fun onBackground(): RuntimeInstaller.CheckResult? {
+        if (!automaticCheckDue()) return null
+        val host = withContext(Dispatchers.Main.immediate) { harness.host() }
+        return ensureCoordinatorStarted(host).onBackground()
+    }
 
-    /** "Check now" on the control page. */
-    suspend fun checkNow(): RuntimeInstaller.CheckResult = coordinator.checkNow()
+    /** "Check now" on the control page. Manual, so it is not gated by the interval or switch. */
+    suspend fun checkNow(): RuntimeInstaller.CheckResult {
+        val host = withContext(Dispatchers.Main.immediate) { harness.host() }
+        return ensureCoordinatorStarted(host).checkNow()
+    }
 
     private fun post(id: Int, title: String, text: String) = notifications.postRuntimeUpdate(id, title, text)
 

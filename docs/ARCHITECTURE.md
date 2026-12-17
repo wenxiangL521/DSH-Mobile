@@ -148,9 +148,28 @@ tools/capture/  Node recorder of real harness traffic → conformance fixtures
 
 The app can run the DeepSeek Harness on the phone itself, without Termux. The harness
 listens on `127.0.0.1:<port>` and the existing loopback mode ("This phone") talks to it like
-any other local harness. The runtime is built and published by
-[`sorsama/dsh-mobile-runtime`](https://github.com/sorsama/dsh-mobile-runtime); its README is the
-contract (manifest schema, unpacking rules, proot command line).
+any other local harness. In this fork the runtime is built and published by
+[`wenxiangL521/DSH-Mobile-Runtime`](https://github.com/wenxiangL521/DSH-Mobile-Runtime); its
+README and manifest are the contract (manifest schema, unpacking rules, proot/chroot command
+line).
+
+- **Optional LXQt desktop (fork addition)**: `DesktopManager` can start an LXQt session and
+  TigerVNC inside the same Debian base, either through proot or (with an opt-in root grant)
+  through chroot. The VNC server binds only `127.0.0.1:5901` with a fresh per-start password;
+  the app talks to it with its native RFB client (`VncClient`/`VncProtocol`). Desktop
+  machine-id, dbus machine-id, Openbox menu and passwd/group entries are bind-mounted from
+  `run/` rather than written into the base layer. The runtime repository may publish an optional
+  signed `desktopBase` layer variant (older releases) or an optional signed desktop
+  `features` layer (newer releases): the feature is an incremental overlay that requires an
+  exact minimal base, and the app composes base + feature layers into a new rootfs, verifies
+  every layer, records `features` in `installed.json`, and keeps the old rootfs for trial
+  rollback. Installing the desktop from the desktop page or selecting it during setup uses
+  that feature path when the manifest offers it; older manifests fall back to `desktopBase`
+  or the guest package manager. The runtime CI smoke-tests the composed base+feature desktop
+  with Xtigervnc/LXQt, and base/feature archives are cached for later recomposition. A running
+  desktop takes a guest lease that blocks runtime updates/uninstalls and keeps the foreground
+  service (and optional wake lock) alive. The native VNC client handles physical-keyboard
+  mapping, clipboard copy/paste, long-press right-click and ZRLE decoding.
 
 - **What ships in the APK**: only proot and its loader (`jniLibs/<abi>/libproot.so`,
   `libproot-loader.so`, 64-bit ABIs only, provenance in `app/third_party/proot`). They are
@@ -267,6 +286,29 @@ contract (manifest schema, unpacking rules, proot command line).
   control page and, on the built-in harness, from the chat list's menu), the four ways to start a
   project in the new-session dialog (which then opens a session in it), and Files, zip and copy
   for a project's workspace in the workspace list. Nothing of this shows on any other harness.
+
+
+## Platform capability matrix
+
+Android's GitHub build is the full product; the Play build and the iOS port keep the shared
+transport/protocol layers but cannot ship the same local-execution features.
+
+| Capability | Android (GitHub) | Android (Play) | iOS |
+|---|---|---|---|
+| Remote harness over loopback, LAN and relay | yes | yes | shared transport exists; real-device run still pending |
+| Pairing / TLS pinning / protocol mux | yes | yes | shared code; Darwin pinning implemented, device validation pending |
+| Built-in harness runtime (Debian rootfs, proot/chroot) | yes | no | no |
+| Runtime feature-layer desktop (LXQt/TigerVNC) | yes | no | no |
+| Termux harness | yes | yes | no |
+| In-app APK updater / self-update | yes | no (Play policy) | no |
+| Background update checks / WorkManager | yes | Play-safe notification checks only | not applicable |
+| Projects/workspaces and guest commands | yes | no built-in runtime | no |
+| Built-in settings/host overlay | yes | host settings limited to remote harness | not applicable |
+| Phone-control and local-device tools | Android only | Android only | no |
+
+The shared `core`/`sharedUi` modules compile for Android, iOS device and iOS simulator in CI.
+The desktop/feature runtime implementation lives in the Android `github` source set and is not
+part of Play or iOS.
 
 ## Key invariants
 

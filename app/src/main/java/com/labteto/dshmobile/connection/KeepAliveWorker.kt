@@ -7,6 +7,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.labteto.dshmobile.distribution.BackgroundChecks
+import com.labteto.dshmobile.notify.ensureNotificationObserverStarted
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -44,8 +45,12 @@ class KeepAliveWorker(
         if (!settings.keepConnectedInBackground) return Result.success()
         val manager = entry.connectionManager()
         val state = manager.state.value
-        if (state.host != null && state.phase != ConnectionPhase.CONNECTED) {
-            manager.reconnectIfNeeded()
+        if (state.host != null) {
+            // Before a background reconnect (or while a connection is live), make sure completion
+            // notifications are watched. eventFrames is a replay=0 SharedFlow, so starting the
+            // observer after the loop would miss frames.
+            ensureNotificationObserverStarted(applicationContext)
+            if (state.phase != ConnectionPhase.CONNECTED) manager.reconnectIfNeeded()
         }
         return Result.success()
     }

@@ -99,7 +99,7 @@ class RuntimeEngineTest {
         engine = newEngine()
     }
 
-    private fun newEngine(pacer: ProgressPacer = ProgressPacer()): RuntimeEngine {
+    private fun newEngine(pacer: ProgressPacer = ProgressPacer(), desktopRuntime: Boolean = false): RuntimeEngine {
         val supervisor = HarnessSupervisor(
             scope,
             launcher,
@@ -107,7 +107,7 @@ class RuntimeEngineTest {
             RotatingLog(File(fx.layout.logs, "harness.log")),
             HarnessSupervisor.Timing(readyTimeoutMs = 10_000, termGraceMs = 200, quitGraceMs = 500, killGraceMs = 500, pollMs = 20, drainMs = 500),
         )
-        return RuntimeEngine(scope, fx.layout, fx.installer(), supervisor, fx.fs, platform, signIn = { line, port ->
+        return RuntimeEngine(scope, fx.layout, fx.installer(desktopRuntime = desktopRuntime), supervisor, fx.fs, platform, signIn = { line, port ->
             signIns += line to port
             StartSignIn.SIGNED_IN
         }, progressPacer = pacer)
@@ -460,5 +460,121 @@ class RuntimeEngineTest {
         assertTrue(engine.start(3080))
         await("running with the pack") { it is RuntimeState.Running }
         assertFalse(launches.last().any { it.startsWith("DSH_RUNTIME_MODULE_PACK") })
+    }
+
+    @Test
+    fun `a desktop feature release installs and a failed feature update rolls back whole`() {
+        val base = fx.baseLayer()
+        val feature = fx.featureLayer(content = "v1")
+        fx.publish(base, fx.harnessLayer("1.0.0"), sequence = 100, features = listOf(fx.desktopFeature(base.id, feature)))
+        engine = newEngine(desktopRuntime = true)
+        assertTrue(engine.install())
+        await("installed") { it is RuntimeState.Stopped }
+        val record = fx.installer(desktopRuntime = true).installed()!!
+        assertEquals("desktop", record.features.single().id)
+        assertEquals("v1", File(File(fx.layout.root, record.base.dir), "usr/share/desktop/marker").readText())
+
+        assertTrue(engine.start(3080))
+        await("running") { it is RuntimeState.Running }
+        val baseB = fx.baseLayer("base-second") { file("usr/share/base-marker", "b") }.copy(entries = 22)
+        val featureB = fx.featureLayer(id = "desktop-2", content = "v2")
+        fx.publish(baseB, fx.harnessLayer("2.0.0"), sequence = 101, features = listOf(fx.desktopFeature(baseB.id, featureB)))
+        broken += "2.0.0"
+        assertTrue(engine.install())
+        val back = await("rolled back") { it is RuntimeState.Running && it.rolledBack != null } as RuntimeState.Running
+        assertEquals("1.0.0", back.harnessVersion)
+        assertEquals("test-100", back.installed.releaseId)
+        assertEquals("v1", File(File(fx.layout.root, record.base.dir), "usr/share/desktop/marker").readText())
+        assertFalse(layerDir("base-" + baseB.id))
+        assertTrue(File(fx.layout.root, record.base.dir).isDirectory)
+    }
+
+    @Test
+    fun `desktop feature install reports NotAvailable without touching a minimal runtime`() = runBlocking {
+        val base = fx.baseLayer()
+        fx.publish(base, fx.harnessLayer("1.0.0"), sequence = 100)
+        engine = newEngine(desktopRuntime = true)
+        assertTrue(engine.install())
+        await("installed") { it is RuntimeState.Stopped }
+        val downloadsBefore = fx.assetRequests(base).size
+
+        val result = engine.installDesktopFeature()
+
+        assertEquals(DesktopFeatureInstall.NotAvailable, result)
+        assertTrue(engine.state.value is RuntimeState.Stopped)
+        assertEquals(downloadsBefore, fx.assetRequests(base).size)
+        assertTrue(fx.installer(desktopRuntime = true).installed()!!.features.isEmpty())
+    }
+
+    @Test
+    fun `desktop feature install adds the feature while running and restarts the harness`() = runBlocking {
+        val base = fx.baseLayer()
+        fx.publish(base, fx.harnessLayer("1.0.0"), sequence = 100)
+        engine = newEngine(desktopRuntime = true)
+        assertTrue(engine.install())
+        await("installed minimal") { it is RuntimeState.Stopped }
+        assertTrue(fx.installer(desktopRuntime = true).installed()!!.features.isEmpty())
+        assertTrue(engine.start(3080))
+        await("running") { it is RuntimeState.Running }
+
+        val feature = fx.featureLayer(content = "v1")
+        fx.publish(base, fx.harnessLayer("1.0.0"), sequence = 101, features = listOf(fx.desktopFeature(base.id, feature)))
+        val seen = java.util.Collections.synchronizedList(mutableListOf<RuntimeState>())
+
+        val result = engine.installDesktopFeature { seen += it }
+
+        assertEquals(DesktopFeatureInstall.Installed, result)
+        val record = fx.installer(desktopRuntime = true).installed()!!
+        assertEquals("desktop", record.features.single().id)
+        assertEquals("v1", File(File(fx.layout.root, record.base.dir), "usr/share/desktop/marker").readText())
+        assertTrue(seen.any { it is RuntimeState.Updating && it.phase is UpdatePhase.Downloading })
+        await("running on the desktop release") { it is RuntimeState.Running && it.installed.releaseId == "test-101" }
+        Unit
+    }
+
+    @Test
+    fun `desktop feature offer reads the latest manifest without downloading or installing`() = runBlocking {
+        val base = fx.baseLayer()
+        val harness = fx.harnessLayer("1.0.0")
+        fx.publish(base, harness, sequence = 100)
+        assertTrue(engine.install())
+        await("installed") { it is RuntimeState.Stopped }
+        assertFalse(engine.checkDesktopFeatureOffer())
+
+        val feature = fx.featureLayer(content = "v1")
+        fx.publish(base, harness, sequence = 101, features = listOf(fx.desktopFeature(base.id, feature)))
+        val manifestRequests = fx.release.requestsFor("rel/manifest.json").size
+        assertTrue(engine.checkDesktopFeatureOffer())
+        assertEquals(manifestRequests + 1, fx.release.requestsFor("rel/manifest.json").size)
+        assertTrue(fx.assetRequests(feature).isEmpty())
+        assertTrue(fx.installer().installed()!!.features.isEmpty())
+        assertTrue(engine.state.value is RuntimeState.Stopped)
+    }
+
+    @Test
+    fun `an installed desktop feature offers no upgrade and skips the manifest fetch`() = runBlocking {
+        val base = fx.baseLayer()
+        val feature = fx.featureLayer(content = "v1")
+        fx.publish(base, fx.harnessLayer("1.0.0"), sequence = 100, features = listOf(fx.desktopFeature(base.id, feature)))
+        engine = newEngine(desktopRuntime = true)
+        assertTrue(engine.install())
+        await("installed") { it is RuntimeState.Stopped }
+        assertEquals("desktop", fx.installer(desktopRuntime = true).installed()!!.features.single().id)
+
+        val manifestRequests = fx.release.requestsFor("rel/manifest.json").size
+        assertFalse(engine.checkDesktopFeatureOffer())
+        assertEquals(manifestRequests, fx.release.requestsFor("rel/manifest.json").size)
+    }
+
+    @Test
+    fun `a legacy desktopBase release is not a signed desktop feature offer`() = runBlocking {
+        val base = fx.baseLayer()
+        val desktopBase = fx.baseLayer("desktop-base")
+        fx.publish(base, fx.harnessLayer("1.0.0"), sequence = 100, desktopBase = desktopBase)
+        engine = newEngine(desktopRuntime = true)
+        assertTrue(engine.install())
+        await("installed") { it is RuntimeState.Stopped }
+        assertTrue(fx.installer(desktopRuntime = true).installed()!!.features.isEmpty())
+        assertFalse(engine.checkDesktopFeatureOffer())
     }
 }

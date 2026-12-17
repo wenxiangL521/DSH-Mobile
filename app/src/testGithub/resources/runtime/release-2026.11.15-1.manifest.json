@@ -6,7 +6,7 @@
   "minAppVersion": "0.22.0",
   "signing": {
     "algorithm": "Ed25519",
-    "keyId": "20edea657d2e377a",
+    "keyId": "c4ef8ec975b78dea",
     "signatureFile": "manifest.json.sig"
   },
   "assetBaseUrl": "https://github.com/sorsama/dsh-mobile-runtime/releases/download/2026.11.15-1/",

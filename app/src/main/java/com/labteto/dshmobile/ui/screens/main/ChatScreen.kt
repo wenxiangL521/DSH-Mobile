@@ -580,6 +580,7 @@ fun ChatScreen(
                 sessionOpen = currentSessionId != null,
                 teamAvailable = agentTeam != null,
                 onOpenTeam = { sheet = ChatSheet.Team },
+                trailingAction = { com.labteto.dshmobile.distribution.DesktopTopBarAction() },
             )
         },
         notices = {

@@ -43,11 +43,20 @@ class RuntimeFixture(tmp: TemporaryFolder) {
     /** The manifest URL of a release published under [dir] (`publish(..., dir = ...)`). */
     fun manifestUrlOf(dir: String): String = server.url("/$dir/manifest.json").toString()
 
-    data class Layer(val name: String, val id: String, val bytes: ByteArray, val entries: Int) {
+    data class Layer(
+        val name: String,
+        val id: String,
+        val bytes: ByteArray,
+        val entries: Int,
+        val owns: List<String> = emptyList(),
+        val excludes: List<String> = emptyList(),
+    ) {
         val file = "dsh-runtime-$name-x86_64-$id.tar.zst"
     }
 
-    fun baseLayer(id: String = "trixie-test-r1"): Layer {
+    data class FeatureSpec(val id: String, val requiresBase: String, val layers: List<Layer>)
+
+    fun baseLayer(id: String = "trixie-test-r1", extra: TarBuilder.() -> Unit = {}): Layer {
         val tar = TarBuilder()
             .dir("usr").dir("usr/bin").file("usr/bin/bash", "elf", "755".toInt(8)).symlink("bin", "usr/bin")
             .dir("etc").file("etc/resolv.conf", "nameserver 8.8.8.8\n").file("etc/hosts", "127.0.0.1 localhost\n")
@@ -59,8 +68,31 @@ class RuntimeFixture(tmp: TemporaryFolder) {
             .file("opt/dsh-runtime/proc/uptime", "1000.00 7000.00\n")
             .dir("usr/share", "555".toInt(8)).file("usr/share/readonly", "y")
             .dir("usr/local").dir("usr/local/bin")
+        tar.extra()
         return Layer(LAYER_BASE, id, tar.bytes(), 21)
     }
+
+    /** An optional feature layer: adds /usr/share/desktop files and replaces /usr/share/readonly. */
+    fun featureLayer(
+        id: String = "desktop-1",
+        content: String = "desktop",
+        name: String = "desktop",
+        owns: List<String> = listOf("/usr/share/desktop", "/usr/share/readonly"),
+        excludes: List<String> = emptyList(),
+        entries: Int = 4,
+        extra: TarBuilder.() -> Unit = {},
+    ): Layer {
+        val tar = TarBuilder()
+            .dir("usr/share/desktop")
+            .file("usr/share/desktop/marker", content)
+            .file("usr/share/readonly", content)
+            .symlink("usr/share/desktop/link", "marker")
+        tar.extra()
+        return Layer(name, id, tar.bytes(), entries, owns, excludes)
+    }
+
+    fun desktopFeature(baseId: String, feature: Layer = featureLayer()): FeatureSpec =
+        FeatureSpec("desktop", baseId, listOf(feature))
 
     fun harnessLayer(version: String, extra: TarBuilder.() -> Unit = {}): Layer {
         val tar = TarBuilder()
@@ -87,18 +119,27 @@ class RuntimeFixture(tmp: TemporaryFolder) {
         dir: String = "rel",
         previous: Pair<String, Long>? = null,
         releaseId: String = "test-$sequence",
+        desktopBase: Layer? = null,
+        features: List<FeatureSpec> = emptyList(),
     ) {
         release.files["rel/assets/${base.file}"] = servedBase
         release.files["rel/assets/${harness.file}"] = harness.bytes
+        desktopBase?.let { release.files["rel/assets/${it.file}"] = it.bytes }
+        features.forEach { feature -> feature.layers.forEach { release.files["rel/assets/${it.file}"] = it.bytes } }
         val pointer = previous?.let { (prevDir, prevSequence) ->
             """{"releaseId": "test-$prevSequence", "harnessVersion": "x", "sequence": $prevSequence, "manifestUrl": "${manifestUrlOf(prevDir)}"}"""
         }
-        val json = manifestJson(base, harness, sequence, harnessVersion, minAppVersion, pointer, releaseId)
+        val json = manifestJson(base, harness, sequence, harnessVersion, minAppVersion, pointer, releaseId, desktopBase, features)
         release.files["$dir/manifest.json"] = json.toByteArray()
         release.files["$dir/manifest.json.sig"] = signer.signatureFile(json.toByteArray())
     }
 
-    fun installer(appVersion: String = "0.22.0") = RuntimeInstaller(
+    fun installer(
+        appVersion: String = "0.22.0",
+        desktopRuntime: Boolean = false,
+        desiredFeatures: Set<String> = emptySet(),
+        archiveCacheLimitBytes: Long = RuntimeLayout.DEFAULT_ARCHIVE_CACHE_BYTES,
+    ) = RuntimeInstaller(
         layout = layout,
         store = InstalledStore(layout),
         fs = fs,
@@ -110,9 +151,17 @@ class RuntimeFixture(tmp: TemporaryFolder) {
         deviceAbis = listOf("x86_64"),
         verifier = ManifestVerifier(key.rawPublicKey),
         decoder = { it },
+        desktopRuntime = { desktopRuntime },
+        desiredFeatures = { desiredFeatures },
+        archiveCacheLimitBytes = archiveCacheLimitBytes,
     )
 
     fun assetRequests(layer: Layer) = release.requestsFor("rel/assets/${layer.file}")
+
+    /** The persistent cache file for [layer]'s archive, keyed by content SHA-256. */
+    fun archiveOf(layer: Layer): File = layout.archive(sha256Hex(layer.bytes))
+
+    fun archiveTempOf(layer: Layer): File = layout.archiveTemp(sha256Hex(layer.bytes))
 
     private fun manifestJson(
         base: Layer,
@@ -122,11 +171,27 @@ class RuntimeFixture(tmp: TemporaryFolder) {
         minAppVersion: String,
         previous: String? = null,
         releaseId: String = "test-$sequence",
+        desktopBase: Layer? = null,
+        features: List<FeatureSpec> = emptyList(),
     ): String {
         fun layer(l: Layer, extra: String) = """
             {"file": "${l.file}", "size": ${l.bytes.size}, "sha256": "${sha256Hex(l.bytes)}", "name": "${l.name}", "id": "${l.id}",
              "compression": "zstd", "zstdWindowLog": 27, "format": "tar (GNU)", "unpackedSize": ${l.bytes.size}, "entries": ${l.entries}$extra}
         """.trimIndent()
+        fun paths(values: List<String>) = values.joinToString(",", "[", "]") { "\"$it\"" }
+        fun featureJson(feature: FeatureSpec) = """
+            {"id": "${feature.id}", "requiresBase": "${feature.requiresBase}", "layers": [
+              ${feature.layers.joinToString(",\n") { l -> layer(l, ""","owns": ${paths(l.owns)}, "excludes": ${paths(l.excludes)}""") }}
+            ]}
+        """.trimIndent()
+        val featuresJson = if (features.isEmpty()) "" else """,
+                  "features": [
+                    ${features.joinToString(",\n") { featureJson(it) }}
+                  ]"""
+        val desktopBaseJson = desktopBase?.let { d ->
+            """,
+                  "desktopBase": ${layer(d, ""","owns": ["/"], "excludes": ["/opt/dsh", "/usr/local/bin/dsh"]""")}"""
+        } ?: ""
         return """
             {
               "schemaVersion": 1,
@@ -154,7 +219,7 @@ class RuntimeFixture(tmp: TemporaryFolder) {
                   "layers": [
                     ${layer(base, ""","owns": ["/"], "excludes": ["/opt/dsh", "/usr/local/bin/dsh"]""")},
                     ${layer(harness, ""","owns": ["/opt/dsh", "/usr/local/bin/dsh"]""")}
-                  ]
+                  ]$featuresJson$desktopBaseJson
                 }
               }
             }

@@ -31,6 +31,7 @@ class FeatherIconsTest {
         "Info" to FeatherIcons.Info,
         "Menu" to FeatherIcons.Menu,
         "ChevronRight" to FeatherIcons.ChevronRight,
+        "Monitor" to FeatherIcons.Monitor,
     )
 
     @Test

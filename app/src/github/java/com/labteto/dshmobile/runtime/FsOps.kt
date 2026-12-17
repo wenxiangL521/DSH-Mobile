@@ -22,6 +22,9 @@ interface FsOps {
     fun symlink(target: String, link: File)
     fun chmod(file: File, mode: Int)
 
+    /** Permission bits of [file] without following a symlink, or null where the platform cannot report them. */
+    fun mode(file: File): Int? = null
+
     /** The target a symlink at [file] holds, as written; null when [file] is not a symlink. */
     fun readlink(file: File): String?
 }
@@ -71,6 +74,27 @@ object NioFsOps : FsOps {
         } catch (e: UnsupportedOperationException) {
             // Windows: no POSIX modes to set.
         }
+    }
+
+    override fun mode(file: File): Int? {
+        val perms = try {
+            Files.getPosixFilePermissions(file.toPath(), LinkOption.NOFOLLOW_LINKS)
+        } catch (e: IOException) {
+            return null
+        } catch (e: UnsupportedOperationException) {
+            return null
+        }
+        var mode = 0
+        if (PosixFilePermission.OWNER_READ in perms) mode = mode or 0b100_000_000
+        if (PosixFilePermission.OWNER_WRITE in perms) mode = mode or 0b010_000_000
+        if (PosixFilePermission.OWNER_EXECUTE in perms) mode = mode or 0b001_000_000
+        if (PosixFilePermission.GROUP_READ in perms) mode = mode or 0b000_100_000
+        if (PosixFilePermission.GROUP_WRITE in perms) mode = mode or 0b000_010_000
+        if (PosixFilePermission.GROUP_EXECUTE in perms) mode = mode or 0b000_001_000
+        if (PosixFilePermission.OTHERS_READ in perms) mode = mode or 0b000_000_100
+        if (PosixFilePermission.OTHERS_WRITE in perms) mode = mode or 0b000_000_010
+        if (PosixFilePermission.OTHERS_EXECUTE in perms) mode = mode or 0b000_000_001
+        return mode
     }
 }
 

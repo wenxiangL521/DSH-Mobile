@@ -98,7 +98,12 @@ class HarnessRuntimeService : LifecycleService() {
     private fun enterForeground(): Boolean {
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         return try {
-            ServiceCompat.startForeground(this, NOTIFICATION_ID, build(controller.state.value.toServiceNotice()), type)
+            ServiceCompat.startForeground(
+                this,
+                NOTIFICATION_ID,
+                build(controller.state.value.toServiceNotice(controller.desktopActive.value)),
+                type,
+            )
             controller.serviceStarter.onServiceForeground()
             true
         } catch (e: IllegalStateException) {
@@ -116,15 +121,20 @@ class HarnessRuntimeService : LifecycleService() {
         following = true
         // The notification: the latest content, posted when it changed, at most once a second.
         lifecycleScope.launch {
-            controller.state.map { it.toServiceNotice() }.distinctUntilChanged().conflate().collect { notice ->
-                notify(notice)
-                delay(NOTIFY_INTERVAL_MS)
-            }
+            combine(controller.state, controller.desktopActive) { state, desktop -> state.toServiceNotice(desktop) }
+                .distinctUntilChanged().conflate().collect { notice ->
+                    notify(notice)
+                    delay(NOTIFY_INTERVAL_MS)
+                }
         }
         // The wake lock and the end of the service.
         lifecycleScope.launch {
-            combine(controller.state, controller.holdWakeLock) { state, hold ->
-                Duty(active = state.needsService(), holdLock = hold && state !is RuntimeState.Stopping)
+            combine(controller.state, controller.desktopActive, controller.holdWakeLock) { state, desktop, hold ->
+                Duty(
+                    active = state.needsService() || desktop,
+                    // A desktop keeps the CPU awake even while the harness itself stops.
+                    holdLock = hold && (desktop || state !is RuntimeState.Stopping),
+                )
             }.distinctUntilChanged().collect { duty ->
                 if (!duty.active) {
                     releaseWakeLock()
@@ -162,7 +172,10 @@ class HarnessRuntimeService : LifecycleService() {
      * that is already on its way.
      */
     private fun stopIfIdle() {
-        if (!controller.serviceStarter.tryRelease { controller.state.value.needsService() }) return
+        if (!controller.serviceStarter.tryRelease {
+                controller.state.value.needsService() || controller.desktopActive.value
+            }
+        ) return
         releaseWakeLock()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         if (!stopSelfResult(lastStartId)) controller.serviceStarter.onServiceForeground()
@@ -210,6 +223,9 @@ class HarnessRuntimeService : LifecycleService() {
                 .setProgress(100, notice.percent, false)
             ServiceNotice.Kind.WORKING -> installing(builder, notice)
                 .setProgress(0, 0, true)
+            ServiceNotice.Kind.DESKTOP -> builder
+                .setContentTitle(getString(R.string.runtime_notif_desktop_title))
+                .setContentText(getString(R.string.runtime_notif_desktop_text))
         }
         return builder.build()
     }

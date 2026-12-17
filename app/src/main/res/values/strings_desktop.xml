@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_title">Desktop</string>
+    <string name="desktop_no_runtime">Install the built-in harness runtime first, then open the desktop.</string>
+    <string name="desktop_install_title">Set up the LXQt desktop</string>
+    <string name="desktop_install_body">Installs LXQt, TigerVNC and Chinese fonts into the built-in runtime once. About 500 MB. Root is only needed when chroot mode is on.</string>
+    <string name="desktop_install">Install and start</string>
+    <string name="desktop_installing">Installing the desktop…</string>
+    <string name="desktop_install_failed">Could not install the desktop</string>
+    <string name="desktop_starting">Starting LXQt and the VNC server…</string>
+    <string name="desktop_start">Start desktop</string>
+    <string name="desktop_start_failed">Could not start the desktop</string>
+    <string name="desktop_stop">Stop desktop</string>
+    <string name="desktop_stopping">Stopping the desktop…</string>
+    <string name="desktop_stopped">The desktop is stopped</string>
+    <string name="desktop_exited">The desktop exited (code %1$d)</string>
+    <string name="desktop_connecting">Connecting to VNC…</string>
+    <string name="desktop_retry">Retry</string>
+    <string name="desktop_input">Text</string>
+    <string name="desktop_send">Send</string>
+    <string name="desktop_right_click">Right click</string>
+    <string name="desktop_clipboard_copy">Copy from desktop</string>
+    <string name="desktop_clipboard_paste">Paste to desktop</string>
+    <string name="desktop_resize_failed">Could not resize the remote desktop; keeping its current size.</string>
+    <string name="desktop_upgrade_title">Signed desktop component available</string>
+    <string name="desktop_upgrade_body">This desktop was installed the old way. Upgrade to the signed desktop component from the runtime release; the download and install are handled by the runtime and your existing desktop data is kept.</string>
+    <string name="desktop_upgrade_action">Upgrade desktop</string>
+    <string name="desktop_upgrade_failed">Could not upgrade the desktop. Your existing desktop is unchanged.</string>
+    <string name="desktop_upgrade_unavailable">The latest runtime release does not offer the signed desktop component.</string>
+    <string name="desktop_upgrade_missing">The upgraded desktop is missing files: %1$s</string>
+</resources>

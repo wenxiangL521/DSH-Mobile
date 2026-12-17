@@ -13,6 +13,7 @@ import androidx.core.app.ServiceCompat
 import com.labteto.dshmobile.MainActivity
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.notify.DshNotifications
+import com.labteto.dshmobile.notify.ensureNotificationObserverStarted
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -60,6 +61,10 @@ class ConnectionService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        // The service only pins an existing connection; make sure completion notifications are
+        // observed for it in this process before the service settles in. Idempotent, and skipped
+        // on a fresh sticky restart above where no connection exists to observe.
+        ensureNotificationObserverStarted(applicationContext)
         return START_STICKY
     }
 

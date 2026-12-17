@@ -40,7 +40,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.lifecycle.ViewModel
 import com.labteto.dshmobile.R
-import com.labteto.dshmobile.runtime.BuiltInHarnessHost
 import com.labteto.dshmobile.runtime.workspace.ExportFilter
 import com.labteto.dshmobile.runtime.workspace.GitClone
 import com.labteto.dshmobile.runtime.workspace.JobFailure
@@ -74,7 +73,6 @@ import javax.inject.Inject
 @HiltViewModel
 class ProjectsViewModel @Inject constructor(
     val operations: ProjectOperations,
-    val host: BuiltInHarnessHost,
 ) : ViewModel()
 
 /** What a picker or dialog started, so one job dialog can follow it. */

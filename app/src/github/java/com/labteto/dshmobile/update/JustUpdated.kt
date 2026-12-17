@@ -31,7 +31,9 @@ interface UpdaterPrefs {
 /** [UpdaterPrefs] in a private SharedPreferences file. */
 @Singleton
 class SharedUpdaterPrefs @Inject constructor(@ApplicationContext context: Context) : UpdaterPrefs {
-    private val prefs = context.getSharedPreferences("dsh_updater", Context.MODE_PRIVATE)
+    // Opened on first use rather than at construction: Hilt builds this singleton while the app
+    // root is first composed, and reading the XML file there was main-thread disk I/O.
+    private val prefs by lazy { context.getSharedPreferences("dsh_updater", Context.MODE_PRIVATE) }
     override fun getString(key: String): String? = prefs.getString(key, null)
     // commit(), not apply(): the marker is written just before an install that ends this process,
     // and a write still queued in the background would be lost with it.

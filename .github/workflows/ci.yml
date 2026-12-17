@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -33,6 +34,10 @@ jobs:
         run: ./gradlew :app:lintGithubDebug :app:lintPlayDebug --stacktrace
       - name: Assemble debug APKs
         run: ./gradlew :app:assembleGithubDebug :app:assemblePlayDebug --stacktrace
+      # The desktop viewer Compose tests live in src/androidTestGithub and are not part of
+      # assemble/unit tests; compile them on every push (connected runs still need a device).
+      - name: Compile GitHub debug android tests
+        run: ./gradlew :app:compileGithubDebugAndroidTestKotlin --stacktrace
       # What Google Play's Device and Network Abuse policy forbids must not be in the Play build.
       - name: Check the Play APK has no updater and no built-in harness runtime
         run: tools/play/check-play-apk.sh app/build/outputs/apk/play/debug/app-play-debug.apk

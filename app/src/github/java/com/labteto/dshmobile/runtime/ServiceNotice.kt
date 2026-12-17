@@ -16,11 +16,15 @@ data class ServiceNotice(
     /** Whether the notification offers Cancel (an install or update that can still be abandoned). */
     val cancellable: Boolean = false,
 ) {
-    enum class Kind { RUNNING, STARTING, STOPPING, DOWNLOADING, UNPACKING, WORKING }
+    enum class Kind { RUNNING, STARTING, STOPPING, DOWNLOADING, UNPACKING, WORKING, DESKTOP }
 }
 
-/** The notice for this state; see [ServiceNotice]. */
-fun RuntimeState.toServiceNotice(): ServiceNotice {
+/**
+ * The notice for this state; see [ServiceNotice]. When the desktop alone keeps the service alive
+ * (no harness work in flight) it gets its own ongoing notice instead of a stale harness one.
+ */
+fun RuntimeState.toServiceNotice(desktopActive: Boolean = false): ServiceNotice {
+    if (desktopActive && !needsService()) return ServiceNotice(ServiceNotice.Kind.DESKTOP)
     val phase = when (this) {
         is RuntimeState.Downloading -> UpdatePhase.Downloading(progress)
         is RuntimeState.Verifying -> UpdatePhase.Verifying(layer)

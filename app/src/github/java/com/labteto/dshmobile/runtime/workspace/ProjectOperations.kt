@@ -11,10 +11,13 @@ import androidx.core.content.FileProvider
 import com.labteto.dshmobile.connection.ConnectionManager
 import com.labteto.dshmobile.data.SessionStore
 import com.labteto.dshmobile.runtime.AndroidFsOps
-import com.labteto.dshmobile.runtime.BuiltInHarnessHost
+import com.labteto.dshmobile.runtime.AndroidRuntimeSystem
 import com.labteto.dshmobile.runtime.FsTree
 import com.labteto.dshmobile.runtime.GuestCommandRunner
+import com.labteto.dshmobile.runtime.LazyBuiltInHarness
+import com.labteto.dshmobile.runtime.RuntimeInstallProbe
 import com.labteto.dshmobile.runtime.RuntimeState
+import com.labteto.dshmobile.runtime.runtimeLayoutFor
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -101,14 +104,16 @@ sealed interface ProjectJob {
 @Singleton
 class ProjectOperations @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val host: BuiltInHarnessHost,
+    private val harness: LazyBuiltInHarness,
     private val connection: ConnectionManager,
     private val sessions: Provider<SessionStore>,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val controller get() = host.controller
+    private val layout = runtimeLayoutFor(context)
+    private val probe = RuntimeInstallProbe(layout)
+    private val system = AndroidRuntimeSystem(context)
     private val fs = AndroidFsOps
-    private val root: File get() = controller.layout.workspaces
+    private val root: File get() = layout.workspaces
     private val transfer = ProjectTransfer(fs)
 
     private val _job = MutableStateFlow<ProjectJob?>(null)
@@ -123,8 +128,8 @@ class ProjectOperations @Inject constructor(
     /** Started from the application: keeps the Files app's root in step with the install. */
     fun start() {
         scope.launch {
-            WorkspacesProvider.syncEnabled(context, controller.supported)
-            controller.state.map { it !is RuntimeState.NotInstalled && it !is RuntimeState.NotSupported }.distinctUntilChanged().collect {
+            WorkspacesProvider.syncEnabled(context, harness.state.value.supported)
+            harness.state.map { it.runtime !is RuntimeState.NotInstalled && it.runtime !is RuntimeState.NotSupported }.distinctUntilChanged().collect {
                 WorkspacesProvider.notifyRoots(context)
                 if (it) refresh()
             }
@@ -133,14 +138,22 @@ class ProjectOperations @Inject constructor(
     }
 
     /** [onBuiltIn] as a state, for screens that show the project actions only there. */
-    val onBuiltInState: StateFlow<Boolean> = combine(connection.state, controller.state) { _, _ -> onBuiltIn() }
+    val onBuiltInState: StateFlow<Boolean> = combine(connection.state, harness.state) { _, _ -> onBuiltIn() }
         .stateIn(scope, SharingStarted.Eagerly, false)
 
     /** Whether the app is connected to the built-in harness right now (sessions can be opened in a project). */
     fun onBuiltIn(): Boolean {
-        val state = controller.state.value as? RuntimeState.Running ?: return false
+        val host = harness.hostOrNull() ?: return false
+        val state = host.controller.state.value as? RuntimeState.Running ?: return false
         val active = connection.state.value.host ?: return false
-        return active.isLoopback && !active.isRelay && active.port == state.port && host.servedThisProcess(state.port)
+        return active.isLoopback && !active.isRelay && active.port == state.port && harness.servedThisProcess(state.port)
+    }
+
+    /** Whether an installed runtime may be used right now, without building the host. */
+    private fun runtimeInstalledNow(): Boolean {
+        val runtime = harness.hostOrNull()?.controller?.state?.value
+            ?: probe.initialState(system.unsupportedReason())
+        return runtime.installedNow()
     }
 
     /** Re-read the list; sizes follow one project at a time. */
@@ -177,7 +190,7 @@ class ProjectOperations @Inject constructor(
 
     /** A new empty folder; [open] also opens a session in it when the app is on the built-in harness. */
     suspend fun createEmpty(name: String, open: Boolean): CreateResult = withContext(Dispatchers.IO) {
-        if (!controller.state.value.installedNow()) return@withContext CreateResult.Failed(JobFailure.RuntimeBusy)
+        if (!runtimeInstalledNow()) return@withContext CreateResult.Failed(JobFailure.RuntimeBusy)
         root.mkdirs()
         ProjectList.nameProblem(root, fs, name)?.let { return@withContext CreateResult.Problem(it) }
         val clean = name.trim()
@@ -192,8 +205,11 @@ class ProjectOperations @Inject constructor(
     }
 
     /** Clone [url] into a new project; [token] (for a private repository) is used for this clone only. */
-    fun clone(url: GitClone.UrlCheck.Ok, branch: String, name: String, token: CharArray?, open: Boolean): Boolean =
-        launchJob(JobKind.CLONE, name) { jobName ->
+    fun clone(url: GitClone.UrlCheck.Ok, branch: String, name: String, token: CharArray?, open: Boolean): Boolean {
+        // A clone runs git in the runtime, so this is the one project action that needs the host.
+        // Resolve it on the caller (the UI's main thread) before the IO job starts.
+        val controller = harness.host().controller
+        return launchJob(JobKind.CLONE, name) { jobName ->
             requireSpace(available(), 0)
             val staging = stagingDir()
             val command = GitClone.command(url, branch, WorkspaceTree.GUEST_ROOT + "/" + staging.name, token)
@@ -234,6 +250,7 @@ class ProjectOperations @Inject constructor(
                 throw e
             }
         }
+    }
 
     /** Copy the folder the person picked ([treeUri], from the system picker) into a new project. */
     fun importFolder(treeUri: Uri, open: Boolean): Boolean {
@@ -458,9 +475,9 @@ class ProjectOperations @Inject constructor(
 
     private fun projectDir(name: String): File = projectDirOrNull(name) ?: throw TransferException(TransferProblem.NOT_READABLE)
 
-    private fun available(): Long = runCatching { StatFs(controller.layout.root.apply { mkdirs() }.path).availableBytes }.getOrDefault(0L)
+    private fun available(): Long = runCatching { StatFs(layout.root.apply { mkdirs() }.path).availableBytes }.getOrDefault(0L)
 
-    private fun importsDir() = File(controller.layout.cache, "imports")
+    private fun importsDir() = File(layout.cache, "imports")
 
     private fun exportsDir() = File(context.cacheDir, EXPORTS_DIR)
 

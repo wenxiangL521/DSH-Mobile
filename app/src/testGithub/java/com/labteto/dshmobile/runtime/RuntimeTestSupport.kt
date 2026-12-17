@@ -100,6 +100,7 @@ class TarBuilder {
  */
 class RecordingFsOps : FsOps {
     val chmods: MutableList<Pair<String, Int>> = Collections.synchronizedList(ArrayList())
+    private val modes: MutableMap<String, Int> = Collections.synchronizedMap(HashMap())
 
     override fun lstat(file: File): FileKind = when {
         file.isDirectory -> FileKind.DIRECTORY
@@ -114,8 +115,12 @@ class RecordingFsOps : FsOps {
     }
 
     override fun chmod(file: File, mode: Int) {
-        chmods += file.absoluteFile.path to mode
+        val path = file.absoluteFile.path
+        chmods += path to mode
+        modes[path] = mode
     }
+
+    override fun mode(file: File): Int? = modes[file.absoluteFile.path]
 
     override fun readlink(file: File): String? = linkTarget(file)
 

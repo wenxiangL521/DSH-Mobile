@@ -61,6 +61,8 @@ import com.labteto.dshmobile.termux.StartSignIn
 import com.labteto.dshmobile.ui.components.DsDialog
 import com.labteto.dshmobile.ui.components.DsFullScreenDialog
 import com.labteto.dshmobile.ui.components.DsIconButton
+import com.labteto.dshmobile.ui.components.DsSegment
+import com.labteto.dshmobile.ui.components.DsSegmented
 import com.labteto.dshmobile.ui.components.MascotMark
 import com.labteto.dshmobile.ui.components.MascotState
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
@@ -105,6 +107,7 @@ internal fun RuntimeSetupPage(
     fun requestClose() = page.hide()
 
     val runtime = state.runtime
+    val desktopRuntime by host.desktopRuntime.collectAsStateWithLifecycle()
     val progress = setupProgress(state)
     val failure = (runtime as? RuntimeState.Failed)?.reason?.takeIf { !(state.settingUp && state.waitingForNetwork) }
         ?: state.releaseProblem?.takeIf { runtime == RuntimeState.NotInstalled && !state.settingUp && it !is RuntimeFailure.Network }
@@ -218,6 +221,51 @@ internal fun RuntimeSetupPage(
                                 color = colors.labelSecondary,
                             )
                             state.release?.let { release ->
+                                Text(
+                                    stringResource(R.string.runtime_setup_arch, release.abi),
+                                    style = DsType.small13,
+                                    color = colors.labelTertiary,
+                                )
+                                // desktopAvailable covers both a `desktop` feature layer and an old
+                                // release's desktopBase variant; desktopDownloadBytes is that
+                                // variant's fresh download total.
+                                val useDesktop = desktopRuntime && release.desktopAvailable
+                                Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall)) {
+                                    Text(
+                                        stringResource(R.string.runtime_setup_variant_title),
+                                        style = DsType.small13,
+                                        color = colors.labelSecondary,
+                                    )
+                                    val minimalSegment = DsSegment("minimal", stringResource(R.string.runtime_setup_variant_minimal))
+                                    val desktopSegment = DsSegment("desktop", stringResource(R.string.runtime_setup_variant_desktop))
+                                    DsSegmented(
+                                        segments = if (release.desktopAvailable) listOf(minimalSegment, desktopSegment) else listOf(minimalSegment),
+                                        selectedKey = if (useDesktop) "desktop" else "minimal",
+                                        onSelect = { key -> host.setDesktopRuntime(key == "desktop") },
+                                        enabled = !state.settingUp,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        stretch = true,
+                                    )
+                                    Text(
+                                        stringResource(
+                                            if (useDesktop) R.string.runtime_setup_variant_desktop_hint
+                                            else R.string.runtime_setup_variant_minimal_hint,
+                                        ),
+                                        style = DsType.small13,
+                                        color = colors.labelSecondary,
+                                    )
+                                    if (release.desktopAvailable) {
+                                        Text(
+                                            stringResource(
+                                                R.string.runtime_setup_variant_sizes,
+                                                formatBytes(release.minimalDownloadBytes),
+                                                formatBytes(release.desktopDownloadBytes),
+                                            ),
+                                            style = DsType.small13,
+                                            color = colors.labelTertiary,
+                                        )
+                                    }
+                                }
                                 Text(
                                     stringResource(R.string.runtime_card_sizes, formatBytes(release.downloadBytes), formatBytes(release.unpackedBytes)),
                                     style = DsType.small13,

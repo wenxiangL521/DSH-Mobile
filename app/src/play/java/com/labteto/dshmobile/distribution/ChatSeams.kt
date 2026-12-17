@@ -27,3 +27,7 @@ fun isMissingProjectFolderError(message: String?): Boolean = false
 /** The harness is never the one on this phone. */
 @Composable
 fun rememberOnBuiltInHarness(): Boolean = false
+
+/** No built-in runtime and no desktop on Google Play. */
+@Composable
+fun DesktopTopBarAction() = Unit

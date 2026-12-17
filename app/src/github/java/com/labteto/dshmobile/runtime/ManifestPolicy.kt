@@ -10,6 +10,9 @@ object ManifestPolicy {
     /** The ABIs a runtime is built for, in preference order. */
     val SUPPORTED_ABIS = listOf("arm64-v8a", "x86_64")
 
+    /** The feature id that the desktop preference selects on a feature-carrying manifest. */
+    const val FEATURE_DESKTOP = "desktop"
+
     /** The first of the device's ABIs (most preferred first, like `Build.SUPPORTED_ABIS`) we ship. */
     fun deviceAbi(deviceAbis: List<String>): String? = deviceAbis.firstOrNull { it in SUPPORTED_ABIS }
 
@@ -20,12 +23,39 @@ object ManifestPolicy {
         /** Nothing to do: the installed layers are the manifest's. */
         data class UpToDate(val abi: String) : Decision
 
-        /** [layers] are the ones to download and unpack, in install order. */
-        data class Install(val abi: String, val layers: List<RuntimeManifest.Layer>) : Decision {
+        /**
+         * [layers] are the ones to download and unpack, in install order: base, optional feature
+         * layers, then harness. Unchanged layers are left out while [targetBase], [targetHarness]
+         * and [features] still describe the complete release the record should end up with.
+         */
+        data class Install(
+            val abi: String,
+            val layers: List<RuntimeManifest.Layer>,
+            /** Selected optional features in manifest order; empty for old manifests or no feature. */
+            val features: List<RuntimeManifest.Feature> = emptyList(),
+            /** The target base layer, also set when only the harness changes. */
+            val targetBase: RuntimeManifest.Layer? = layers.firstOrNull { it.name == LAYER_BASE },
+            /** The target harness layer, also set when only the base or features change. */
+            val targetHarness: RuntimeManifest.Layer? = layers.firstOrNull { it.name == LAYER_HARNESS },
+        ) : Decision {
             val downloadBytes: Long get() = layers.sumOf { it.size }
             val baseChanges: Boolean get() = layers.any { it.name == LAYER_BASE }
             val harnessChanges: Boolean get() = layers.any { it.name == LAYER_HARNESS }
+            /** Every layer the selected features add, in feature and layer order. */
+            val featureLayers: List<RuntimeManifest.Layer> get() = features.flatMap { it.layers }
         }
+    }
+
+    /** What a release asks this device to run: its base, selected features, and harness. */
+    private data class Target(
+        val base: RuntimeManifest.Layer,
+        val harness: RuntimeManifest.Layer,
+        val features: List<RuntimeManifest.Feature>,
+    )
+
+    private sealed interface TargetResult {
+        data class Ok(val target: Target) : TargetResult
+        data class Refused(val failure: RuntimeFailure) : TargetResult
     }
 
     /**
@@ -39,13 +69,16 @@ object ManifestPolicy {
         deviceAbis: List<String>,
         installed: InstalledRecord?,
         allowOlder: Boolean = false,
+        desktopRuntime: Boolean = false,
+        desiredFeatures: Set<String> = emptySet(),
     ): Decision {
         if (!AppVersion.satisfies(appVersion, manifest.minAppVersion)) {
             return Decision.Refused(RuntimeFailure.AppTooOld(manifest.minAppVersion))
         }
-        if (manifest.signing.keyId != ManifestVerifier.PINNED_KEY_ID) {
-            // The signature already checked out against the pinned key, so this is a manifest that
-            // names the wrong key: a release-tooling bug, refused rather than guessed about.
+        if (!ManifestVerifier.isPinnedKeyId(manifest.signing.keyId)) {
+            // The signature already checked out against a pinned key, so this is a manifest that
+            // names a key this app does not trust: a release-tooling bug or an app too old for the
+            // rotation, refused rather than guessed about.
             return Decision.Refused(RuntimeFailure.BadManifest("keyId ${manifest.signing.keyId}"))
         }
         if (installed != null && manifest.sequence < installed.sequence && !allowOlder) {
@@ -54,18 +87,105 @@ object ManifestPolicy {
         val abi = deviceAbi(deviceAbis)
             ?: return Decision.Refused(RuntimeFailure.NoBuildForDevice(deviceAbis.firstOrNull() ?: "unknown"))
         val arch = manifest.archs[abi] ?: return Decision.Refused(RuntimeFailure.NoBuildForDevice(abi))
-        if (installed != null && installed.abi != abi) {
-            // The same app data on a different ABI cannot happen on one device; start over cleanly.
-            return Decision.Install(abi, arch.layers)
+        val target = when (val result = targetFor(arch, desktopRuntime, desiredFeatures)) {
+            is TargetResult.Refused -> return Decision.Refused(result.failure)
+            is TargetResult.Ok -> result.target
         }
-        val needed = arch.layers.filter { layer ->
-            when (layer.name) {
-                LAYER_BASE -> !installed?.base.isLayer(layer)
-                LAYER_HARNESS -> !installed?.harness.isLayer(layer)
-                else -> false
+        // The same app data on a different ABI cannot happen on one device; start over cleanly.
+        val current = installed?.takeIf { it.abi == abi }
+        return installDecision(abi, target, current)
+    }
+
+    private fun targetFor(
+        arch: RuntimeManifest.Arch,
+        desktopRuntime: Boolean,
+        desiredFeatures: Set<String>,
+    ): TargetResult {
+        val minimalBase = arch.layers.firstOrNull { it.name == LAYER_BASE }
+            ?: return TargetResult.Refused(RuntimeFailure.BadManifest("no base layer"))
+        val harness = arch.layers.firstOrNull { it.name == LAYER_HARNESS }
+            ?: return TargetResult.Refused(RuntimeFailure.BadManifest("no harness layer"))
+        if (arch.features.isEmpty()) {
+            if (desiredFeatures.isNotEmpty()) {
+                return TargetResult.Refused(RuntimeFailure.BadManifest("feature '${desiredFeatures.first()}' is not in the manifest"))
+            }
+            // Old release: the desktop preference still selects the optional desktop base variant.
+            val base = if (desktopRuntime) arch.desktopBase ?: minimalBase else minimalBase
+            return TargetResult.Ok(Target(base, harness, emptyList()))
+        }
+        val known = arch.features.map { it.id }.toSet()
+        val unknown = desiredFeatures.firstOrNull { it !in known }
+        if (unknown != null) {
+            return TargetResult.Refused(RuntimeFailure.BadManifest("feature '$unknown' is not in the manifest"))
+        }
+        val selectedIds = HashSet<String>()
+        if (desktopRuntime && FEATURE_DESKTOP in known) selectedIds += FEATURE_DESKTOP
+        selectedIds += desiredFeatures
+        // Manifest order keeps overlay application and the composed-rootfs identity stable.
+        val selected = arch.features.filter { it.id in selectedIds }
+        for (feature in selected) {
+            if (feature.layers.isEmpty()) {
+                return TargetResult.Refused(RuntimeFailure.BadManifest("feature '${feature.id}': no layers"))
+            }
+            if (feature.requiresBase != minimalBase.id) {
+                return TargetResult.Refused(
+                    RuntimeFailure.BadManifest("feature '${feature.id}': requiresBase ${feature.requiresBase} is not base ${minimalBase.id}"),
+                )
             }
         }
-        return if (needed.isEmpty()) Decision.UpToDate(abi) else Decision.Install(abi, needed)
+        // A feature-carrying manifest without a desktop feature still keeps the old desktopBase
+        // fallback for desktopRuntime=true; otherwise features always build on the minimal base.
+        val base = if (desktopRuntime && FEATURE_DESKTOP !in known && selected.isEmpty() && arch.desktopBase != null) {
+            arch.desktopBase
+        } else {
+            minimalBase
+        }
+        return TargetResult.Ok(Target(base, harness, selected))
+    }
+
+    private fun installDecision(abi: String, target: Target, installed: InstalledRecord?): Decision {
+        if (target.features.isNotEmpty()) {
+            val baseMatches = installed != null && installed.base.isLayer(target.base)
+            val featuresMatch = featuresMatch(installed?.features, target.features)
+            val rootfsChanges = !baseMatches || !featuresMatch
+            val harnessChanges = !(installed != null && installed.harness.isLayer(target.harness))
+            val layers = ArrayList<RuntimeManifest.Layer>()
+            if (rootfsChanges) {
+                // A composed rootfs cannot be patched in place without its own archive cache:
+                // rebuild it from the minimal base and all selected feature layers.
+                layers += target.base
+                target.features.forEach { feature -> layers += feature.layers }
+            }
+            if (harnessChanges) layers += target.harness
+            return if (layers.isEmpty()) {
+                Decision.UpToDate(abi)
+            } else {
+                Decision.Install(abi, layers, target.features, target.base, target.harness)
+            }
+        }
+        val baseChanges = !(installed != null && installed.base.isLayer(target.base))
+        // Switching features off needs the plain base unpacked again even when the composed base
+        // record still names the minimal base layer id and hash.
+        val featuresRemoved = installed != null && installed.features.isNotEmpty()
+        val harnessChanges = !(installed != null && installed.harness.isLayer(target.harness))
+        val layers = ArrayList<RuntimeManifest.Layer>()
+        if (baseChanges || featuresRemoved) layers += target.base
+        if (harnessChanges) layers += target.harness
+        return if (layers.isEmpty()) {
+            Decision.UpToDate(abi)
+        } else {
+            Decision.Install(abi, layers, emptyList(), target.base, target.harness)
+        }
+    }
+
+    private fun featuresMatch(installed: List<FeatureRecord>?, features: List<RuntimeManifest.Feature>): Boolean {
+        if (installed == null || installed.size != features.size) return false
+        return features.indices.all { i ->
+            val want = features[i]
+            val have = installed[i]
+            want.id == have.id && want.layers.size == have.layers.size &&
+                want.layers.indices.all { j -> have.layers[j].isLayer(want.layers[j]) }
+        }
     }
 }
 

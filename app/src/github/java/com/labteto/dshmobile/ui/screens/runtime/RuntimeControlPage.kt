@@ -136,6 +136,8 @@ internal fun RuntimeControlPage(
     val state by host.state.collectAsStateWithLifecycle()
     val holdWakeLock by host.holdWakeLock.collectAsStateWithLifecycle()
     val modulePack by host.modulePack.collectAsStateWithLifecycle()
+    val chroot by host.chroot.collectAsStateWithLifecycle()
+    val desktopRuntime by host.desktopRuntime.collectAsStateWithLifecycle()
     val notifyUpdates by host.notifyUpdates.collectAsStateWithLifecycle()
     val autoInstallUpdates by host.autoInstallUpdates.collectAsStateWithLifecycle()
     // Outside the page's own window: the activity's view models, for "Check now" and "Update the app".
@@ -234,6 +236,16 @@ internal fun RuntimeControlPage(
                                     modulePack,
                                     stringResource(R.string.runtime_switch_fast_start_hint),
                                 ) { host.setModulePack(!modulePack) }
+                                ToggleRow(
+                                    stringResource(R.string.runtime_switch_chroot),
+                                    chroot,
+                                    stringResource(R.string.runtime_switch_chroot_hint),
+                                ) { host.setChroot(!chroot) }
+                                ToggleRow(
+                                    stringResource(R.string.runtime_switch_desktop_runtime),
+                                    desktopRuntime,
+                                    stringResource(R.string.runtime_switch_desktop_runtime_hint),
+                                ) { host.setDesktopRuntime(!desktopRuntime) }
                             }
 
                             fun checkNow() {

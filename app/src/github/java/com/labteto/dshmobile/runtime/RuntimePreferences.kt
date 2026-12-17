@@ -15,6 +15,10 @@ import kotlinx.coroutines.flow.asStateFlow
  * - [holdWakeLock]: a partial wake lock while the harness runs or the runtime installs. On by default.
  * - [modulePack]: "fast start", the runtime's module pack. On by default; off sets
  *   [ProotCommand.MODULE_PACK_ENV]`=0` in the guest on the next start.
+ * - [chroot]: opt-in root-assisted chroot fast launch instead of proot. Off by default; needs a
+ *   root manager grant, read at every start.
+  * - [desktopRuntime]: prefer the runtime release's optional base layer that already contains
+  *   LXQt and TigerVNC. Off by default so the runtime download stays small.
  * - [commandPermission]: what new sessions do when the agent wants to run a command. Only a choice
  *   the person made is stored, so someone who never chose follows [CommandPermission.DEFAULT].
  * - [commandPermissionExplained]: the person has seen the one-time explanation of that choice.
@@ -35,6 +39,12 @@ class RuntimePreferences(private val store: KeyValue) {
     private val _modulePack = MutableStateFlow(store.getBoolean(KEY_MODULE_PACK, true))
     val modulePack: StateFlow<Boolean> = _modulePack.asStateFlow()
 
+    private val _chroot = MutableStateFlow(store.getBoolean(KEY_CHROOT, false))
+    val chroot: StateFlow<Boolean> = _chroot.asStateFlow()
+
+    private val _desktopRuntime = MutableStateFlow(store.getBoolean(KEY_DESKTOP_RUNTIME, false))
+    val desktopRuntime: StateFlow<Boolean> = _desktopRuntime.asStateFlow()
+
     private val _commandPermission = MutableStateFlow(CommandPermission.fromStored(store.getString(KEY_COMMAND_PERMISSION)))
     val commandPermission: StateFlow<CommandPermission> = _commandPermission.asStateFlow()
 
@@ -51,6 +61,16 @@ class RuntimePreferences(private val store: KeyValue) {
         _modulePack.value = enabled
     }
 
+    fun setChroot(enabled: Boolean) {
+        store.putBoolean(KEY_CHROOT, enabled)
+        _chroot.value = enabled
+    }
+
+    fun setDesktopRuntime(enabled: Boolean) {
+        store.putBoolean(KEY_DESKTOP_RUNTIME, enabled)
+        _desktopRuntime.value = enabled
+    }
+
     fun setCommandPermission(choice: CommandPermission) {
         store.putString(KEY_COMMAND_PERMISSION, choice.envValue)
         _commandPermission.value = choice
@@ -65,6 +85,8 @@ class RuntimePreferences(private val store: KeyValue) {
         const val FILE = "runtime_prefs"
         private const val KEY_WAKE_LOCK = "hold_wake_lock"
         private const val KEY_MODULE_PACK = "module_pack"
+        private const val KEY_CHROOT = "use_chroot"
+        private const val KEY_DESKTOP_RUNTIME = "use_desktop_runtime"
         private const val KEY_COMMAND_PERMISSION = "command_permission"
         private const val KEY_COMMAND_PERMISSION_EXPLAINED = "command_permission_explained"
 

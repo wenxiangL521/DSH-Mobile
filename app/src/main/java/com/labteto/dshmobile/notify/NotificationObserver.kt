@@ -23,14 +23,17 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Turns completion/needs-action wire signals into local notifications.
  *
- * `start()` launches one collector on the connection manager's host event stream; call it once
- * from [android.app.Application.onCreate] after the store is initialized. Each notification id is
- * stable per session (hash % 1000 + a per-channel offset) so re-notifying the same session
- * replaces the previous one instead of stacking.
+ * `start()` launches one collector on the connection manager's host event stream and hooks the
+ * session store's follow events; call it once from [MainActivity][com.labteto.dshmobile.MainActivity]
+ * before the first screen can connect, or from a background entry that can open a connection
+ * through [ensureNotificationObserverStarted]. It is idempotent, so Activity recreation does not
+ * subscribe twice. Each notification id is stable per session (hash % 1000 + a per-channel offset)
+ * so re-notifying the same session replaces the previous one instead of stacking.
  *
  * Turn and goal completions are not seen here any more. Through 0.1.1 they arrived as
  * `session/event` frames on the all-session mux, which this observer read directly; 0.1.2 carries
@@ -53,8 +56,7 @@ class NotificationObserver @Inject constructor(
     @Volatile
     private var settings = AppSettings()
 
-    @Volatile
-    private var started = false
+    private val started = AtomicBoolean(false)
 
     /**
      * Whether any activity is currently started. Suppression keys off "the user is looking
@@ -67,8 +69,10 @@ class NotificationObserver @Inject constructor(
     private var appInForeground = false
 
     fun start() {
-        if (started) return
-        started = true
+        if (!started.compareAndSet(false, true)) return
+        // SessionStore owns the per-session `session/follow` streams, the only place turn and goal
+        // completions are seen since 0.1.2. Hook it before any collector can receive a frame.
+        store.notificationSink = { sessionId, envelope -> onSessionEvent(sessionId, envelope) }
         notifications.ensureChannels()
         trackAppForeground()
         scope.launch {
@@ -81,8 +85,9 @@ class NotificationObserver @Inject constructor(
 
     /**
      * Keep [appInForeground] in step with the activity stack. `start()` runs from
-     * `Application.onCreate`, before any activity exists, so counting start/stop pairs is
-     * exact from the first activity on.
+     * [MainActivity][com.labteto.dshmobile.MainActivity]'s `onCreate` before that activity's
+     * `onStart` (or from a background entry before any activity exists), so counting start/stop
+     * pairs is exact from the first activity on.
      */
     private fun trackAppForeground() {
         (context as? Application)?.registerActivityLifecycleCallbacks(

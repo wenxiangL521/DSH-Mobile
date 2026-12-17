@@ -40,6 +40,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.labteto.dshmobile.ui.theme.DsAnimations
 import com.labteto.dshmobile.ui.theme.DsTheme
 import com.labteto.dshmobile.ui.theme.isDsDark
@@ -72,9 +74,22 @@ fun DsFullScreenDialog(
     containerColor: Color = DsTheme.colors.bgBase,
     visibleState: MutableTransitionState<Boolean>? = null,
     onWindowReady: (() -> Unit)? = null,
+    hideSystemBars: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     DsWindow(onDismissRequest = onDismissRequest, dimBehind = false) { insets ->
+        val view = LocalView.current
+        DisposableEffect(view, hideSystemBars) {
+            val window = if (hideSystemBars) view.dsDialogWindow() else null
+            val controller = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+            if (controller != null) {
+                controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+            }
+            onDispose {
+                controller?.show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
         if (onWindowReady != null) {
             val ready by rememberUpdatedState(onWindowReady)
             LaunchedEffect(Unit) {
@@ -87,10 +102,16 @@ fun DsFullScreenDialog(
                 // Back as a key press (Android 10 and 11) is looked at before a focused text field can
                 // swallow it, so with the keyboard up one back hides it and the next one closes the page
                 // instead of the page staying open for a third. See dismissOnBackKey.
-                Column(
-                    Modifier.fillMaxSize().windowInsetsPadding(insets).dismissOnBackKey { onDismissRequest() },
-                    content = content,
-                )
+                val pageModifier = if (hideSystemBars) {
+                    Modifier.fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.ime)
+                        .dismissOnBackKey { onDismissRequest() }
+                } else {
+                    Modifier.fillMaxSize()
+                        .windowInsetsPadding(insets)
+                        .dismissOnBackKey { onDismissRequest() }
+                }
+                Column(pageModifier, content = content)
             }
         }
         if (visibleState == null) {

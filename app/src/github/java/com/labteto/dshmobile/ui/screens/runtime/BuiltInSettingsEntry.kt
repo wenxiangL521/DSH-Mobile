@@ -23,10 +23,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.connection.ConnectStage
 import com.labteto.dshmobile.runtime.BuiltInHarnessHost
+import com.labteto.dshmobile.runtime.BuiltInHarnessState
 import com.labteto.dshmobile.runtime.RuntimeAction
 import com.labteto.dshmobile.runtime.RuntimeState
 import com.labteto.dshmobile.ui.components.DsIcons
@@ -45,9 +45,11 @@ import com.labteto.dshmobile.ui.theme.DsType
  */
 @Composable
 internal fun BuiltInSettingsEntry(
-    host: BuiltInHarnessHost,
+    state: BuiltInHarnessState,
     port: Int,
     autoStart: Boolean,
+    hostProvider: () -> BuiltInHarnessHost,
+    isMetered: () -> Boolean,
     onAutoStartChange: (Boolean) -> Unit,
     onStart: () -> Unit,
     onStop: () -> Unit,
@@ -58,7 +60,6 @@ internal fun BuiltInSettingsEntry(
     val colors = DsTheme.colors
     val haptics = rememberDsHaptics()
     val context = LocalContext.current
-    val state by host.state.collectAsStateWithLifecycle()
     var controlsOpen by rememberSaveable { mutableStateOf(false) }
     var controlsAtLog by rememberSaveable { mutableStateOf(false) }
     var setupOpen by rememberSaveable { mutableStateOf(false) }
@@ -120,11 +121,11 @@ internal fun BuiltInSettingsEntry(
             RuntimeAction.Stop -> onStop()
             RuntimeAction.Restart -> onRestart()
             RuntimeAction.RetryInstall -> {
-                if (!host.isMetered()) onSetUp()
+                if (!isMetered()) onSetUp()
                 setupOpen = true
             }
             RuntimeAction.FreeSpace -> RuntimeSystem.openStorageSettings(context)
-            RuntimeAction.UpdateApp -> host.updateApp { RuntimeSystem.openAppUpdate(context) }
+            RuntimeAction.UpdateApp -> hostProvider().updateApp { RuntimeSystem.openAppUpdate(context) }
             RuntimeAction.OpenControls -> controlsOpen = true
             RuntimeAction.ShowLog -> {
                 controlsAtLog = true
@@ -135,9 +136,12 @@ internal fun BuiltInSettingsEntry(
         }
     }
 
-    if (setupOpen) {
+    // Only opening a page needs the host (and its runtime/engine graph); the row itself is drawn
+    // from the lightweight probe state above.
+    val activeHost = if (setupOpen || controlsOpen) hostProvider() else null
+    if (setupOpen && activeHost != null) {
         RuntimeSetupPage(
-            host = host,
+            host = activeHost,
             state = state,
             connectStage = ConnectStage.Idle,
             onSetUp = onSetUp,
@@ -147,9 +151,9 @@ internal fun BuiltInSettingsEntry(
             onClose = { setupOpen = false },
         )
     }
-    if (controlsOpen) {
+    if (controlsOpen && activeHost != null) {
         RuntimeControlPage(
-            host = host,
+            host = activeHost,
             port = port,
             autoStart = autoStart,
             onAutoStartChange = onAutoStartChange,

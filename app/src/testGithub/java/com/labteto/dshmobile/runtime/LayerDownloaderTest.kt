@@ -128,4 +128,32 @@ class LayerDownloaderTest {
         assertEquals(120000L, LayerDownloader.rangeStart("bytes 120000-299999/300000"))
         assertEquals(null, LayerDownloader.rangeStart("bytes */300000"))
     }
+
+    @Test
+    fun `a verified archive is reused without a request and a corrupt one is discarded`() = runBlocking {
+        val archives = tmp.newFolder("archives")
+        val asset = asset()
+        val file = downloader.download(asset, onBytes = { _, _ -> }, archives = archives)
+        assertEquals(archives, file.parentFile)
+        assertArrayEquals(payload, file.readBytes())
+        assertEquals(1, release.requests.size)
+        assertEquals(0L, downloader.remainingBytes(asset, archives))
+
+        var bytes = 0L
+        var verifying = false
+        val again = downloader.download(asset, onBytes = { done, _ -> bytes = done }, onVerifying = { verifying = true }, archives = archives)
+        assertEquals(file, again)
+        assertEquals(1, release.requests.size)
+        assertEquals(0L, bytes)
+        assertTrue(verifying)
+
+        val corrupted = file.readBytes().also { it[0] = (it[0] + 1).toByte() }
+        file.writeBytes(corrupted)
+        assertEquals(null, downloader.cachedArchive(asset, archives))
+        assertFalse(file.exists())
+        assertEquals(payload.size.toLong(), downloader.remainingBytes(asset, archives))
+        val repaired = downloader.download(asset, onBytes = { _, _ -> }, archives = archives)
+        assertArrayEquals(payload, repaired.readBytes())
+        assertEquals(2, release.requests.size)
+    }
 }

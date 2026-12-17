@@ -72,6 +72,9 @@ android {
             applicationIdSuffix = ".debug"
         }
         release {
+            // R8 evaluated 2026-12-17: builds succeed with app/proguard-rules.pro (GitHub
+            // release APK ~7.9 MB, Play AAB ~13 MB), but release runtime smoke and an R8/Kotlin
+            // metadata refresh are still pending. Keep minification off for shipped builds.
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

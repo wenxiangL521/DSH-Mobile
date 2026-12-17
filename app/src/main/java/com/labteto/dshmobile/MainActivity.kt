@@ -1,6 +1,7 @@
 package com.labteto.dshmobile
 
 import android.content.Intent
+import com.labteto.dshmobile.distribution.DistributionStartup
 import com.labteto.dshmobile.distribution.handleDistributionIntent
 
 import android.os.Build
@@ -15,12 +16,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.input.key.Key
 import androidx.core.os.LocaleListCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.labteto.dshmobile.connection.HostsStore
 import com.labteto.dshmobile.notify.DshNotifications
+import com.labteto.dshmobile.notify.NotificationObserver
 import com.labteto.dshmobile.ui.AppRoot
 import com.labteto.dshmobile.ui.input.LocalShortcutRouter
 import com.labteto.dshmobile.ui.input.ShortcutCatalog
@@ -29,12 +33,15 @@ import com.labteto.dshmobile.ui.input.matchAppShortcut
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import javax.inject.Provider
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
 
     @Inject lateinit var hostsStore: HostsStore
     @Inject lateinit var notifications: DshNotifications
+    @Inject lateinit var notificationObserver: Provider<NotificationObserver>
+    @Inject lateinit var distribution: DistributionStartup
 
     /** Where keyboard shortcuts are announced; the main screen and its panes listen. */
     private val shortcuts = ShortcutRouter()
@@ -46,9 +53,13 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        // Start before setContent so no screen can open a session follow stream or auto-connect
+        // before the observer is subscribed. start() is idempotent across Activity recreation.
+        notificationObserver.get().start()
         enableEdgeToEdge()
-        notifications.ensureChannels()
-        if (Build.VERSION.SDK_INT >= 33) notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >= 33 && savedInstanceState == null && !notifications.canPost()) {
+            notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
 
         // Apply the persisted in-app language (11 locales, incl. Thai/RTL).
         //
@@ -82,6 +93,10 @@ class MainActivity : AppCompatActivity() {
         handleDistributionIntent(intent)
 
         setContent {
+            LaunchedEffect(Unit) {
+                withFrameNanos { }
+                distribution.startAfterFirstFrame()
+            }
             CompositionLocalProvider(LocalShortcutRouter provides shortcuts) {
                 AppRoot()
             }

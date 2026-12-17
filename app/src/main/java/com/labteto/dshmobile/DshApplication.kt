@@ -4,17 +4,12 @@ import android.app.Application
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import com.labteto.dshmobile.connection.KeepAliveWorker
-import com.labteto.dshmobile.notify.NotificationObserver
 import com.labteto.dshmobile.distribution.DistributionStartup
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
 @HiltAndroidApp
 class DshApplication : Application() {
-
-    // Injecting this constructs SessionStore + ConnectionManager and starts
-    // their frame collectors; start() then begins notification classification.
-    @Inject lateinit var notificationObserver: NotificationObserver
 
     // What the distribution runs at start: on GitHub the harness updates and the projects root, on
     // Google Play nothing (see the distribution package).
@@ -24,7 +19,10 @@ class DshApplication : Application() {
         super.onCreate()
         AppCompatDelegate.setDefaultNightMode(nightModeFor(storedThemePreference(this)))
         KeepAliveWorker.schedule(this)
-        notificationObserver.start()
+        // NotificationObserver is deliberately not built here: it pulls in SessionStore and
+        // ConnectionManager. MainActivity starts it before its first UI event stream, and the
+        // background entry points that can open a connection start it through
+        // notify.ensureNotificationObserverStarted (idempotent).
         distribution.start()
     }
 

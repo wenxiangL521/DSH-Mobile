@@ -23,6 +23,7 @@ import okhttp3.OkHttpClient
 import java.io.File
 import java.io.IOException
 import javax.inject.Inject
+import javax.inject.Provider
 import javax.inject.Singleton
 
 /** Why a download is not running, with what is already on disk kept for a resume. */
@@ -156,7 +157,10 @@ class InAppUpdater @Inject constructor(
     private val device: DeviceConditions,
     private val checker: UpdateChecker,
     justUpdated: AppJustUpdatedTracker,
-    private val hooks: SelfUpdateHooks,
+    // Lazy: the real hooks resolve HarnessRuntimeController (and its RuntimeEngine). Construction
+    // here used to happen eagerly on cold start through UpdatesHost -> UpdatesViewModel; only an
+    // install attempt actually needs them.
+    private val hooks: Provider<SelfUpdateHooks>,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val store = DownloadStore(File(context.cacheDir, "updates"))
@@ -170,8 +174,22 @@ class InAppUpdater @Inject constructor(
     @Volatile private var job: Job? = null
     @Volatile private var meteredApprovedFor: String? = null
     @Volatile private var lastPublishAt = 0L
+    @Volatile private var restoreStarted = false
+    private val restoreLock = Any()
 
-    init {
+    /**
+     * Resume a download or install the last process left behind, once per process.
+     *
+     * Called after the first frame (see [com.labteto.dshmobile.distribution.UpdatesHost]) rather
+     * than from construction: restore queries PackageInstaller and cleans the download cache, and
+     * that I/O should not compete with the first screen. Idempotent across Activity recreation.
+     */
+    fun restoreOnce() {
+        if (restoreStarted) return
+        synchronized(restoreLock) {
+            if (restoreStarted) return
+            restoreStarted = true
+        }
         scope.launch { restore() }
     }
 
@@ -293,7 +311,7 @@ class InAppUpdater @Inject constructor(
             }
             is InstallOutcome.Failed -> {
                 tracker.clear()
-                hooks.installFailed()
+                hooks.get().installFailed()
                 if (update == null) return
                 if (outcome.failure.discardFile) store.clear(update.version)
                 _state.value = UpdaterState.InstallFailed(update, outcome.failure, outcome.detail)
@@ -446,14 +464,14 @@ class InAppUpdater @Inject constructor(
         // this to say "Updated to …".
         tracker.markPending(UpdateMarker(version, candidate?.versionCode ?: 0, update.notes, update.url))
         // And whether the built-in harness, which ends with this process, should come back.
-        runCatching { hooks.beforeInstall() }
+        runCatching { hooks.get().beforeInstall() }
         try {
             withContext(Dispatchers.IO) { installer.commit(file) }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
             tracker.clear()
-            hooks.installFailed()
+            hooks.get().installFailed()
             val failure = if (error is IOException && error.message.orEmpty().contains("space", ignoreCase = true)) {
                 InstallFailure.Storage
             } else {

@@ -173,8 +173,10 @@ class MockHarness(
     private var server: EmbeddedServer<NettyApplicationEngine, NettyApplicationEngine.Configuration>? = null
 
     init {
-        // The probe every reachability check makes: no arguments, and every deployment composes
-        // the Session Controller that serves it.
+        // The probe every reachability check makes: no arguments. Harness 0.3.0 serves it from
+        // Workspace Files (`desktopFiles/canOpen`); the old Session Controller path stays for
+        // compatibility tests and fixtures.
+        on("desktopFiles/canOpen") { JsonPrimitive(true) }
         on("session/canOpenWorkspacePath") { JsonPrimitive(true) }
         // The one thing a host publishes that a probe cannot read from the ready frame: its home. A client that
         // names a host (a Recent card) asks for it with one directory listing, and a harness that does not answer

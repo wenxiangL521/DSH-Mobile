@@ -273,6 +273,26 @@ class HarnessSupervisorTest {
     }
 
     @Test
+    fun `cleanupStale runs the extra stale desktop cleanup hook`() = runTest {
+        val table = object : ProcessTable {
+            override val selfPid = 1000
+            override fun snapshot() = emptyList<ProcInfo>()
+            override fun isAlive(pid: Int) = false
+            override fun signal(pid: Int, signal: Int) {}
+        }
+        var calls = 0
+        val sup = HarnessSupervisor(
+            scope = backgroundScope,
+            launcher = { _, _, _, _ -> error("not started") },
+            procs = table,
+            log = RotatingLog(File(tmp.root, "logs/harness.log")),
+            cleanupStaleDesktop = { calls++ },
+        )
+        sup.cleanupStale()
+        assertEquals(1, calls)
+    }
+
+    @Test
     fun `the redactor masks token parameters and remembered secrets`() {
         val r = TokenRedactor()
         assertEquals("GET /?token=<redacted> 303", r.redact("GET /?token=abcDEF123456 303"))

@@ -24,6 +24,10 @@ class DownloadException(val failure: RuntimeFailure, cause: Throwable? = null) :
  * SHA-256 match the signed manifest; a mismatch deletes it. A broken connection keeps the part
  * file, so the next attempt asks for the rest. GitHub's release downloads redirect to a CDN that
  * honours `Range`; a server that ignores it (answers 200) is handled by starting over.
+ *
+ * When a caller passes an archive cache directory, a verified archive is looked up there by its
+ * content SHA-256 before any request, and a completed download is atomically moved (or copied and
+ * renamed across filesystems) into it, so pruning [dir] does not discard reusable layers.
  */
 class LayerDownloader(
     private val client: OkHttpClient,
@@ -32,10 +36,22 @@ class LayerDownloader(
     /** The verified file for [asset] if it is already here. */
     fun cached(asset: Asset): File? = completeFile(asset).takeIf { it.isFile && it.length() == asset.size }
 
+    /** The verified archive for [asset] in [archives], keyed by content SHA-256. */
+    fun cachedArchive(asset: Asset, archives: File): File? {
+        val file = File(archives, RuntimeLayout.safeName(asset.sha256))
+        if (!file.isFile) return null
+        if (file.length() != asset.size || sha256(file) != asset.sha256) {
+            file.delete()
+            return null
+        }
+        return file
+    }
+
     data class Asset(val url: String, val file: String, val size: Long, val sha256: String)
 
     /** Bytes still to fetch for [asset], counting a usable part file. */
-    fun remainingBytes(asset: Asset): Long {
+    fun remainingBytes(asset: Asset, archives: File? = null): Long {
+        if (archives != null && cachedArchive(asset, archives) != null) return 0
         if (cached(asset) != null) return 0
         val part = partFile(asset)
         val have = if (part.isFile && part.length() <= asset.size) part.length() else 0
@@ -52,9 +68,24 @@ class LayerDownloader(
         asset: Asset,
         onBytes: (done: Long, total: Long) -> Unit,
         onVerifying: () -> Unit = {},
+        archives: File? = null,
     ): File = withContext(Dispatchers.IO) {
         dir.mkdirs()
-        cached(asset)?.let { return@withContext it }
+        if (archives != null) {
+            cachedArchive(asset, archives)?.let {
+                onVerifying()
+                return@withContext it
+            }
+        }
+        cached(asset)?.let { existing ->
+            val result = if (archives != null) {
+                onVerifying()
+                storeArchive(existing, asset, archives)
+            } else {
+                existing
+            }
+            return@withContext result
+        }
         val part = partFile(asset)
         if (part.isFile && part.length() > asset.size) part.delete()
 
@@ -72,7 +103,48 @@ class LayerDownloader(
         val done = completeFile(asset)
         done.delete()
         if (!part.renameTo(done)) throw DownloadException(RuntimeFailure.Storage("rename ${part.name}"))
-        done
+        if (archives != null) storeArchive(done, asset, archives) else done
+    }
+
+    /** Move a verified download into [archives] atomically, keyed by content SHA-256. */
+    private fun storeArchive(source: File, asset: Asset, archives: File): File {
+        if (source.length() != asset.size || sha256(source) != asset.sha256) {
+            source.delete()
+            throw DownloadException(RuntimeFailure.ChecksumMismatch(asset.file))
+        }
+        if (!archives.isDirectory && !archives.mkdirs()) {
+            throw DownloadException(RuntimeFailure.Storage("mkdir ${archives.name}"))
+        }
+        val target = File(archives, RuntimeLayout.safeName(asset.sha256))
+        val tmp = File(archives, RuntimeLayout.safeName(asset.sha256) + RuntimeLayout.ARCHIVE_TEMP_SUFFIX)
+        if (target.isFile && target.length() == asset.size && sha256(target) == asset.sha256) {
+            tmp.delete()
+            source.delete()
+            return target
+        }
+        target.delete()
+        tmp.delete()
+        try {
+            if (!source.renameTo(tmp)) {
+                // Different filesystem: copy into the archive directory first, verify, then rename.
+                FileInputStream(source).use { input ->
+                    FileOutputStream(tmp).use { out ->
+                        input.copyTo(out, BUFFER)
+                        out.flush()
+                        out.fd.sync()
+                    }
+                }
+                if (tmp.length() != asset.size || sha256(tmp) != asset.sha256) {
+                    throw IOException("copy of ${asset.file} did not verify")
+                }
+            }
+            if (!tmp.renameTo(target)) throw IOException("rename ${tmp.name}")
+        } catch (e: IOException) {
+            tmp.delete()
+            throw DownloadException(RuntimeFailure.Storage(e.message ?: e.javaClass.simpleName), e)
+        }
+        source.delete()
+        return target
     }
 
     /** Delete every download, complete or partial, except the ones in [keep]. */

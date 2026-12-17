@@ -12,6 +12,7 @@ import com.github.luben.zstd.ZstdInputStream
 import com.labteto.dshmobile.BuildConfig
 import com.labteto.dshmobile.connection.LoopbackSignIn
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,6 +21,9 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import java.io.File
 import java.net.InetAddress
@@ -101,6 +105,26 @@ class HarnessRuntimeController @Inject constructor(
         appVersion = { appVersionOverride?.takeIf { BuildConfig.DEBUG } ?: BuildConfig.VERSION_NAME },
         deviceAbis = system.deviceAbis,
         decoder = { ZstdInputStream(it) },
+        desktopRuntime = { preferences.desktopRuntime.value },
+    )
+
+    /** Serialises desktop feature installs from the desktop page so preference changes do not race. */
+    private val desktopFeatureLock = Mutex()
+
+    /** Long-lived guest sessions (the desktop) that block runtime updates and keep the service up. */
+    private val desktopLock = Any()
+    private val desktopSessions = AtomicInteger()
+    /** Only a desktop lease still waiting for its pid protects direct child processes from the sweep. */
+    private val desktopLeases = DesktopLeaseTracker()
+    private val _desktopActive = MutableStateFlow(false)
+    val desktopActive: StateFlow<Boolean> = _desktopActive.asStateFlow()
+
+    private val staleDesktopCleanup = StaleDesktopCleanup(
+        layout = layout,
+        rootGranted = { ChrootCommand.RootShell.isGranted() },
+        activeSessions = { desktopSessions.get() },
+        processAlive = { pid, startTime -> AndroidProcessTable.hasLiveProcess(pid, startTime) },
+        killGroup = { pid, startTime, signal -> ChrootCommand.RootShell.killGroup(layout, pid, startTime, signal) },
     )
 
     private val supervisor = HarnessSupervisor(
@@ -109,7 +133,10 @@ class HarnessRuntimeController @Inject constructor(
         AndroidProcessTable,
         log,
         notHarnesses = { guestRunner.activePids },
-        guestsActive = { guestRunner.running.value > 0 },
+        guestsActive = { guestRunner.running.value > 0 || desktopLeases.protectsStartingChild() },
+        rootKill = { pid, startTime, signal -> ChrootCommand.RootShell.killGroup(layout, pid, startTime, signal) },
+        chrootPidFile = File(layout.run, ChrootCommand.PID_FILE),
+        cleanupStaleDesktop = { cleanupStaleChrootDesktop() },
     )
 
     private val installedStore = InstalledStore(layout)
@@ -125,6 +152,21 @@ class HarnessRuntimeController @Inject constructor(
                     ProotCommand.buildGuest(system.nativeLibraryDir, layout, record, command)
                 }
             },
+            buildChroot = { command ->
+                installedStore.read()?.let { record ->
+                    prepareGuestRun()
+                    ChrootCommand.buildGuest(
+                        layout,
+                        record,
+                        command,
+                        android.os.Process.myUid(),
+                        android.os.Process.myUid(),
+                        appSupplementaryGroups(),
+                        ChrootCommand.RootShell.findSu() ?: "/system/bin/su",
+                    )
+                }
+            },
+            rootKill = { pid, startTime, signal -> ChrootCommand.RootShell.killGroup(layout, pid, startTime, signal) },
             workDir = layout.root,
         )
     }
@@ -137,18 +179,94 @@ class HarnessRuntimeController @Inject constructor(
      * the runtime is being installed, updated or removed; an install or update waits for this to end.
      * Only the app's own builders make a [GuestCommand]; nothing outside the app reaches this.
      */
-    suspend fun runGuestCommand(command: GuestCommand, timeoutMs: Long, onLine: (String) -> Unit): GuestCommandRunner.Outcome? {
+    suspend fun runGuestCommand(
+        command: GuestCommand,
+        timeoutMs: Long,
+        forceProot: Boolean = false,
+        onLine: (String) -> Unit,
+    ): GuestCommandRunner.Outcome? {
         if (system.unsupportedReason() != null) return null
         if (!engine.beginGuestCommand()) return null
+        val useChroot = if (!forceProot && preferences.chroot.value) {
+            val granted = withContext(Dispatchers.IO) { ChrootCommand.RootShell.available() }
+            if (!granted) preferences.setChroot(false)
+            granted
+        } else {
+            false
+        }
         return try {
-            guestRunner.run(command, timeoutMs, onLine)
+            guestRunner.run(command, timeoutMs, useChroot = useChroot, onLine = onLine)
         } finally {
             engine.endGuestCommand()
         }
     }
 
+    /**
+     * Take a guest lease for the long-lived desktop session. It blocks runtime layer updates and
+     * uninstalls while the desktop runs (RuntimeEngine guestCommands), and turns on the full
+     * service protection. The caller must call [endDesktopSession] exactly once per success.
+     */
+    fun beginDesktopSession(): Boolean {
+        if (!engine.beginGuestCommand()) return false
+        synchronized(desktopLock) {
+            desktopSessions.incrementAndGet()
+            desktopLeases.begin()
+            _desktopActive.value = true
+        }
+        runCatching { serviceStarter.ensureStarted() }
+        return true
+    }
+
+    /** Register the desktop's process id so the harness stale sweep leaves it alone. */
+    fun retainDesktopPid(pid: Int) {
+        desktopLeases.retain(pid)
+        guestRunner.retainExternalPid(pid)
+    }
+
+    fun releaseDesktopPid(pid: Int) {
+        desktopLeases.release(pid)
+        guestRunner.releaseExternalPid(pid)
+    }
+
+    fun endDesktopSession() {
+        val releaseEngineLease: Boolean
+        synchronized(desktopLock) {
+            val left = desktopSessions.decrementAndGet()
+            if (left < 0) {
+                // A surplus end must not decrement RuntimeEngine's guest count below zero.
+                desktopSessions.set(0)
+                desktopLeases.reset()
+                releaseEngineLease = false
+            } else {
+                desktopLeases.end()
+                if (left == 0) _desktopActive.value = false
+                releaseEngineLease = true
+            }
+        }
+        if (releaseEngineLease) engine.endGuestCommand()
+    }
+
+    /**
+     * Clean a chroot desktop left by an earlier app process. Only runs while a root grant the app
+     * already has is present (never prompts for root) and no desktop session is active; see
+     * [StaleDesktopCleanup]. Called from [HarnessSupervisor.cleanupStale] before a start or uninstall.
+     */
+    private suspend fun cleanupStaleChrootDesktop() {
+        val result = try {
+            withContext(Dispatchers.IO) { staleDesktopCleanup.cleanup() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(HarnessRuntimeService.TAG, "stale chroot desktop cleanup failed: ${e.message}")
+            return
+        }
+        if (result.pid != null) {
+            log.append("---- stale chroot desktop ${result.pid} cleaned: ${result.steps.joinToString(" -> ")}")
+        }
+    }
+
     /** The files a start writes (DNS, CPU count), for a guest command run with the harness stopped. */
-    private fun prepareGuestRun() {
+    internal fun prepareGuestRun() {
         layout.run.mkdirs()
         layout.prootTmp.mkdirs()
         layout.workspaces.mkdirs()
@@ -172,6 +290,14 @@ class HarnessRuntimeController @Inject constructor(
             serviceStarter.ensureStarted()
         }
         override val modulePack: Boolean get() = preferences.modulePack.value
+        override val useChroot: Boolean get() = preferences.chroot.value
+        override val appUid: Int get() = android.os.Process.myUid()
+        override val appGid: Int get() = android.os.Process.myUid()
+        override val appGroups: List<Int> get() = appSupplementaryGroups()
+        override fun chrootReady(): Boolean = ChrootCommand.RootShell.available()
+        override fun chrootUnavailable() {
+            preferences.setChroot(false)
+        }
         override fun commandPermission(record: InstalledRecord): CommandPermission {
             val choice = preferences.commandPermission.value
             _startedWith.value = choice.takeIf { record.permissions != null }
@@ -233,6 +359,16 @@ class HarnessRuntimeController @Inject constructor(
 
     fun setModulePack(enabled: Boolean) = preferences.setModulePack(enabled)
 
+    /** Opt-in root-assisted chroot launch instead of proot. Persisted; next start asks for root. */
+    val chroot: StateFlow<Boolean> get() = preferences.chroot
+
+    fun setChroot(enabled: Boolean) = preferences.setChroot(enabled)
+
+    /** Prefer the runtime release's desktop base variant (LXQt + TigerVNC) when one is offered. */
+    val desktopRuntime: StateFlow<Boolean> get() = preferences.desktopRuntime
+
+    fun setDesktopRuntime(enabled: Boolean) = preferences.setDesktopRuntime(enabled)
+
     /** What new sessions do when the agent wants to run a command. Persisted; takes effect on the next start. */
     val commandPermission: StateFlow<CommandPermission> get() = preferences.commandPermission
 
@@ -244,6 +380,55 @@ class HarnessRuntimeController @Inject constructor(
     fun setCommandPermissionExplained(seen: Boolean) = preferences.setCommandPermissionExplained(seen)
 
     fun install(): Boolean = engine.install()
+
+    /**
+     * Install (or update) the latest release with the desktop runtime selected. Checks the latest
+     * manifest once, via [RuntimeEngine.installDesktopFeature], and leaves [desktopRuntime] on when
+     * the desktop was installed or the attempt failed. If the release offers neither the `desktop`
+     * feature nor a legacy `desktopBase`, the previous preference is restored and
+     * [DesktopFeatureInstall.NotAvailable] is returned so the desktop page can fall back to apt.
+     * Suspends until a running harness has been restarted or the operation failed.
+     */
+    suspend fun installDesktopFeature(onProgress: (RuntimeState) -> Unit = {}): DesktopFeatureInstall =
+        desktopFeatureLock.withLock {
+            val previous = preferences.desktopRuntime.value
+            preferences.setDesktopRuntime(true)
+            val result = try {
+                engine.installDesktopFeature(onProgress)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                DesktopFeatureInstall.Failed(e.message ?: e.javaClass.simpleName)
+            }
+            if (result is DesktopFeatureInstall.NotAvailable) {
+                preferences.setDesktopRuntime(previous)
+                return@withLock result
+            }
+            if (result is DesktopFeatureInstall.Installed) {
+                val record = runCatching { installedStore.read() }.getOrNull()
+                    ?: return@withLock DesktopFeatureInstall.Failed("No runtime is installed.")
+                val featureIds = record.features.map { it.id }
+                if (featureIds.isNotEmpty() && ManifestPolicy.FEATURE_DESKTOP !in featureIds) {
+                    return@withLock DesktopFeatureInstall.Failed("The installed runtime does not include the desktop feature.")
+                }
+            }
+            result
+        }
+
+    /**
+     * Whether the latest release offers the signed `desktop` feature for this device, used by the
+     * desktop page to offer an upgrade of an old desktop install. Fetches the manifest only (no
+     * layer download or install), never changes [desktopRuntime], and returns false when the
+     * device already has the feature, the release has none (including an old desktopBase only),
+     * nothing is installed or the check fails.
+     */
+    suspend fun desktopFeatureOffered(): Boolean = try {
+        engine.checkDesktopFeatureOffer()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        false
+    }
 
     /** Same as [install]: fetch the latest release and apply only what changed. */
     fun update(): Boolean = engine.install()
@@ -333,7 +518,7 @@ class HarnessRuntimeController @Inject constructor(
     internal val serviceStarter: RuntimeServiceStarter = RuntimeServiceStarter(object : RuntimeServiceStarter.Platform {
         override val appVisible: Boolean get() = startedActivities.get() > 0
 
-        override fun wanted(): Boolean = engine.state.value.needsService()
+        override fun wanted(): Boolean = engine.state.value.needsService() || desktopSessions.get() > 0
 
         override fun startService(): Boolean = launchService(foreground = false)
 
@@ -399,3 +584,15 @@ class HarnessRuntimeController @Inject constructor(
         false
     }
 }
+
+/** This app's supplementary groups from /proc/self/status (for example inet), for the chroot drop. */
+internal fun appSupplementaryGroups(): List<Int> = runCatching {
+    File("/proc/self/status").readLines()
+        .firstOrNull { it.startsWith("Groups:") }
+        ?.substringAfter("Groups:")
+        ?.trim()
+        ?.split(Regex("\\s+"))
+        ?.mapNotNull { it.toIntOrNull() }
+        ?.distinct()
+        .orEmpty()
+}.getOrDefault(emptyList())

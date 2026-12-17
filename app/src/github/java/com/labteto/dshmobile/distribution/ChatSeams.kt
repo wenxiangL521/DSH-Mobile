@@ -42,3 +42,9 @@ fun rememberOnBuiltInHarness(): Boolean {
         .operations.onBuiltInState.collectAsStateWithLifecycle()
     return onBuiltIn
 }
+
+/** The desktop button at the end of the chat top bar (GitHub build only). */
+@Composable
+fun DesktopTopBarAction() {
+    com.labteto.dshmobile.desktop.DesktopMonitorButton()
+}

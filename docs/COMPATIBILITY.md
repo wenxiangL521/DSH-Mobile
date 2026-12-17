@@ -68,7 +68,7 @@ against a live host.
 
 ## Built-in harness runtime
 
-The harness the app can run on the phone comes from [`sorsama/dsh-mobile-runtime`](https://github.com/sorsama/dsh-mobile-runtime),
+The harness the app can run on the phone comes from [`wenxiangL521/DSH-Mobile-Runtime`](https://github.com/wenxiangL521/DSH-Mobile-Runtime),
 a third versioned contract. Each runtime release states the lowest app version that may install it
 (`minAppVersion`); an older app says so and offers its own update. Harness updates arrive without
 an app update as long as they keep that number.
@@ -79,6 +79,15 @@ an app update as long as they keep that number.
 
 Tested on x86_64 emulators (API 30, API 34 desktop and API 35). arm64 phones run the same releases
 built for `arm64-v8a`, but no arm64 device has run them yet.
+
+The fork's manifest may also carry `archs.<abi>.features` (currently the optional `desktop`
+feature, an incremental LXQt/TigerVNC overlay pinned to an exact minimal `base` layer id).
+Manifests without `features` stay compatible: the app keeps using `desktopBase` for a
+desktop runtime, or the old guest package-manager install from the desktop page. Newer app
+builds compose base + feature layers into a rootfs and validate every layer; older apps
+ignore the unknown `features` field. Publishing a release with features requires an app
+version that understands them, so a runtime release carrying features should keep
+`desktopBase` for older app versions until `minAppVersion` is raised.
 
 ## Relay
 

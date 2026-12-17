@@ -14,6 +14,12 @@ class ManifestVerifierTest {
 
     private val message = """{"schemaVersion":1,"releaseId":"test"}""".toByteArray()
 
+    private fun manifestNaming(keyId: String): ByteArray =
+        """{"schemaVersion":1,"releaseId":"test","signing":{"algorithm":"Ed25519","keyId":"$keyId"}}""".toByteArray()
+
+    private fun pinnedEntry(key: TestSigningKey): Pair<String, String> =
+        ManifestVerifier.keyId(key.rawPublicKey) to Base64.getEncoder().encodeToString(key.rawPublicKey)
+
     @Test
     fun `a signature from the JDK's Ed25519 verifies`() {
         val key = TestSigningKey()
@@ -73,7 +79,7 @@ class ManifestVerifierTest {
     fun `the pinned key is the README's key and its id matches`() {
         assertEquals(32, ManifestVerifier.PINNED_PUBLIC_KEY.size)
         assertEquals(ManifestVerifier.PINNED_KEY_ID, ManifestVerifier.keyId(ManifestVerifier.PINNED_PUBLIC_KEY))
-        assertEquals("20edea657d2e377a", ManifestVerifier.PINNED_KEY_ID)
+        assertEquals("c4ef8ec975b78dea", ManifestVerifier.PINNED_KEY_ID)
     }
 
     @Test
@@ -88,5 +94,54 @@ class ManifestVerifierTest {
         assertEquals("dsh web: http://127.0.0.1:", parsed.runtime.readinessPrefix)
         // And one flipped byte in it does not.
         assertFalse(ManifestVerifier().verify(manifest.copyOf().also { it[40] = (it[40] + 1).toByte() }, sig))
+    }
+
+    @Test
+    fun `the default verifier requires the manifest to name a pinned key`() {
+        val other = TestSigningKey()
+        // A signature by another key over a manifest naming the pinned key is refused.
+        val namedPinned = manifestNaming(ManifestVerifier.PINNED_KEY_ID)
+        assertFalse(ManifestVerifier().verify(namedPinned, other.signatureFile(namedPinned)))
+        // Valid signatures naming an unknown key are refused.
+        val unknown = manifestNaming("0000000000000000")
+        assertFalse(ManifestVerifier().verify(unknown, other.signatureFile(unknown)))
+        // A message without signing.keyId selects no key.
+        assertFalse(ManifestVerifier().verify(message, other.signatureFile(message)))
+    }
+
+    @Test
+    fun `two pinned keys are selected by the manifest's keyId`() {
+        val oldKey = TestSigningKey()
+        val newKey = TestSigningKey()
+        val oldEntry = pinnedEntry(oldKey)
+        val newEntry = pinnedEntry(newKey)
+        val oldManifest = manifestNaming(oldEntry.first)
+        val newManifest = manifestNaming(newEntry.first)
+        val oldSig = oldKey.signatureFile(oldManifest)
+        val newSig = newKey.signatureFile(newManifest)
+        for (keys in listOf(mapOf(oldEntry, newEntry), mapOf(newEntry, oldEntry))) {
+            val verifier = ManifestVerifier(keys)
+            assertTrue(verifier.verify(oldManifest, oldSig))
+            assertTrue(verifier.verify(newManifest, newSig))
+            // A correct old-key signature cannot vouch for a manifest naming the new key, and vice versa.
+            assertFalse(verifier.verify(newManifest, oldKey.signatureFile(newManifest)))
+            assertFalse(verifier.verify(oldManifest, newKey.signatureFile(oldManifest)))
+        }
+        val onlyOld = ManifestVerifier(mapOf(oldEntry))
+        assertTrue(onlyOld.verify(oldManifest, oldSig))
+        assertFalse(onlyOld.verify(newManifest, newSig))
+    }
+
+    @Test
+    fun `only the current key id is pinned today`() {
+        val other = TestSigningKey()
+        assertTrue(ManifestVerifier.isPinnedKeyId(ManifestVerifier.PINNED_KEY_ID))
+        assertFalse(ManifestVerifier.isPinnedKeyId(ManifestVerifier.keyId(other.rawPublicKey)))
+        assertFalse(ManifestVerifier.isPinnedKeyId(""))
+        assertEquals(setOf(ManifestVerifier.PINNED_KEY_ID), ManifestVerifier.trustedKeyIds)
+        assertEquals(
+            ManifestVerifier.PINNED_PUBLIC_KEY_BASE64,
+            ManifestVerifier.PINNED_KEYS.getValue(ManifestVerifier.PINNED_KEY_ID),
+        )
     }
 }

@@ -1,6 +1,6 @@
 package com.labteto.dshmobile.distribution
 
-import com.labteto.dshmobile.runtime.BuiltInHarnessHost
+import com.labteto.dshmobile.runtime.LazyBuiltInHarness
 import com.labteto.dshmobile.ui.screens.connect.BuiltInHarness
 import com.labteto.dshmobile.update.BackgroundUpdateCheck
 import dagger.Binds
@@ -15,7 +15,7 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 abstract class DistributionModule {
     @Binds
-    abstract fun builtInHarness(impl: BuiltInHarnessHost): BuiltInHarness
+    abstract fun builtInHarness(impl: LazyBuiltInHarness): BuiltInHarness
 
     @Binds
     abstract fun backgroundChecks(impl: UpdateBackgroundChecks): BackgroundChecks

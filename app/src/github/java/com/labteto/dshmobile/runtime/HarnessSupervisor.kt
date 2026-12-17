@@ -41,6 +41,16 @@ class HarnessSupervisor(
     private val notHarnesses: () -> Set<Int> = { emptySet() },
     /** Whether a guest command is running or about to ([GuestCommandRunner.running] above zero). */
     private val guestsActive: () -> Boolean = { false },
+    /** Signals a chroot launch's process group through the root helper (no-op where root is absent). */
+    private val rootKill: suspend (pid: Int, startTime: Long, signal: Int) -> Unit = { _, _, _ -> },
+    /** The pid/start-time file a chroot launch leaves behind, for cleanup after an app crash. */
+    private val chrootPidFile: File? = null,
+    /**
+     * Extra stale cleanup run inside [cleanupStale] (the controller cleans a chroot desktop left
+     * by an earlier app process). The callback must be safe to run at any time and must not kill a
+     * live desktop session; the controller checks that no desktop session is active.
+     */
+    private val cleanupStaleDesktop: suspend () -> Unit = {},
 ) {
     data class Timing(
         val readyTimeoutMs: Long = 240_000,
@@ -72,7 +82,10 @@ class HarnessSupervisor(
         val process: HarnessProcess,
         val exit: kotlinx.coroutines.Deferred<Int>,
         @Volatile var pid: Int?,
+        val mode: LaunchMode,
+        val pidFile: File?,
         @Volatile var stopping: Boolean = false,
+        @Volatile var startTime: Long = 0L,
     ) {
         @Volatile
         var reader: Job? = null
@@ -118,17 +131,28 @@ class HarnessSupervisor(
         }
         val ready = CompletableDeferred<String>()
         val exit = scope.async { process.awaitExit() }
-        val state = Running(process, exit, pid = null)
+        val state = Running(process, exit, pid = null, mode = command.mode, pidFile = command.pidFile)
         state.reader = scope.launch {
             var first = true
             while (true) {
                 val raw = process.readLine() ?: break
                 if (first) {
                     first = false
-                    // The wrapper shell prints proot's pid before anything else (see ProotCommand).
-                    val pid = raw.trim().toIntOrNull()
+                    // The wrapper shell prints proot's pid before anything else (see ProotCommand);
+                    // a chroot launch prints the pid and its /proc start time, for the root kill.
+                    val parts = raw.trim().split(Regex("\\s+"))
+                    val pid = parts.firstOrNull()?.toIntOrNull()
                     if (pid != null) {
                         state.pid = pid
+                        if (command.mode == LaunchMode.CHROOT) {
+                            state.startTime = parts.getOrNull(1)?.toLongOrNull() ?: 0L
+                            command.pidFile?.let { file ->
+                                runCatching {
+                                    file.parentFile?.mkdirs()
+                                    file.writeText(pid.toString() + " " + state.startTime)
+                                }
+                            }
+                        }
                         continue
                     }
                 }
@@ -158,6 +182,7 @@ class HarnessSupervisor(
             }
             is StartOutcome.Exited -> {
                 log.append("---- exited before ready with ${outcome.exitCode}")
+                command.pidFile?.delete()
                 running = null
                 outcome
             }
@@ -173,6 +198,7 @@ class HarnessSupervisor(
                     }
                     if (unexpected) {
                         log.append("---- exited on its own with $code")
+                        state.pidFile?.delete()
                         onExitAfterReady(code, recentOutput())
                     }
                 }
@@ -188,15 +214,18 @@ class HarnessSupervisor(
     private suspend fun stopLocked(): StopReport? {
         val current = running ?: return null
         current.stopping = true
-        val pid = current.pid ?: findProot(current)
+        val pid = current.pid ?: if (current.mode == LaunchMode.CHROOT) null else findProot(current)
         val report = if (pid == null) {
             // Never learned the pid (the wrapper printed nothing): wait for it to end by itself.
             val gone = withTimeoutOrNull(timing.termGraceMs) { current.exit.await() } != null
             StopReport(null, listOf(if (gone) "exited" else "pid unknown, left running"), emptyList(), 0)
+        } else if (current.mode == LaunchMode.CHROOT) {
+            stopChroot(current, pid)
         } else {
             stopTree(pid) { timeout -> withTimeoutOrNull(timeout) { current.exit.await() } != null }
         }
         withTimeoutOrNull(timing.drainMs) { current.reader?.join() }
+        current.pidFile?.delete()
         running = null
         log.append("---- stopped: ${report.steps.joinToString(" -> ")}; leftover=${report.leftover} in ${report.elapsedMs} ms")
         return report
@@ -209,6 +238,25 @@ class HarnessSupervisor(
      * survivor holds the port.
      */
     suspend fun cleanupStale(): List<StopReport> = lock.withLock {
+        val reports = ArrayList<StopReport>()
+        cleanupStaleDesktop()
+        val staleFile = chrootPidFile
+        if (staleFile != null && staleFile.isFile) {
+            val parts = runCatching { staleFile.readText().trim().split(Regex("\\s+")) }.getOrNull().orEmpty()
+            val pid = parts.getOrNull(0)?.toIntOrNull()
+            val start = parts.getOrNull(1)?.toLongOrNull() ?: 0L
+            if (pid != null && pid > 1) {
+                val began = clock()
+                log.append("---- found a chroot harness left by an earlier run (pid $pid); stopping it")
+                rootKill(pid, start, SIGTERM)
+                delay(timing.termGraceMs)
+                rootKill(pid, start, SIGKILL)
+                val steps = listOf("SIGTERM group $pid", "SIGKILL group $pid")
+                log.append("---- stale chroot stopped: ${steps.joinToString(" -> ")}")
+                reports += StopReport(pid, steps, emptyList(), clock() - began)
+            }
+            staleFile.delete()
+        }
         val own = running?.pid
         // A guest command's proot is this process's child too, but before its first line of output
         // its pid is not in notHarnesses yet; a live child of this process is never "left by an
@@ -220,12 +268,32 @@ class HarnessSupervisor(
         // Only the top of each tree: a proot under another proot is stopped with its parent.
         val pids = stale.map { it.pid }.toSet()
         val roots = stale.filter { it.ppid !in pids }
-        roots.map { info ->
+        reports += roots.map { info ->
             log.append("---- found a harness left by an earlier run (pid ${info.pid}); stopping it")
             stopTree(info.pid) { timeout -> pollGone(info.pid, timeout) }.also {
                 log.append("---- stale stopped: ${it.steps.joinToString(" -> ")}; leftover=${it.leftover}")
             }
         }
+        reports
+    }
+
+    /**
+     * Stop a chroot launch: its pid is the session leader and the guest main process, so the
+     * root helper signals the whole process group (TERM, wait, KILL).
+     */
+    private suspend fun stopChroot(current: Running, pid: Int): StopReport {
+        val started = clock()
+        val steps = ArrayList<String>()
+        rootKill(pid, current.startTime, SIGTERM)
+        steps += "SIGTERM group $pid"
+        var gone = withTimeoutOrNull(timing.termGraceMs) { current.exit.await() } != null
+        if (!gone) {
+            rootKill(pid, current.startTime, SIGKILL)
+            steps += "SIGKILL group $pid"
+            gone = withTimeoutOrNull(timing.killGraceMs) { current.exit.await() } != null
+        }
+        val leftover = if (current.process.isAlive) listOf(pid) else emptyList()
+        return StopReport(pid, steps, leftover, clock() - started)
     }
 
     private suspend fun stopTree(prootPid: Int, awaitGone: suspend (Long) -> Boolean): StopReport {

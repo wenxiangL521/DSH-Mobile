@@ -2,6 +2,7 @@ package com.labteto.dshmobile.runtime
 
 import com.labteto.dshmobile.termux.StartSignIn
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -57,6 +58,24 @@ class RuntimeEngine(
         /** "Fast start": whether the next start may use the runtime's module pack. Read at each start. */
         val modulePack: Boolean get() = true
 
+        /** Opt-in root-assisted chroot fast launch instead of proot. Read at each start. */
+        val useChroot: Boolean get() = false
+
+        /** The app's UID/GID, which the chroot launcher drops back to before running dsh. */
+        val appUid: Int get() = 0
+        val appGid: Int get() = 0
+        /** The app's supplementary groups (e.g. inet for network access). */
+        val appGroups: List<Int> get() = emptyList()
+
+        /**
+         * Ask for the root grant (may show the root manager's prompt) and say whether the launcher
+         * can run. Blocking; called off the main thread and only while [useChroot] is on.
+         */
+        fun chrootReady(): Boolean = false
+
+        /** Root was refused or the chroot launch failed: turn the opt-in preference off. */
+        fun chrootUnavailable() {}
+
         /**
          * What new sessions do when the agent wants to run a command, for a start of [record]. Read
          * once per start; the controller remembers it as what the running harness was started with.
@@ -95,23 +114,102 @@ class RuntimeEngine(
      */
     private val claim = AtomicReference<Op?>(null)
 
-    private inner class Op {
+    private inner class Op(private val changesLayers: Boolean = false) {
         /**
-         * Release the claim, then publish [terminal]. Dropped when the claim is no longer this
-         * operation's: a stop that took over a start in flight owns the state from then on.
+         * Release the claim, clear the layer lock (when this operation changed layers), then
+         * publish [terminal]. Dropped when the claim is no longer this operation's: a stop that
+         * took over a start in flight owns the state from then on. Clearing the lock before the
+         * terminal state is visible keeps a guest command from bouncing off a finished install.
          */
         fun finish(terminal: RuntimeState) {
-            if (claim.compareAndSet(this, null)) _state.value = terminal
+            if (claim.compareAndSet(this, null)) {
+                if (changesLayers) layersChanging = false
+                _state.value = terminal
+            }
         }
     }
 
     init {
-        if (platform.unsupported == null) scope.launch { runCatching { installer.cleanOrphans() } }
+        if (platform.unsupported == null) scope.launch { runCatching { installer.cleanOrphans(trimArchives = false) } }
     }
 
     /** Install the latest release, or update to it; resumes a broken-off download. */
     fun install(): Boolean = launchOp(allowWhen = { it is RuntimeState.NotInstalled || it is RuntimeState.Stopped || it is RuntimeState.Running || it is RuntimeState.Failed }, changesLayers = true) { op ->
         runInstall(op, goBack = false)
+    }
+
+    /**
+     * Install or update the latest release with the desktop selected, checking the manifest only
+     * once. Suspends until the operation (including restarting a running harness) has reached a
+     * terminal state. [DesktopFeatureInstall.NotAvailable] leaves the runtime untouched.
+     */
+    suspend fun installDesktopFeature(onProgress: (RuntimeState) -> Unit = {}): DesktopFeatureInstall {
+        if (platform.unsupported != null) return DesktopFeatureInstall.Failed("This device cannot run the built-in runtime.")
+        val op = Op(changesLayers = true)
+        if (!claim.compareAndSet(null, op)) {
+            return DesktopFeatureInstall.Failed("Another runtime operation is already in progress.")
+        }
+        val current = _state.value
+        if (current.busy || (current !is RuntimeState.NotInstalled && current !is RuntimeState.Stopped && current !is RuntimeState.Running && current !is RuntimeState.Failed)) {
+            claim.compareAndSet(op, null)
+            return DesktopFeatureInstall.Failed("The runtime is busy; try again when it is idle.")
+        }
+        layersChanging = true
+        if (guestCommands.get() > 0) {
+            layersChanging = false
+            claim.compareAndSet(op, null)
+            return DesktopFeatureInstall.Failed("The runtime is busy with a running guest command.")
+        }
+        val done = CompletableDeferred<DesktopFeatureInstall>()
+        job = scope.launch {
+            var outcome: DesktopFeatureInstall? = null
+            try {
+                val inner = CompletableDeferred<DesktopFeatureInstall>()
+                transition.withLock {
+                    runInstallInternal(op, goBack = false, desktop = true, onProgress = onProgress, completion = inner)
+                }
+                outcome = inner.await()
+            } catch (e: CancellationException) {
+                outcome = DesktopFeatureInstall.Failed("Cancelled")
+                claim.compareAndSet(op, null)
+                throw e
+            } catch (e: Throwable) {
+                outcome = DesktopFeatureInstall.Failed(e.message ?: e.javaClass.simpleName)
+                claim.compareAndSet(op, null)
+                throw e
+            } finally {
+                layersChanging = false
+                claim.compareAndSet(op, null)
+                done.complete(outcome ?: DesktopFeatureInstall.Failed("The runtime install ended without a result."))
+            }
+        }
+        return done.await()
+    }
+
+    /**
+     * Whether the latest release offers the signed `desktop` feature for this device's ABI, for
+     * upgrading a desktop installed the old way. Only the manifest is fetched (no layer download)
+     * and no state, preference or installed record is changed. A release without the feature (an
+     * old `desktopBase`-only manifest included), an installed record that already has the feature,
+     * an unsupported device or a failed check all return false.
+     */
+    suspend fun checkDesktopFeatureOffer(): Boolean {
+        if (platform.unsupported != null) return false
+        val record = installer.installed() ?: return false
+        if (record.features.any { it.id == ManifestPolicy.FEATURE_DESKTOP }) return false
+        val result = try {
+            installer.check()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return false
+        }
+        val (manifest, abi) = when (result) {
+            is RuntimeInstaller.CheckResult.Available -> result.manifest to result.decision.abi
+            is RuntimeInstaller.CheckResult.UpToDate -> result.manifest to record.abi
+            is RuntimeInstaller.CheckResult.Refused -> return false
+        }
+        return desktopOffer(manifest, abi) == DesktopOffer.Feature
     }
 
     /**
@@ -218,7 +316,7 @@ class RuntimeEngine(
         RuntimeStorageUsage(
             layersBytes = layers,
             userDataBytes = FsTree.size(fs, layout.home) + FsTree.size(fs, layout.workspaces),
-            cacheBytes = FsTree.size(fs, layout.downloads) + FsTree.size(fs, layout.prootTmp),
+            cacheBytes = FsTree.size(fs, layout.downloads) + FsTree.size(fs, layout.archives) + FsTree.size(fs, layout.prootTmp),
             logBytes = FsTree.size(fs, layout.logs),
         )
     }
@@ -253,7 +351,7 @@ class RuntimeEngine(
 
     private fun launchOp(allowWhen: (RuntimeState) -> Boolean, changesLayers: Boolean = false, block: suspend (Op) -> Unit): Boolean {
         if (platform.unsupported != null) return false
-        val op = Op()
+        val op = Op(changesLayers)
         if (!claim.compareAndSet(null, op)) return false
         val current = _state.value
         if (current.busy || !allowWhen(current)) {
@@ -282,34 +380,94 @@ class RuntimeEngine(
     }
 
     private suspend fun runInstall(op: Op, goBack: Boolean) {
+        runInstallInternal(op, goBack, desktop = false, onProgress = null, completion = null)
+    }
+
+    private suspend fun runInstallInternal(
+        op: Op,
+        goBack: Boolean,
+        desktop: Boolean,
+        onProgress: ((RuntimeState) -> Unit)?,
+        completion: CompletableDeferred<DesktopFeatureInstall>?,
+    ) {
         platform.keepAlive()
         progressPacer.reset()
+        val originalState = _state.value
         val before = installer.installed()
         val installed = before?.toInstalledRuntime()
-        val wasRunning = (_state.value as? RuntimeState.Running)?.port
+        val wasRunning = (originalState as? RuntimeState.Running)?.port
         var target: ReleaseRef? = null
+        fun publish(state: RuntimeState) {
+            _state.value = state
+            onProgress?.invoke(state)
+        }
         fun progress(phase: UpdatePhase, firstInstall: RuntimeState) {
-            _state.value = if (installed == null) firstInstall else RuntimeState.Updating(phase, installed, target, goBack)
+            publish(if (installed == null) firstInstall else RuntimeState.Updating(phase, installed, target, goBack))
         }
         fun failed(failure: RuntimeFailure) {
             if (before != null) _outcomes.tryEmit(UpdateOutcome.Failed(before.ref(), target ?: before.ref(), failure, goBack))
         }
+        fun finish(state: RuntimeState, outcome: DesktopFeatureInstall? = null) {
+            op.finish(state)
+            if (completion != null && outcome != null) completion.complete(outcome)
+        }
+        fun verifyDesktop(manifest: RuntimeManifest, abi: String?): DesktopFeatureInstall {
+            val record = installer.installed()
+                ?: return DesktopFeatureInstall.Failed("No runtime is installed.")
+            val offer = desktopOffer(manifest, abi ?: record.abi)
+                ?: return DesktopFeatureInstall.NotAvailable
+            val ok = when (offer) {
+                DesktopOffer.Feature ->
+                    record.features.any { it.id == ManifestPolicy.FEATURE_DESKTOP }
+                is DesktopOffer.LegacyBase -> record.base.isLayer(offer.layer)
+            }
+            return if (ok) DesktopFeatureInstall.Installed
+            else DesktopFeatureInstall.Failed("The installed runtime does not include the desktop.")
+        }
         try {
-            progress(UpdatePhase.Checking, RuntimeState.Downloading(DownloadProgress(LAYER_BASE, 0, 2, 0, 0)))
+            if (!desktop) {
+                progress(UpdatePhase.Checking, RuntimeState.Downloading(DownloadProgress(LAYER_BASE, 0, 2, 0, 0)))
+            }
             val result = if (goBack) installer.checkPrevious() else installer.check()
+            if (desktop) {
+                val manifest = when (result) {
+                    is RuntimeInstaller.CheckResult.Available -> result.manifest
+                    is RuntimeInstaller.CheckResult.UpToDate -> result.manifest
+                    is RuntimeInstaller.CheckResult.Refused -> null
+                }
+                val abi = when (result) {
+                    is RuntimeInstaller.CheckResult.Available -> result.decision.abi
+                    is RuntimeInstaller.CheckResult.UpToDate -> before?.abi ?: manifest?.archs?.keys?.firstOrNull { it in ManifestPolicy.SUPPORTED_ABIS }
+                    is RuntimeInstaller.CheckResult.Refused -> null
+                }
+                if (manifest != null && desktopOffer(manifest, abi) == null) {
+                    finish(originalState, DesktopFeatureInstall.NotAvailable)
+                    return
+                }
+            }
             when (val check = result) {
                 is RuntimeInstaller.CheckResult.Refused -> {
                     failed(check.failure)
-                    op.finish(afterFailure(check.failure, wasRunning))
+                    finish(afterFailure(check.failure, wasRunning), DesktopFeatureInstall.Failed(runtimeFailureSummary(check.failure)))
                     return
                 }
                 is RuntimeInstaller.CheckResult.UpToDate -> {
                     if (!goBack) _availableUpdate.value = null
-                    op.finish(restore(wasRunning))
+                    if (desktop) {
+                        finish(restore(wasRunning), verifyDesktop(check.manifest, before?.abi))
+                    } else {
+                        op.finish(restore(wasRunning))
+                    }
                     return
                 }
                 is RuntimeInstaller.CheckResult.Available -> {
                     target = ReleaseRef(check.manifest.releaseId, check.manifest.harness.version, check.manifest.sequence)
+                    if (desktop) {
+                        progress(
+                            UpdatePhase.Checking,
+                            RuntimeState.Downloading(DownloadProgress(LAYER_BASE, 0, check.decision.layers.size, 0, 0)),
+                        )
+                    }
                     var switchedPort: Int? = null
                     installer.apply(
                         check.manifest,
@@ -338,7 +496,7 @@ class RuntimeEngine(
                             }
                         },
                         beforeCommit = {
-                            if (installed != null) _state.value = RuntimeState.Updating(UpdatePhase.Switching, installed, target, goBack)
+                            if (installed != null) publish(RuntimeState.Updating(UpdatePhase.Switching, installed, target, goBack))
                             if (supervisor.isRunning) {
                                 switchedPort = wasRunning
                                 supervisor.stop()
@@ -353,20 +511,31 @@ class RuntimeEngine(
                     } else {
                         op.finish(RuntimeState.Stopped(installer.installed()!!.toInstalledRuntime()))
                     }
+                    if (desktop) {
+                        val terminal = _state.value
+                        val rolledBack = (terminal as? RuntimeState.Running)?.rolledBack
+                        val outcome = when {
+                            terminal is RuntimeState.Failed -> DesktopFeatureInstall.Failed(runtimeFailureSummary(terminal.reason))
+                            rolledBack != null -> DesktopFeatureInstall.Failed(runtimeFailureSummary(rolledBack.reason))
+                            else -> verifyDesktop(check.manifest, check.decision.abi)
+                        }
+                        completion?.complete(outcome)
+                    }
                 }
             }
         } catch (e: CancellationException) {
             op.finish(restore(wasRunning))
+            completion?.complete(DesktopFeatureInstall.Failed("Cancelled"))
             throw e
         } catch (e: InstallException) {
             failed(e.failure)
-            op.finish(afterFailure(e.failure, wasRunning))
+            finish(afterFailure(e.failure, wasRunning), DesktopFeatureInstall.Failed(runtimeFailureSummary(e.failure)))
         } catch (e: DownloadException) {
             failed(e.failure)
-            op.finish(afterFailure(e.failure, wasRunning))
+            finish(afterFailure(e.failure, wasRunning), DesktopFeatureInstall.Failed(runtimeFailureSummary(e.failure)))
         } catch (e: IOException) {
             failed(RuntimeFailure.Storage(e.message))
-            op.finish(afterFailure(RuntimeFailure.Storage(e.message), wasRunning))
+            finish(afterFailure(RuntimeFailure.Storage(e.message), wasRunning), DesktopFeatureInstall.Failed(runtimeFailureSummary(RuntimeFailure.Storage(e.message))))
         }
     }
 
@@ -404,18 +573,37 @@ class RuntimeEngine(
                 RuntimeFailure.PortInUse(port)
             } else {
                 prepareRun(record)
-                val command = ProotCommand.build(
-                    ProotCommand.Inputs(
-                        platform.nativeLibraryDir,
-                        layout,
-                        record,
-                        port,
-                        modulePack = platform.modulePack,
-                        commandPermission = platform.commandPermission(record),
-                        extraEnvironment = platform.guestEnvironment(record),
-                    ),
+                val inputs = ProotCommand.Inputs(
+                    platform.nativeLibraryDir,
+                    layout,
+                    record,
+                    port,
+                    modulePack = platform.modulePack,
+                    commandPermission = platform.commandPermission(record),
+                    extraEnvironment = platform.guestEnvironment(record),
                 )
-                when (val outcome = supervisor.start(command, layout.root, record.readinessPrefix, port, ::onExitAfterReady)) {
+                val wantsChroot = platform.useChroot
+                val chrootReady = wantsChroot && withContext(Dispatchers.IO) { platform.chrootReady() }
+                if (wantsChroot && !chrootReady) platform.chrootUnavailable()
+                val command = if (chrootReady) {
+                    ChrootCommand.build(
+                        inputs,
+                        platform.appUid,
+                        platform.appGid,
+                        platform.appGroups,
+                        ChrootCommand.RootShell.findSu() ?: "/system/bin/su",
+                    )
+                } else {
+                    ProotCommand.build(inputs)
+                }
+                var outcome = supervisor.start(command, layout.root, record.readinessPrefix, port, ::onExitAfterReady)
+                // A refused/vanished root grant or a chroot setup failure must not cost a start:
+                // fall back to the same command under proot and turn the opt-in preference off.
+                if (chrootReady && (outcome is HarnessSupervisor.StartOutcome.Exited || outcome is HarnessSupervisor.StartOutcome.LaunchFailed)) {
+                    platform.chrootUnavailable()
+                    outcome = supervisor.start(ProotCommand.build(inputs), layout.root, record.readinessPrefix, port, ::onExitAfterReady)
+                }
+                when (outcome) {
                     is HarnessSupervisor.StartOutcome.Ready -> {
                         val current = if (record.onTrial) installer.commitTrial() ?: record else record
                         val signedIn = signIn(outcome.launchLine, outcome.port)
@@ -485,4 +673,25 @@ class RuntimeEngine(
         val record = installer.installed() ?: return RuntimeState.NotInstalled
         return RuntimeState.Stopped(record.toInstalledRuntime())
     }
+}
+
+/** A short, user-readable summary of [failure] for the desktop page's error detail. */
+private fun runtimeFailureSummary(failure: RuntimeFailure): String = when (failure) {
+    is RuntimeFailure.NoSpace ->
+        "Not enough storage: ${failure.neededBytes} bytes needed, ${failure.availableBytes} available."
+    is RuntimeFailure.Network ->
+        "Network error" + (failure.detail?.takeIf { it.isNotBlank() }?.let { ": $it" } ?: ".")
+    RuntimeFailure.BadSignature -> "The release manifest signature is not valid."
+    is RuntimeFailure.ChecksumMismatch -> "Checksum mismatch for ${failure.file}."
+    is RuntimeFailure.AppTooOld -> "The release needs app version ${failure.minAppVersion} or newer."
+    is RuntimeFailure.OlderRelease -> "The offered release is older than the installed one."
+    is RuntimeFailure.BadManifest -> "Bad manifest: ${failure.detail}"
+    is RuntimeFailure.NoBuildForDevice -> "No build for this device (${failure.abi})."
+    is RuntimeFailure.BadArchive -> "Bad archive: ${failure.detail}"
+    is RuntimeFailure.Storage -> "Storage error: ${failure.detail ?: "unknown"}"
+    is RuntimeFailure.LaunchFailed -> "Could not start the harness: ${failure.detail ?: "unknown"}"
+    is RuntimeFailure.ExitedBeforeReady -> "The harness exited before ready (code ${failure.exitCode ?: "unknown"})."
+    is RuntimeFailure.ReadyTimeout -> "The harness timed out before ready."
+    is RuntimeFailure.Crashed -> "The harness crashed (code ${failure.exitCode ?: "unknown"})."
+    is RuntimeFailure.PortInUse -> "Port ${failure.port} is already in use."
 }

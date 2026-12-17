@@ -389,6 +389,19 @@ object FeatherIcons {
         }
     }
 
+    /** `monitor` — the app's built-in desktop button. */
+    val Monitor: ImageVector by lazy {
+        feather("Monitor") {
+            moveTo(20f, 3f); lineTo(4f, 3f)
+            curveTo(2.9f, 3f, 2f, 3.9f, 2f, 5f); lineTo(2f, 15f)
+            curveTo(2f, 16.1f, 2.9f, 17f, 4f, 17f); lineTo(20f, 17f)
+            curveTo(21.1f, 17f, 22f, 16.1f, 22f, 15f); lineTo(22f, 5f)
+            curveTo(22f, 3.9f, 21.1f, 3f, 20f, 3f); close()
+            moveTo(8f, 21f); lineTo(16f, 21f)
+            moveTo(12f, 17f); lineTo(12f, 21f)
+        }
+    }
+
 }
 
 // ---------------------------------------------------------------------------

@@ -444,5 +444,5 @@
     <string name="support_tip_thanks">Спасибо! Это правда помогает.</string>
     <string name="support_tip_pending">Спасибо! Чаевые поступят, как только платёж пройдёт.</string>
     <string name="support_tip_unavailable">Сейчас чаевые недоступны.</string>
-    <string name="support_sponsor_row">Поддержать на GitHub</string>
+    <string name="support_sponsor_row">Проект на GitHub</string>
 </resources>

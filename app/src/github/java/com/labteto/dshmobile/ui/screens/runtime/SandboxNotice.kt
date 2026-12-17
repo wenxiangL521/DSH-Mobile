@@ -29,12 +29,14 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.labteto.dshmobile.R
+import com.labteto.dshmobile.connection.HostConfig
 import com.labteto.dshmobile.core.permission.sandboxRefusalShown
 import com.labteto.dshmobile.core.session.ChatNode
 import com.labteto.dshmobile.core.wire.dto.PermissionSelect
+import com.labteto.dshmobile.runtime.CommandPermission
+import com.labteto.dshmobile.runtime.rememberBuiltInRuntimeEntryPoint
 import com.labteto.dshmobile.runtime.sandboxNoticeTarget
 import com.labteto.dshmobile.ui.components.DsIcons
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
@@ -44,6 +46,7 @@ import com.labteto.dshmobile.ui.theme.DsAnimations
 import com.labteto.dshmobile.ui.theme.DsSpacing
 import com.labteto.dshmobile.ui.theme.DsTheme
 import com.labteto.dshmobile.ui.theme.DsType
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * In the chat: the last request's command was refused with `SANDBOX_UNAVAILABLE`, because the
@@ -60,15 +63,19 @@ fun SandboxRefusalNotice(
     permissions: PermissionSelect?,
     pending: String?,
     onSwitch: (String) -> Unit,
-    viewModel: BuiltInControlsViewModel = hiltViewModel(),
 ) {
     val colors = DsTheme.colors
     val haptics = rememberDsHaptics()
-    val connection by viewModel.connection.collectAsStateWithLifecycle()
-    val port by viewModel.port.collectAsStateWithLifecycle()
-    val chosen by viewModel.host.commandPermission.collectAsStateWithLifecycle()
+    val entry = rememberBuiltInRuntimeEntryPoint()
+    val harness = entry.lazyBuiltInHarness()
+    val connection by entry.connectionManager().state.collectAsStateWithLifecycle()
+    val hosts by entry.hostsStore().hosts.collectAsStateWithLifecycle(initialValue = emptyList<HostConfig>())
+    val port = hosts.firstOrNull { it.isLoopback && !it.isRelay }?.port ?: SANDBOX_DEFAULT_PORT
     val active = connection.host
-    val onBuiltIn = active != null && active.isLoopback && !active.isRelay && active.port == port && viewModel.host.servedThisProcess(port)
+    val onBuiltIn = active != null && active.isLoopback && !active.isRelay && active.port == port && harness.servedThisProcess(port)
+    val fallbackChosen = remember { MutableStateFlow(CommandPermission.DEFAULT) }
+    val chosenFlow = if (onBuiltIn) harness.hostOrNull()?.commandPermission ?: fallbackChosen else fallbackChosen
+    val chosen by chosenFlow.collectAsStateWithLifecycle()
     // The phone's own harness can never sandbox a command, which also tells a refusal apart there
     // when the harness drops its code (see sandboxRefusalShown).
     val shown = remember(nodes, permissions?.currentValue, onBuiltIn) { sandboxRefusalShown(nodes, permissions?.currentValue, hostWithoutSandbox = onBuiltIn) }
@@ -115,3 +122,5 @@ fun SandboxRefusalNotice(
         }
     }
 }
+
+private const val SANDBOX_DEFAULT_PORT = 3080

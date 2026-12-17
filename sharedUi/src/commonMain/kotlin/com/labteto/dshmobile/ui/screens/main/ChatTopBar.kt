@@ -185,6 +185,8 @@ fun ChatTopBar(
      * decides (it is the one that sees the transcript scroll); the bar only draws what it is told.
      */
     tabsVisible: Boolean = true,
+    /** An optional host-specific action at the end of the right-hand icon row. */
+    trailingAction: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val colors = DsTheme.colors
@@ -255,6 +257,7 @@ fun ChatTopBar(
                     iconSize = 18.dp,
                 )
             }
+            if (trailingAction != null) trailingAction()
         }
 
         if (hasStatusRow(running, needsYou, agentPresetLabel, teamAvailable, subagentCount)) {

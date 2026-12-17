@@ -6,11 +6,11 @@ import androidx.compose.ui.res.stringResource
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.ui.components.DsRowItem
 
-private const val SPONSOR_URL = "https://github.com/sponsors/sorsama"
+private const val SPONSOR_URL = "https://github.com/wenxiangL521/DSH-Mobile"
 
 /**
- * Settings, About: a link to GitHub Sponsors, the only way money reaches the project from this
- * distribution. No billing here; the Google Play distribution has a tip jar in the same place.
+ * Settings, About: a link to the project's own GitHub repository from this distribution.
+ * No billing here; the Google Play distribution has a tip jar in the same place.
  */
 @Composable
 fun SupportSettingsRows() {

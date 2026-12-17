@@ -42,15 +42,19 @@ import com.labteto.dshmobile.R
 import com.labteto.dshmobile.connection.ConnectStage
 import com.labteto.dshmobile.connection.ConnectionManager
 import com.labteto.dshmobile.connection.ConnectionPhase
+import com.labteto.dshmobile.connection.HostConfig
 import com.labteto.dshmobile.connection.HostsStore
 import com.labteto.dshmobile.notify.DshNotifications
 import com.labteto.dshmobile.runtime.BuiltInHarnessHost
+import com.labteto.dshmobile.runtime.ChatNotice
 import com.labteto.dshmobile.runtime.ChatNoticeKind
+import com.labteto.dshmobile.runtime.LazyBuiltInHarness
 import com.labteto.dshmobile.runtime.RuntimeAction
 import com.labteto.dshmobile.runtime.RuntimeInstaller
 import com.labteto.dshmobile.runtime.RuntimeState
 import com.labteto.dshmobile.runtime.RuntimeUpdates
 import com.labteto.dshmobile.runtime.builtInChatNotice
+import com.labteto.dshmobile.runtime.rememberBuiltInRuntimeEntryPoint
 import com.labteto.dshmobile.runtime.runtimeActionLabel
 import com.labteto.dshmobile.runtime.runtimeIssueText
 import com.labteto.dshmobile.ui.components.DsIcons
@@ -99,12 +103,15 @@ object OpenRuntimeControls {
  */
 @HiltViewModel
 class BuiltInControlsViewModel @Inject constructor(
-    val host: BuiltInHarnessHost,
+    private val harness: LazyBuiltInHarness,
     private val updates: RuntimeUpdates,
     private val connectionManager: ConnectionManager,
     private val hostsStore: HostsStore,
     private val updateChecker: UpdateChecker,
 ) : ViewModel() {
+
+    /** Built on first real use; constructing this view model or reading its light state does not build it. */
+    val host: BuiltInHarnessHost get() = harness.host()
 
     /** The port the "this phone" record uses; 3080 until the Connect screen says otherwise. */
     val port: StateFlow<Int> = hostsStore.hosts
@@ -167,26 +174,35 @@ class BuiltInControlsViewModel @Inject constructor(
  * a notification tap, or "Show log" in the chat's notice.
  */
 @Composable
-fun BuiltInControlsOverlay(open: Boolean, atLog: Boolean, onClose: () -> Unit, viewModel: BuiltInControlsViewModel = hiltViewModel()) {
-    val context = LocalContext.current
-    val state by viewModel.host.state.collectAsStateWithLifecycle()
-    val port by viewModel.port.collectAsStateWithLifecycle()
-    val autoStart by viewModel.autoStart.collectAsStateWithLifecycle()
+fun BuiltInControlsOverlay(
+    open: Boolean,
+    atLog: Boolean,
+    onClose: () -> Unit,
+    viewModel: BuiltInControlsViewModel? = null,
+) {
+    // Keep the saveable setup flag before the early return: a notification can open only the setup
+    // page, and closing the control page must not tear that page down.
     var setupOpen by rememberSaveable { mutableStateOf(false) }
+    if (!open && !setupOpen) return
+    val vm = viewModel ?: hiltViewModel<BuiltInControlsViewModel>()
+    val context = LocalContext.current
+    val state by vm.host.state.collectAsStateWithLifecycle()
+    val port by vm.port.collectAsStateWithLifecycle()
+    val autoStart by vm.autoStart.collectAsStateWithLifecycle()
     if (!state.supported) return
 
     fun action(action: RuntimeAction) {
         when (action) {
             RuntimeAction.SetUp, RuntimeAction.ShowProgress -> setupOpen = true
-            RuntimeAction.Start, RuntimeAction.RetryStart -> viewModel.start()
-            RuntimeAction.Stop -> viewModel.stop()
-            RuntimeAction.Restart -> viewModel.restart()
+            RuntimeAction.Start, RuntimeAction.RetryStart -> vm.start()
+            RuntimeAction.Stop -> vm.stop()
+            RuntimeAction.Restart -> vm.restart()
             RuntimeAction.RetryInstall -> {
-                if (!viewModel.host.isMetered()) viewModel.setUp()
+                if (!vm.host.isMetered()) vm.setUp()
                 setupOpen = true
             }
             RuntimeAction.FreeSpace -> RuntimeSystem.openStorageSettings(context)
-            RuntimeAction.UpdateApp -> viewModel.updateApp(context)
+            RuntimeAction.UpdateApp -> vm.updateApp(context)
             // Already on the control page; connecting and ports belong to the Connect screen.
             RuntimeAction.OpenControls, RuntimeAction.ShowLog, RuntimeAction.Connect, RuntimeAction.UseOtherPort -> Unit
         }
@@ -194,29 +210,29 @@ fun BuiltInControlsOverlay(open: Boolean, atLog: Boolean, onClose: () -> Unit, v
 
     if (open) {
         RuntimeControlPage(
-            host = viewModel.host,
+            host = vm.host,
             port = port,
             autoStart = autoStart,
-            onAutoStartChange = viewModel::setAutoStart,
-            onStart = viewModel::start,
-            onStop = viewModel::stop,
-            onRestart = viewModel::restart,
+            onAutoStartChange = vm::setAutoStart,
+            onStart = vm::start,
+            onStop = vm::stop,
+            onRestart = vm::restart,
             onSetUp = {
                 onClose()
                 setupOpen = true
             },
             onAction = ::action,
             onClose = onClose,
-            onUninstall = viewModel::uninstall,
+            onUninstall = vm::uninstall,
             scrollToLog = atLog,
         )
     }
     if (setupOpen) {
         RuntimeSetupPage(
-            host = viewModel.host,
+            host = vm.host,
             state = state,
             connectStage = ConnectStage.Idle,
-            onSetUp = viewModel::setUp,
+            onSetUp = vm::setUp,
             onConnect = { setupOpen = false },
             canConnect = false,
             onAction = ::action,
@@ -230,24 +246,44 @@ fun BuiltInControlsOverlay(open: Boolean, atLog: Boolean, onClose: () -> Unit, v
  * what happened, in one calm sentence, and the one thing to do (Restart, which reconnects by itself
  * once the harness is ready), plus the log. Nothing while the app is connected; the chat's own
  * "Reconnecting" strip covers a harness that is up but not reached yet.
+ *
+ * The light gate below reads the facade, connection and hosts store only; the host and the control
+ * page's view model are created only when the notice is shown or its log is opened.
  */
 @Composable
 fun BuiltInChatNotice(
-    viewModel: BuiltInControlsViewModel = hiltViewModel(),
     /** What the chat shows instead while there is no notice: its connection error and "Reconnecting" strips. */
     otherwise: @Composable () -> Unit,
 ) {
+    val entry = rememberBuiltInRuntimeEntryPoint()
+    val harness = entry.lazyBuiltInHarness()
+    val state by harness.state.collectAsStateWithLifecycle()
+    val connection by entry.connectionManager().state.collectAsStateWithLifecycle()
+    val hosts by entry.hostsStore().hosts.collectAsStateWithLifecycle(initialValue = emptyList<HostConfig>())
+    val port = hosts.firstOrNull { it.isLoopback && !it.isRelay }?.port ?: CHAT_DEFAULT_PORT
+    val active = connection.host
+    val onBuiltIn = active != null && active.isLoopback && !active.isRelay && active.port == port && harness.servedThisProcess(port)
+    val notice = if (state.supported) builtInChatNotice(state.runtime, onBuiltIn, connected = connection.phase == ConnectionPhase.CONNECTED) else null
+    var logOpen by rememberSaveable { mutableStateOf(false) }
+    if (notice == null) otherwise()
+    BuiltInChatNoticeStrip(
+        notice = notice,
+        onRestart = { harness.restart() },
+        onShowLog = { logOpen = true },
+    )
+    BuiltInControlsOverlay(open = logOpen, atLog = true, onClose = { logOpen = false })
+}
+
+private const val CHAT_DEFAULT_PORT = 3080
+
+@Composable
+private fun BuiltInChatNoticeStrip(
+    notice: ChatNotice?,
+    onRestart: () -> Unit,
+    onShowLog: () -> Unit,
+) {
     val colors = DsTheme.colors
     val haptics = rememberDsHaptics()
-    val state by viewModel.host.state.collectAsStateWithLifecycle()
-    val connection by viewModel.connection.collectAsStateWithLifecycle()
-    val port by viewModel.port.collectAsStateWithLifecycle()
-    var logOpen by rememberSaveable { mutableStateOf(false) }
-    val active = connection.host
-    val onBuiltIn = active != null && active.isLoopback && !active.isRelay && active.port == port && viewModel.host.servedThisProcess(port)
-    val notice = if (state.supported) builtInChatNotice(state.runtime, onBuiltIn, connected = connection.phase == ConnectionPhase.CONNECTED) else null
-    if (notice == null) otherwise()
-
     AnimatedVisibility(
         visible = notice != null,
         enter = fadeIn(DsAnimations.fade) + expandVertically(DsAnimations.expand),
@@ -302,14 +338,14 @@ fun BuiltInChatNotice(
                             text = runtimeActionLabel(RuntimeAction.Restart),
                             onClick = {
                                 haptics.confirm()
-                                viewModel.restart()
+                                onRestart()
                             },
                         )
                         DsConnectButton(
                             text = runtimeActionLabel(RuntimeAction.ShowLog),
                             onClick = {
                                 haptics.tap()
-                                logOpen = true
+                                onShowLog()
                             },
                             variant = ConnectButtonVariant.Outline,
                         )
@@ -318,5 +354,4 @@ fun BuiltInChatNotice(
             }
         }
     }
-    BuiltInControlsOverlay(open = logOpen, atLog = true, onClose = { logOpen = false }, viewModel = viewModel)
 }

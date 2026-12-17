@@ -77,6 +77,8 @@
     <string name="runtime_switch_wake_lock_hint">স্ক্রিন বন্ধ থাকলেও লম্বা উত্তর চলতে থাকে। ব্যাটারি বেশি খরচ হয়।</string>
     <string name="runtime_switch_fast_start">দ্রুত চালু</string>
     <string name="runtime_switch_fast_start_hint">একটি প্যাক করা বান্ডেল থেকে harness লোড করে। চালু হতে সমস্যা হলে এটি বন্ধ করুন। পরের বার চালু হলে কাজ করবে।</string>
+    <string name="runtime_switch_chroot">Chroot দ্রুত চালু (root)</string>
+    <string name="runtime_switch_chroot_hint">root দরকার (KernelSU বা Magisk)। proot-এর বদলে chroot-এ harness চালায়, যা দ্রুততর; root না মিললে বা চালু না হলে proot-এ ফিরে যায়। পরের বার চালু হলে কাজ করবে।</string>
 
     <string name="runtime_update_available">harness %1$s পাওয়া যাচ্ছে</string>
     <string name="runtime_update_what_harness">harness আপডেট হবে। %1$s ডাউনলোড।</string>
@@ -150,4 +152,15 @@
     <string name="runtime_update_nothing_to_download">কিছু ডাউনলোড করতে হবে না: এটি আগে থেকেই ফোনে আছে।</string>
     <string name="runtime_update_metered_body">আপনি মিটারযুক্ত সংযোগে আছেন। এই আপডেটে %1$s ডাউনলোড হবে।</string>
     <string name="cmdperm_v1_update">harness-এর এই সংস্করণ জিজ্ঞেস করার সময় লম্বা কমান্ড ছোট করে দেখাতে পারে, তাই পুরোটা নাও দেখতে পারেন। “আগে আমাকে জিজ্ঞেস করুন”-এর ওপর ভরসা করার আগে harness আপডেট করুন।</string>
+    <string name="runtime_switch_desktop_runtime">Download desktop runtime</string>
+    <string name="runtime_switch_desktop_runtime_hint">Use the base layer that already includes LXQt and TigerVNC instead of installing them on demand. Larger download; applies to the next runtime check/update when the release offers this variant.</string>
+    <string name="runtime_setup_arch">Device architecture: %1$s</string>
+    <string name="runtime_setup_variant_title">Runtime variant</string>
+    <string name="runtime_setup_variant_minimal">Minimal</string>
+    <string name="runtime_setup_variant_desktop">With desktop</string>
+    <string name="runtime_setup_variant_minimal_hint">Harness only. You can still add the LXQt desktop later from the monitor button.</string>
+    <string name="runtime_setup_variant_desktop_hint">Includes LXQt and TigerVNC in the base layer; larger download.</string>
+    <string name="runtime_setup_variant_sizes">Minimal %1$s · With desktop %2$s</string>
+    <string name="runtime_notif_desktop_title">Desktop is running</string>
+    <string name="runtime_notif_desktop_text">Tap to open the app.</string>
 </resources>

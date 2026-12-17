@@ -444,5 +444,5 @@
     <string name="support_tip_thanks">ধন্যবাদ! এতে সত্যিই অনেক সাহায্য হয়।</string>
     <string name="support_tip_pending">ধন্যবাদ! পেমেন্ট সম্পন্ন হলেই আপনার টিপ পৌঁছে যাবে।</string>
     <string name="support_tip_unavailable">এখন টিপ দেওয়া যাচ্ছে না।</string>
-    <string name="support_sponsor_row">GitHub-এ স্পনসর করুন</string>
+    <string name="support_sponsor_row">GitHub-এ প্রকল্প</string>
 </resources>

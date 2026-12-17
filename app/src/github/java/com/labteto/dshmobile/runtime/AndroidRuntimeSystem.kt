@@ -41,6 +41,12 @@ object AndroidFsOps : FsOps {
         }
     }
 
+    override fun mode(file: File): Int? = try {
+        Os.lstat(file.path).st_mode and 0b1_111_111_111
+    } catch (e: ErrnoException) {
+        null
+    }
+
     override fun readlink(file: File): String? = try {
         Os.readlink(file.path)
     } catch (e: ErrnoException) {

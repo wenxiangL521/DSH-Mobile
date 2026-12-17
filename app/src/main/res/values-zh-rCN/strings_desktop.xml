@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_title">桌面</string>
+    <string name="desktop_no_runtime">请先安装内置 Harness runtime，再打开桌面。</string>
+    <string name="desktop_install_title">启用 LXQt 桌面</string>
+    <string name="desktop_install_body">首次启用会向内置 runtime 安装 LXQt、TigerVNC 和中文字体，约 500 MB。未开启 chroot 模式时不需要 root 权限。</string>
+    <string name="desktop_install">安装并启动</string>
+    <string name="desktop_installing">正在安装桌面组件…</string>
+    <string name="desktop_install_failed">安装桌面组件失败</string>
+    <string name="desktop_starting">正在启动 LXQt 和 VNC 服务…</string>
+    <string name="desktop_start">启动桌面</string>
+    <string name="desktop_start_failed">启动桌面失败</string>
+    <string name="desktop_stop">停止桌面</string>
+    <string name="desktop_stopping">正在停止桌面…</string>
+    <string name="desktop_stopped">桌面已停止</string>
+    <string name="desktop_exited">桌面已退出（代码 %1$d）</string>
+    <string name="desktop_connecting">正在连接 VNC…</string>
+    <string name="desktop_retry">重试</string>
+    <string name="desktop_input">文字输入</string>
+    <string name="desktop_send">发送</string>
+    <string name="desktop_right_click">右键</string>
+    <string name="desktop_clipboard_copy">从桌面复制</string>
+    <string name="desktop_clipboard_paste">粘贴到桌面</string>
+    <string name="desktop_resize_failed">无法调整远程桌面大小，保持当前尺寸。</string>
+    <string name="desktop_upgrade_title">可升级为签名桌面组件</string>
+    <string name="desktop_upgrade_body">当前桌面由旧方式安装。可升级为 runtime 发布包中签名的桌面组件，下载和安装由 runtime 完成，现有桌面数据会保留。</string>
+    <string name="desktop_upgrade_action">升级桌面</string>
+    <string name="desktop_upgrade_failed">无法升级桌面组件，现有桌面保持不变。</string>
+    <string name="desktop_upgrade_unavailable">当前运行时版本不提供签名桌面组件。</string>
+    <string name="desktop_upgrade_missing">升级后的桌面缺少文件：%1$s</string>
+</resources>

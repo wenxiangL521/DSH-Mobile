@@ -18,12 +18,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.labteto.dshmobile.BuildConfig
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.connection.AppSettings
+import com.labteto.dshmobile.runtime.rememberBuiltInRuntimeEntryPoint
 import com.labteto.dshmobile.ui.components.DsButton
 import com.labteto.dshmobile.ui.components.DsButtonSize
 import com.labteto.dshmobile.ui.components.DsButtonVariant
 import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.components.ToggleRow
-import com.labteto.dshmobile.ui.screens.runtime.BuiltInControlsViewModel
 import com.labteto.dshmobile.ui.screens.runtime.BuiltInSettingsEntry
 import com.labteto.dshmobile.ui.screens.settings.SettingsViewModel
 import com.labteto.dshmobile.ui.theme.DsSpacing
@@ -42,24 +42,28 @@ import javax.inject.Inject
  */
 @Composable
 fun BuiltInSettingsSection(viewModel: SettingsViewModel, settings: AppSettings): Boolean {
-    val host = hiltViewModel<BuiltInControlsViewModel>().host
-    val builtInState by host.state.collectAsStateWithLifecycle()
+    // Light gate: reading the facade's state does not build the host (or its runtime/engine graph).
+    // The host is created only when a page or action actually needs it.
+    val harness = rememberBuiltInRuntimeEntryPoint().lazyBuiltInHarness()
+    val builtInState by harness.state.collectAsStateWithLifecycle()
     val builtInPort by viewModel.loopbackPort.collectAsStateWithLifecycle()
     BuiltInSettingsEntry(
-        host = host,
+        state = builtInState,
         port = builtInPort,
         autoStart = settings.autoStartBuiltInHarness,
+        hostProvider = { harness.host() },
+        isMetered = { harness.isMetered() },
         onAutoStartChange = { on -> viewModel.set { it.copy(autoStartBuiltInHarness = on) } },
-        onStart = { host.start(builtInPort) },
+        onStart = { harness.host().start(builtInPort) },
         onStop = {
             viewModel.leaveLoopback()
-            host.stop()
+            harness.host().stop()
         },
-        onRestart = { host.restart() },
-        onSetUp = { host.setUp(builtInPort) },
+        onRestart = { harness.host().restart() },
+        onSetUp = { harness.host().setUp(builtInPort) },
         onUninstall = { keepUserData ->
             viewModel.leaveLoopback()
-            host.uninstall(keepUserData)
+            harness.host().uninstall(keepUserData)
         },
     )
     return builtInState.supported

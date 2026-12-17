@@ -1,6 +1,7 @@
 package com.labteto.dshmobile.runtime
 
 import com.labteto.dshmobile.runtime.ServiceNotice.Kind
+import com.labteto.dshmobile.termux.StartSignIn
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -64,6 +65,29 @@ class ServiceNoticeTest {
     fun `running starting and stopping`() {
         assertEquals(Kind.STARTING, RuntimeState.Starting(3080, installed).toServiceNotice().kind)
         assertEquals(Kind.STOPPING, RuntimeState.Stopping(3080, installed).toServiceNotice().kind)
+    }
+
+    @Test
+    fun `a desktop keeps the service covered when the harness is stopped or failed`() {
+        assertEquals(ServiceNotice(Kind.DESKTOP), RuntimeState.Stopped(installed).toServiceNotice(desktopActive = true))
+        assertEquals(ServiceNotice(Kind.DESKTOP), RuntimeState.Failed(RuntimeFailure.Network(null), null).toServiceNotice(desktopActive = true))
+        assertEquals(ServiceNotice(Kind.STARTING), RuntimeState.Starting(3080, installed).toServiceNotice(desktopActive = true))
+    }
+
+    @Test
+    fun `desktop-only does not change harness-work notices or needsService`() {
+        val running = RuntimeState.Running(3080, "1.0.0", 0L, StartSignIn.SIGNED_IN, installed)
+        assertEquals(ServiceNotice(Kind.RUNNING, port = 3080), running.toServiceNotice(desktopActive = true))
+        assertEquals(Kind.STOPPING, RuntimeState.Stopping(3080, installed).toServiceNotice(desktopActive = true).kind)
+        val progress = DownloadProgress(LAYER_BASE, 0, 2, 250, 1000)
+        assertEquals(
+            ServiceNotice(Kind.DOWNLOADING, percent = 25, cancellable = true),
+            RuntimeState.Updating(UpdatePhase.Downloading(progress), installed).toServiceNotice(desktopActive = true),
+        )
+        // Service duty is state.needsService() || desktopActive; desktop alone must still say false here.
+        assertFalse(RuntimeState.Stopped(installed).needsService())
+        assertEquals(ServiceNotice(Kind.DESKTOP), RuntimeState.Stopped(installed).toServiceNotice(desktopActive = true))
+        assertEquals(ServiceNotice(Kind.RUNNING, port = 3080), running.toServiceNotice(desktopActive = false))
     }
 
     @Test

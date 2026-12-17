@@ -10,12 +10,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.labteto.dshmobile.BuildConfig
@@ -40,7 +40,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -59,9 +61,22 @@ fun UpdatesHost(
 ) {
     val viewModel: UpdatesViewModel = hiltViewModel()
     val update by viewModel.availableUpdate.collectAsStateWithLifecycle()
-    // On every return to the foreground, not just the first composition: the checker decides
-    // whether enough time has passed to ask GitHub again.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.checkForUpdate(BuildConfig.VERSION_NAME) }
+    // Hold back the initial automatic check until the first frame is drawn: the splash and the
+    // restored route should not compete with the settings read and GitHub request. The checker
+    // rate-limits itself to six hours and still honours the update-check switch. A later return to
+    // the foreground checks on resume as before.
+    val autoCheckGate = remember { AutoUpdateCheckGate() }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        // A download or install left from the last process is restored off the first frame too;
+        // restoreOnce() is idempotent across Activity recreation.
+        viewModel.restoreUpdater()
+        if (autoCheckGate.onFirstFrame()) viewModel.checkForUpdate(BuildConfig.VERSION_NAME)
+    }
+    LifecycleResumeEffect(Unit) {
+        if (autoCheckGate.onResume()) viewModel.checkForUpdate(BuildConfig.VERSION_NAME)
+        onPauseOrDispose { }
+    }
 
     // Hidden, not dismissed: an install that was handed to Termux should not also record
     // the release as declined, or a failed download would never be offered again.
@@ -185,6 +200,9 @@ class UpdatesViewModel @Inject constructor(
         runtimeUpdates.onAppOpen()
     }
 
+    /** Resume a download or install left from the last process; idempotent. */
+    fun restoreUpdater() = updater.restoreOnce()
+
     fun dismissUpdate(version: String) {
         viewModelScope.launch { updateChecker.dismiss(version) }
     }
@@ -208,10 +226,19 @@ class UpdatesViewModel @Inject constructor(
     fun installPromptReturned() = updater.confirmReturned()
     fun installPermissionIntent() = updater.permissionIntent()
 
-    private val _justUpdated = MutableStateFlow(justUpdatedTracker.tracker.consume())
+    private val _justUpdated = MutableStateFlow<JustUpdated?>(null)
 
     /** "Updated to x.y.z", once, on the first launch after an in-app update. */
     val justUpdated: StateFlow<JustUpdated?> = _justUpdated.asStateFlow()
+
+    init {
+        // The marker lives in SharedPreferences; reading it and clearing it after an update were
+        // synchronous disk I/O on the main thread from the root ViewModel's constructor.
+        viewModelScope.launch {
+            val updated = withContext(Dispatchers.IO) { justUpdatedTracker.tracker.consume() }
+            if (updated != null) _justUpdated.value = updated
+        }
+    }
 
     fun dismissJustUpdated() {
         _justUpdated.value = null

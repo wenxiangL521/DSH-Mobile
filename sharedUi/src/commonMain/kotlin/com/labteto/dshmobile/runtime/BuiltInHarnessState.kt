@@ -7,7 +7,7 @@ package com.labteto.dshmobile.runtime
 
 /** One layer of the release this device would fetch: what the step tracker weighs progress by. */
 data class ReleaseLayerPlan(
-    /** `base` or `harness`. */
+    /** `base`, a feature layer (for example `desktop`), or `harness`. */
     val name: String,
     val downloadBytes: Long,
     val unpackedBytes: Long,
@@ -20,6 +20,17 @@ data class RuntimeReleaseInfo(
     val harnessVersion: String,
     /** The layers this device would fetch, in the order the installer fetches them. */
     val layers: List<ReleaseLayerPlan>,
+    /** The ABI selected for this device (`arm64-v8a` or `x86_64`). */
+    val abi: String = "",
+    /** Whether this release offers the desktop for this device: a `desktop` feature or a legacy `desktopBase`. */
+    val desktopAvailable: Boolean = false,
+    /**
+     * Base + harness totals for a fresh install of each variant. For the desktop variant the
+     * feature path (minimal base + every feature layer + harness) takes precedence over a legacy
+     * `desktopBase` + harness when both are present.
+     */
+    val minimalDownloadBytes: Long = 0,
+    val desktopDownloadBytes: Long = 0,
     /** The release has the Android permission presets (see [InstalledRuntime.commandPermissions]). */
     val commandPermissions: Boolean = false,
     /** `runtime.permissions.version` of the release (see [InstalledRuntime.commandPermissionsVersion]). */

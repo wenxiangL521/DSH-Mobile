@@ -1,5 +1,7 @@
 package com.labteto.dshmobile.distribution
 
+import android.content.Context
+import android.net.ConnectivityManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
@@ -10,15 +12,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.labteto.dshmobile.runtime.RuntimeAction
-import com.labteto.dshmobile.runtime.RuntimeState
+import com.labteto.dshmobile.runtime.builtInRuntimeEntryPoint
 import com.labteto.dshmobile.runtime.nextPort
 import com.labteto.dshmobile.runtime.termuxSectionStartsOpen
 import com.labteto.dshmobile.ui.screens.connect.ConnectUiState
 import com.labteto.dshmobile.ui.screens.connect.ConnectViewModel
 import com.labteto.dshmobile.ui.screens.connect.LoopbackStatus
-import com.labteto.dshmobile.ui.screens.runtime.BuiltInControlsViewModel
 import com.labteto.dshmobile.ui.screens.runtime.BuiltInHarnessCard
 import com.labteto.dshmobile.ui.screens.runtime.RuntimeControlPage
 import com.labteto.dshmobile.ui.screens.runtime.RuntimeSetupPage
@@ -34,8 +34,8 @@ import com.labteto.dshmobile.ui.theme.DsSpacing
 fun rememberBuiltInConnect(viewModel: ConnectViewModel, state: ConnectUiState): BuiltInConnect {
     val controller = viewModel.controller
     val context = LocalContext.current
-    // The same app-scoped host the view model hands the controller; this one is the concrete class.
-    val host = hiltViewModel<BuiltInControlsViewModel>().host
+    // Light app-scoped facade; the concrete host is only built inside the actions and pages below.
+    val harness = remember(context) { builtInRuntimeEntryPoint(context).lazyBuiltInHarness() }
 
     // Saveable: the pages are full-screen windows, and a rotation must not close one mid-set-up.
     var setupOpen by rememberSaveable { mutableStateOf(false) }
@@ -51,11 +51,11 @@ fun rememberBuiltInConnect(viewModel: ConnectViewModel, state: ConnectUiState): 
             RuntimeAction.Restart -> recordAttempt(controller::restartBuiltIn)
             RuntimeAction.RetryInstall -> {
                 // On a metered network the page asks first; otherwise go straight on.
-                if (!host.isMetered()) controller.setUpBuiltIn()
+                if (!isActiveNetworkMetered(context)) controller.setUpBuiltIn()
                 setupOpen = true
             }
             RuntimeAction.FreeSpace -> RuntimeSystem.openStorageSettings(context)
-            RuntimeAction.UpdateApp -> host.updateApp { RuntimeSystem.openAppUpdate(context) }
+            RuntimeAction.UpdateApp -> harness.host().updateApp { RuntimeSystem.openAppUpdate(context) }
             RuntimeAction.UseOtherPort -> controller.startBuiltInOn(nextPort(state.loopbackPort))
             RuntimeAction.OpenControls, RuntimeAction.ShowLog -> {
                 controlsAtLog = action == RuntimeAction.ShowLog
@@ -85,9 +85,8 @@ fun rememberBuiltInConnect(viewModel: ConnectViewModel, state: ConnectUiState): 
 
     return BuiltInConnect(
         onAction = { action -> builtInAction(action) { it() } },
-        onLoopbackShown = {
-            if (host.state.value.runtime == RuntimeState.NotInstalled) host.refreshRelease()
-        },
+        // The set-up page reads the release itself; showing the Connect card must not build the host.
+        onLoopbackShown = {},
         loopbackCard = { recordAttempt, thisPhoneCard ->
             val card = state.builtInCard
             if (card == null) {
@@ -108,6 +107,7 @@ fun rememberBuiltInConnect(viewModel: ConnectViewModel, state: ConnectUiState): 
         },
         pages = {
             if (setupOpen && state.builtIn.supported) {
+                val host = harness.host()
                 RuntimeSetupPage(
                     host = host,
                     state = state.builtIn,
@@ -120,6 +120,7 @@ fun rememberBuiltInConnect(viewModel: ConnectViewModel, state: ConnectUiState): 
                 )
             }
             if (controlsOpen && state.builtIn.supported) {
+                val host = harness.host()
                 RuntimeControlPage(
                     host = host,
                     port = state.loopbackPort,
@@ -140,4 +141,10 @@ fun rememberBuiltInConnect(viewModel: ConnectViewModel, state: ConnectUiState): 
             }
         },
     )
+}
+
+/** Whether the active network is metered, read locally so the Connect screen never needs the host for it. */
+private fun isActiveNetworkMetered(context: Context): Boolean {
+    val cm = context.getSystemService(ConnectivityManager::class.java) ?: return false
+    return cm.isActiveNetworkMetered
 }

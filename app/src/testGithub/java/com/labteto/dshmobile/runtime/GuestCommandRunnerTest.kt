@@ -147,6 +147,84 @@ class GuestCommandRunnerTest {
     }
 
     @Test
+    fun `the desktop pid is kept active and out of the stale harness sweep`() = runTest {
+        val process = FakeProcess()
+        val r = runner(process, Table(process), ArrayList())
+        r.retainExternalPid(4300)
+        assertEquals(setOf(4300), r.activePids)
+        // Releasing is exact: unknown pids are ignored and the retained one is removed once.
+        r.releaseExternalPid(9999)
+        assertEquals(setOf(4300), r.activePids)
+        r.releaseExternalPid(4300)
+        assertTrue(r.activePids.isEmpty())
+    }
+
+    @Test
+    fun `guest binds are validated and included in the proot command`() {
+        val bind = GuestBind(File("/rt/run/desktop/passwd"), "/etc/passwd")
+        val withBinds = GuestCommand(
+            argv = listOf("/usr/bin/git", "clone", "https://example.com/r", "/workspaces/x"),
+            environment = emptyMap(),
+            secretEnvironment = emptyMap(),
+            workingDirectory = "/workspaces",
+            redact = emptyList(),
+            extraBinds = listOf(bind),
+        )
+        val layout = RuntimeLayout(File("/rt"), File("/cache"))
+        val record = InstalledRecord(
+            releaseId = "r", sequence = 1, abi = "x86_64", harnessVersion = "1", nodeVersion = "24",
+            base = LayerRecord("b", "base-b", "1"), harness = LayerRecord("h", "harness-h", "2"),
+            entrypoint = "/usr/local/bin/dsh", readinessPrefix = "dsh web:", fakeProc = emptyList(), resolvConf = "/etc/resolv.conf",
+        )
+        val proot = ProotCommand.buildGuest(File("/native"), layout, record, withBinds)
+        val i = proot.argv.indexOf("-b")
+        assertTrue("/rt/run/desktop/passwd:/etc/passwd" in proot.argv)
+        assertFalse(proot.argv.any { "/native/lib/libproot.so:/etc/passwd" in it })
+        assertTrue(proot.argv.count { it == "-b" } >= 10)
+        assertTrue(i >= 0)
+        for (bad in listOf(
+            "relative", "/", "/etc/../passwd", "/etc/./passwd", "/etc//passwd",
+            "/etc/passwd/", "/etc/passwd:x", "/etc/passwd\n", "/etc/password with space",
+        )) {
+            assertTrue("target should be rejected: $bad", runCatching { GuestBind(File("/tmp/x"), bad) }.isFailure)
+        }
+        assertTrue(runCatching { GuestBind(File("relative"), "/etc/passwd") }.isFailure)
+        assertTrue(runCatching { GuestBind(File("/tmp/x:y"), "/etc/passwd") }.isFailure)
+    }
+
+    @Test
+    fun `bind mount targets are prepared in the rootfs without copying source contents`() {
+        val temp = File(System.getProperty("java.io.tmpdir"), "dshm-bind-" + System.nanoTime())
+        try {
+            val rootfs = File(temp, "rootfs").apply { mkdirs() }
+            val sourceFile = File(temp, "source-file").apply { writeText("machine-id-value") }
+            val sourceDir = File(temp, "source-dir").apply { mkdirs() }
+            prepareGuestBindMounts(
+                rootfs,
+                listOf(
+                    GuestBind(sourceFile, "/etc/machine-id"),
+                    GuestBind(sourceDir, "/var/lib/dbus"),
+                ),
+            )
+            val targetFile = File(rootfs, "etc/machine-id")
+            assertTrue(targetFile.isFile)
+            assertEquals(0L, targetFile.length())
+            assertTrue(File(rootfs, "var/lib/dbus").isDirectory)
+            // Existing mount points are kept; a file cannot be replaced by a directory mount.
+            val existing = File(rootfs, "etc/passwd").apply { writeText("root:x:0:0::/root:/bin/sh\n") }
+            prepareGuestBindMounts(rootfs, listOf(GuestBind(sourceFile, "/etc/passwd")))
+            assertEquals("root:x:0:0::/root:/bin/sh\n", existing.readText())
+            assertTrue(
+                runCatching {
+                    prepareGuestBindMounts(rootfs, listOf(GuestBind(sourceDir, "/etc/passwd")))
+                }.isFailure,
+            )
+        } finally {
+            temp.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `the guest command line wraps the program without a script of its own`() {
         val layout = RuntimeLayout(File("/rt"), File("/cache"))
         val record = InstalledRecord(

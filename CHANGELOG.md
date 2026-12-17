@@ -7,6 +7,12 @@ All notable changes to DSH Mobile are documented here. Format based on
 
 ### Added
 
+- **Built-in LXQt desktop (GitHub build).** A monitor button in the chat top bar opens a native RFB/VNC viewer for an optional LXQt + TigerVNC desktop inside the runtime. Desktop packages are installed on demand (or fetched as the `desktopBase` runtime variant), the VNC server listens on 127.0.0.1 with a per-start password, and chroot mode is used when available. The runtime repository now builds four variants: arm64-v8a / x86_64, with and without the desktop base layer.
+- **Chroot fast launch (root) for the built-in harness.** An opt-in switch under the built-in
+  harness's Options asks the root manager for the app and runs the same dsh entrypoint in a chroot
+  mount namespace with the app's UID and no capabilities (keeping its supplementary groups such as
+  network access). The app's own guest commands (such as git clone) use the same chroot launcher,
+  and a refused root grant or failed harness launch falls back to proot.
 - **Copy a session's ID from its details.** The details panel now has a **Copy session ID**
   button, so another session or agent can be pointed at the open one by id.
 - **Retry after a turn fails.** When a reply stops on a rate limit, a server or connection
@@ -2651,4 +2657,3 @@ Initial release.
 - Localization: en, zh-Hans, hi, es, fr, ar, bn, pt, ru, ur, th (RTL aware).
 - Harness-side LAN companion (`harness/`) and developer tooling
   (`mock-harness/`, `tools/capture/`).
-

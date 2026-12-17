@@ -77,6 +77,8 @@
     <string name="runtime_switch_wake_lock_hint">关闭屏幕后，较长的回复也会继续。会更耗电。</string>
     <string name="runtime_switch_fast_start">快速启动</string>
     <string name="runtime_switch_fast_start_hint">从打包好的模块包加载 harness。如果启动失败，请关闭它。下次启动时生效。</string>
+    <string name="runtime_switch_chroot">Chroot 加速启动（root）</string>
+    <string name="runtime_switch_chroot_hint">需要 root（KernelSU 或 Magisk）。用 chroot 代替 proot 运行 harness，速度更快；如果 root 被拒绝或启动失败，会自动回退到 proot。下次启动时生效。</string>
 
     <string name="runtime_update_available">harness %1$s 可用</string>
     <string name="runtime_update_what_harness">更新 harness，需下载 %1$s。</string>
@@ -150,4 +152,15 @@
     <string name="runtime_update_nothing_to_download">无需下载：之前的文件还在手机上。</string>
     <string name="runtime_update_metered_body">你正在使用按流量计费的网络。这次更新要下载 %1$s。</string>
     <string name="cmdperm_v1_update">这个版本的 harness 询问你时可能会截短较长的命令，你可能看不到全部内容。在依赖“先问我”之前，请先更新 harness。</string>
+    <string name="runtime_switch_desktop_runtime">下载含桌面的 runtime</string>
+    <string name="runtime_switch_desktop_runtime_hint">优先使用已包含 LXQt 和 TigerVNC 的 base 层，不用首次打开桌面时再按需安装。下载更大；在下次检查/更新 runtime 且发布提供该变体后生效。</string>
+    <string name="runtime_setup_arch">设备架构：%1$s</string>
+    <string name="runtime_setup_variant_title">运行时类型</string>
+    <string name="runtime_setup_variant_minimal">精简</string>
+    <string name="runtime_setup_variant_desktop">含桌面</string>
+    <string name="runtime_setup_variant_minimal_hint">仅含 Harness；之后仍可通过右上角显示器按钮补全 LXQt 桌面。</string>
+    <string name="runtime_setup_variant_desktop_hint">基础层直接包含 LXQt 和 TigerVNC，下载更大。</string>
+    <string name="runtime_setup_variant_sizes">精简 %1$s · 含桌面 %2$s</string>
+    <string name="runtime_notif_desktop_title">桌面正在运行</string>
+    <string name="runtime_notif_desktop_text">点按打开应用</string>
 </resources>

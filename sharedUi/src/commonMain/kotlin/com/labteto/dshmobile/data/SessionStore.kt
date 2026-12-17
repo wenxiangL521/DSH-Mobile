@@ -1095,7 +1095,7 @@ class SessionStore(
             launch { refreshAgentPresets() }
             launch { refreshPermissionCatalog() }
             // The list is the one read the landing session is chosen from, so it alone is awaited.
-            refreshSessions()
+            val listed = refreshSessions()
             // On a reconnect `currentSessionId` is already set, so the resolver only ever runs on
             // the first connect of a process — no double-open, and reconnect keeps reopening what
             // was open.
@@ -1106,8 +1106,35 @@ class SessionStore(
             // down if anything was opened since: a session someone picked is never swapped for the
             // one the app would have landed in.
             val (open, opens) = synchronized(lock) { currentId to openCount }
-            val sid = open ?: resolveInitialSession() ?: return@coroutineScope
+            // A harness with no session yet still needs an open one: the composer and the model
+            // picker are both disabled while currentSessionId is null, which left a fresh
+            // harness (the built-in one on a first run, above all) with no way to start typing
+            // or pick a model. Start one blank session, exactly as the drawer's New Session
+            // does. Only after a list read that actually succeeded, so a failed read does not
+            // mint sessions on a host that may already have them.
+            val sid = (open ?: resolveInitialSession()
+                ?: if (listed is SessionListRefresh.Done) createInitialSession() else null)
+                ?: return@coroutineScope
             openSessionIfLatest(sid, expectedOpens = opens)
+        }
+    }
+
+    /**
+     * Start one blank session for a harness that has no session to land on. Returns its id after
+     * refreshing the list so [openSessionIfLatest] finds its row; a refusal is reported as the
+     * connection error and leaves the empty state in place.
+     */
+    private suspend fun createInitialSession(): String? {
+        val api = apiOrNull() ?: return null
+        return when (val r = api.sessionCreate(SessionCreateRequest())) {
+            is RpcResult.Ok -> {
+                refreshSessions()
+                r.value.sessionId
+            }
+            is RpcResult.Err -> {
+                setConnectionError(r.error.message)
+                null
+            }
         }
     }
 
@@ -1120,7 +1147,7 @@ class SessionStore(
      * session being added), and `workspace.list` order is the manual display order, so neither
      * tracks conversation activity.
      *
-     * Returns null when there is nothing worth opening, which leaves the empty hero on screen.
+     * Returns null when there is nothing worth opening; [baseline] then starts a blank session.
      */
     private suspend fun resolveInitialSession(): String? {
         val remembered = connection.state.value.host?.let { lastSessions.lastSessionId(it) }

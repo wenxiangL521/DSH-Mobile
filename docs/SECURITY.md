@@ -59,18 +59,23 @@ software, and that a phone has no kernel sandbox for the agent's commands.
 
 ### What is downloaded, and how it is checked
 
-- **What.** A Debian base with Node.js and the DeepSeek Harness, as two layer archives from the
-  releases of [`sorsama/dsh-mobile-runtime`](https://github.com/sorsama/dsh-mobile-runtime),
+- **What.** A Debian base with Node.js and the DeepSeek Harness, as two layer archives (plus an
+  optional signed `desktopBase` variant with LXQt/TigerVNC, or an optional signed `desktop`
+  feature layer composing with the minimal base) from the releases of
+  [`wenxiangL521/DSH-Mobile-Runtime`](https://github.com/wenxiangL521/DSH-Mobile-Runtime),
   over HTTPS. About 155 MB the first time on an arm64 phone; an update usually fetches only the
   harness layer (about 85 MB). Nothing is downloaded until you tap Set up or Update, except the
   small signed manifest the app reads to see whether there is an update (see **What DSH Mobile
   connects to**).
 - **The signature.** Each release has a `manifest.json` signed with an Ed25519 key whose public
-  half is compiled into the app (`ManifestVerifier`). The signature is checked over the
-  manifest's exact bytes before any of it is read; a manifest signed by anything else is
-  refused. The manifest names every layer's size and SHA-256, and a downloaded layer that does
-  not match is deleted before it is unpacked. The signing key's private half exists only in the
-  runtime repository's secrets and an offline backup; replacing it needs an app update first.
+  half is compiled into the app (`ManifestVerifier`). The verifier picks the pinned public key
+  named by `signing.keyId` and accepts the manifest only if its exact bytes verify under that
+  key; a manifest signed by anything else, or naming an unknown key, is refused. The signature
+  is checked before any of the manifest is parsed, so the key id is only a selector, never a
+  claim that bypasses the check. The manifest names every layer's size and SHA-256, and a
+  downloaded layer that does not match is deleted before it is unpacked. The signing key's
+  private half exists only in the runtime repository's secrets and an offline backup;
+  replacing it needs an app update first (see **Key rotation**).
 - **No replay.** A release with a lower sequence number than the one installed is refused, so
   an old release cannot be pushed back onto the phone. The one exception is **Go back**, which
   you tap yourself: it installs the release the installed manifest names as `previous`, after
@@ -78,7 +83,43 @@ software, and that a phone has no kernel sandbox for the agent's commands.
 - **Unpacking.** Files, folders and symlinks only; an entry that would land outside the
   runtime's directory (absolute names, `..`, a path through a symlink) stops the unpack. Each
   layer unpacks into a staging folder and is renamed into place, and `installed.json` is written
-  last, so a phone that dies mid-update keeps the release it had.
+  last, so a phone that dies mid-update keeps the release it had. Feature layers are unpacked
+  with an overlay extractor into the staged minimal base: the feature manifest must name the
+  exact minimal base id, the overlay only touches its declared `owns` paths, refuses reserved
+  runtime/user-data paths (`/opt/dsh`, `/usr/local/bin/dsh`, `/root`, `/workspaces`, and
+  system mount points), and the composed rootfs is atomically renamed into place. Verified
+  base/feature archives are cached under the runtime's private directory by content SHA-256 and
+  re-checked before reuse; `uninstall` removes the cache.
+
+#### Key rotation
+
+`ManifestVerifier` keeps a map of pinned keys (`PINNED_KEYS`, `keyId` to base64 raw public key)
+and accepts a manifest only when its `signing.keyId` names a key in that map and the signature
+verifies under that key. The map supports several keys and its order does not matter, but today
+it contains only the existing key. Rotating the runtime signing key goes in this order:
+
+1. **Pin both keys in the app.** Ship an app release whose `PINNED_KEYS` contains the old key and
+   the new key (`keyId` is the first 16 hex digits of SHA-256 of the raw 32-byte public key).
+   Runtime releases keep signing with the old key, so both old and new app versions verify.
+2. **Sign runtime releases with the new key.** Publish a runtime release signed with the new key
+   and raise `minAppVersion` to the app version from step 1. Apps that pin only the old key
+   refuse it as too old (`AppTooOld`) rather than as a bad signature; apps with both keys accept
+   it.
+3. **Remove the old key from the app.** Once phones have updated past that minimum version, ship
+   an app release that drops the old key from `PINNED_KEYS`. **Go back** verifies `previous`
+   with the same pinned set, so the release it points at must remain verifiable until the old
+   key is removed.
+
+Keep a copy of the private key offline (encrypted, not in the repository or CI logs) so an
+interrupted rotation can still sign with the old key and a lost CI secret can be restored. If a
+key is lost, treat it like a compromise: generate a new key pair, ship an app release pinning
+only the new key, then publish runtime manifests signed with the new key and `minAppVersion`
+raised to that app release. If a key leaks, rotate at once without a grace period: ship the app
+update that pins the new key and removes the compromised key, publish runtime releases only
+with the new key and the raised `minAppVersion`, and never sign with the old key again. App
+versions that still pin the compromised key cannot be fixed remotely; removing it in a new app
+version stops it from vouching for releases that version accepts, and phones that cannot update
+stop receiving runtime updates.
 
 ### What runs, and what it can reach
 

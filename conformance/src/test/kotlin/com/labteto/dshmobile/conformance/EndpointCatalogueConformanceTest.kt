@@ -154,7 +154,7 @@ class EndpointCatalogueConformanceTest {
         // `session/modelCatalog` before it. The client asks the first and takes the second only on
         // a missing-method answer, so the verdict is on the call it really makes.
         check("models/catalog or session/modelCatalog", client.api.modelCatalog())
-        check("session/canOpenWorkspacePath", client.api.sessionCanOpenWorkspacePath())
+        check("desktopFiles/canOpen or session/canOpenWorkspacePath", client.api.sessionCanOpenWorkspacePath())
         check("agentPresets/list", client.api.agentPresetList())
         check("permissionPresets/catalog", client.api.permissionCatalog())
         check("pluginInventory/list", client.api.pluginInventoryList())

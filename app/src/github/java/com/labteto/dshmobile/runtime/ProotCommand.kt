@@ -9,7 +9,15 @@ import java.io.File
  * (kept in its own directory), the persistent `/root` and `/workspaces`, and the generated
  * `resolv.conf` and `/proc/stat`. Pure, so the exact argv is a unit-tested value.
  */
-data class ProotCommand(val argv: List<String>, val environment: Map<String, String>, val removeFromEnvironment: Set<String>) {
+data class ProotCommand(
+    val argv: List<String>,
+    val environment: Map<String, String>,
+    val removeFromEnvironment: Set<String>,
+    /** proot by default; [LaunchMode.CHROOT] for the opt-in root-assisted fast launch. */
+    val mode: LaunchMode = LaunchMode.PROOT,
+    /** Where the supervisor records the pid (and start time) of a chroot launch for stale cleanup. */
+    val pidFile: File? = null,
+) {
 
     /** Names only: a guest command's environment may hold a secret (see [buildGuest]). */
     override fun toString() = "ProotCommand(argv=$argv, environment=${environment.keys})"
@@ -41,6 +49,8 @@ data class ProotCommand(val argv: List<String>, val environment: Map<String, Str
         const val GUEST_HOME = "/root"
         const val GUEST_WORKSPACES = "/workspaces"
         const val GUEST_WORKDIR = "/root/work"
+        private fun shellQuote(value: String): String = "'" + value.replace("'", "'\\''") + "'"
+
         const val GENERATED_RESOLV = "resolv.conf"
         const val GENERATED_PROC_STAT = "proc-stat"
 
@@ -98,7 +108,10 @@ data class ProotCommand(val argv: List<String>, val environment: Map<String, Str
                 // umask: the app's is 077, which would leave everything the guest writes unreadable
                 // to the guest's own tools. exec keeps the guest's main process one pid, which ends
                 // up being node: that is the process the stop sequence sends SIGTERM to.
-                add("umask 022; mkdir -p $GUEST_WORKDIR && cd $GUEST_WORKDIR && exec ${record.entrypoint} web --no-open --port ${inputs.port}")
+                add(
+                    "umask 022; mkdir -p " + shellQuote(GUEST_WORKDIR) + " && cd " + shellQuote(GUEST_WORKDIR) +
+                        " && exec " + shellQuote(record.entrypoint) + " web --no-open --port " + inputs.port,
+                )
             }
             val environment = mapOf(
                 "PROOT_LOADER" to File(inputs.nativeLibraryDir, LOADER).path,
@@ -193,6 +206,9 @@ data class ProotCommand(val argv: List<String>, val environment: Map<String, Str
                 add("-b"); add("${layout.home.path}:$GUEST_HOME")
                 add("-b"); add("${layout.workspaces.path}:$GUEST_WORKSPACES")
                 add("-b"); add("${File(harness, "opt/dsh").path}:/opt/dsh")
+                for (bind in command.extraBinds) {
+                    add("-b"); add("${bind.source.path}:${bind.target}")
+                }
                 add("-w"); add(command.workingDirectory)
                 add("/bin/sh"); add("-c"); add(GUEST_WRAPPER); add("sh")
                 addAll(command.argv)

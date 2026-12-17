@@ -386,9 +386,20 @@ class DshApiClient(
             com.labteto.dshmobile.core.wire.dto.SessionOpenWorkspacePathRequest(sessionId, path),
         )
 
-    /** `session/canOpenWorkspacePath` — whether this deployment can reach a native desktop. */
-    suspend fun sessionCanOpenWorkspacePath(): RpcResult<Boolean> =
-        call("session/canOpenWorkspacePath", JsonObject(emptyMap()), Boolean.serializer())
+    /**
+     * Whether this deployment can hand a path to a native desktop.
+     *
+     * Harness 0.3.0 moved this probe from the Session controller to the Workspace Files
+     * controller's `desktopFiles` Remote: `desktopFiles/canOpen` answers where
+     * `session/canOpenWorkspacePath` is gone (HTTP 404 / `capability-unavailable`). Ask the new
+     * path first and fall back to the old one only on that missing-method answer, so the same
+     * client still reaches 0.2.x harnesses.
+     */
+    suspend fun sessionCanOpenWorkspacePath(): RpcResult<Boolean> {
+        val result = call("desktopFiles/canOpen", JsonObject(emptyMap()), Boolean.serializer())
+        if (result !is RpcResult.Err || result.error.code != "capability-unavailable") return result
+        return call("session/canOpenWorkspacePath", JsonObject(emptyMap()), Boolean.serializer())
+    }
 
     // ------------------------------------------------------------------ sessions
 
