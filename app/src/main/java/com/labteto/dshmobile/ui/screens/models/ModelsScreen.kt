@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package com.labteto.dshmobile.ui.screens.models
 
@@ -61,7 +61,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -158,11 +158,11 @@ fun ModelsScreen(
             modifier = Modifier.fillMaxSize().imePadding(),
             containerColor = scheme.background,
             topBar = {
-                TopAppBar(
+                MediumFlexibleTopAppBar(
                     title = {
                         Text(
                             stringResource(R.string.models_keys_title),
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.titleLargeEmphasized,
                             modifier = Modifier.semantics { heading() },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

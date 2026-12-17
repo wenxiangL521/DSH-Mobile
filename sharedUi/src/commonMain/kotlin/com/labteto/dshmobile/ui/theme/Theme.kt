@@ -1,7 +1,9 @@
 package com.labteto.dshmobile.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -36,6 +38,7 @@ fun isDarkTheme(customization: ThemeCustomization): Boolean = when (customizatio
  * with the user's text-size and haptics preferences applied. There is no legacy Ink/Paper palette
  * or custom accent mapping.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DshTheme(
     customization: ThemeCustomization = ThemeCustomization.Default,
@@ -55,6 +58,7 @@ fun DshTheme(
     ) {
         MaterialTheme(
             colorScheme = scheme,
+            motionScheme = MotionScheme.expressive(),
             typography = Typography(),
             shapes = Shapes(),
             content = content,

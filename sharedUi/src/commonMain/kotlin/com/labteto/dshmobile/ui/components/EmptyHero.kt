@@ -12,7 +12,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.toShape
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +36,7 @@ import com.labteto.dshmobile.ui.theme.DshTheme
  * Centred empty state: mascot, headline, optional subtitle, an optional mono "Preview" pill, and
  * suggestion chips. The kit's empty screens are quiet — the mascot does the talking.
  */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EmptyHero(
     headline: String,
@@ -57,10 +61,18 @@ fun EmptyHero(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        MascotMark(size = 72.dp)
+        Surface(
+            shape = MaterialShapes.Cookie9Sided.toShape(),
+            color = scheme.primaryContainer.copy(alpha = 0.55f),
+            tonalElevation = 2.dp,
+        ) {
+            Box(Modifier.padding(16.dp), contentAlignment = Alignment.Center) {
+                MascotMark(size = 72.dp)
+            }
+        }
         Text(
             headline,
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.headlineMediumEmphasized,
             color = scheme.onSurface,
             textAlign = TextAlign.Center,
         )

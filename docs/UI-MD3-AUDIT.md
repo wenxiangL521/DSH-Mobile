@@ -598,3 +598,16 @@ node tools/shared-strings/sync.mjs --check
   - 旧设计 token 全仓生产/示例引用清零（仅剩 AppSettings 注释与静态测试禁用名单）。
 - **交付 APK**：`/sdcard/Download/DSH-Go/dsh-mobile-0.25.0-github-debug-f890f3a-md3.apk`。
 - **仍需外部环境确认**：iOS 在 Linux 无法编译，共享 `iosMain` 改动已做静态 grep/括号检查，应由 macOS CI 复核；真机全流程（聊天/终端/预览/桌面）可继续做 UI 自动化 smoke。
+
+## 7. Material 3 Expressive（M3E）与 Compose 最新版升级（仅 Android）
+
+- **版本矩阵**：Gradle 9.9.4、AGP 9.5.3、Kotlin 2.5.0、KSP 2.3.16、Hilt 2.61；Compose BOM 2026.12.00（Compose UI 1.13.1、Material3 1.5.0），Compose Multiplatform 1.13.0。`sharedUi` 改用 AGP 的 `com.android.kotlin.multiplatform.library` 插件并移除 iOS 目标，只保留 Android；`compileSdk = 37`（minor 2），minSdk 26。
+- **M3E 主题**：`DshTheme` 的 `MaterialTheme` 现在显式使用 `MotionScheme.expressive()`，并继续使用标准 M3 baseline 浅/深色、`Typography()`（含 Emphasized 字阶）和 M3 1.5 的形状体系（含 `largeIncreased/extraLargeIncreased/extraExtraLarge`）。
+- **M3E 组件落地**：
+  - Connect、Settings（含归档子页）、Models、Runtime Setup/Control/Projects、Desktop 页面改用 `MediumFlexibleTopAppBar`；
+  - Connect 顶栏与 EmptyHero 使用 `MaterialShapes.Cookie9Sided.toShape()` 的 Material Shape 容器；
+  - 启动页与 FeatureProgress 使用 `LinearWavyProgressIndicator`；
+  - Settings 分类/小节标题、Connect 顶栏与 EmptyHero 使用 `titleLargeEmphasized/titleSmallEmphasized/headlineMediumEmphasized`。
+- **验证**：`:app:testGithubDebugUnitTest` 与 `:app:assembleGithubDebug` 通过；`:app:compilePlayDebugKotlin`、`:app:testPlayDebugUnitTest`、`:app:compileGithubDebugAndroidTestKotlin` 通过；依赖解析确认 Compose UI 1.13.1、Material3 1.5.0；真机安装启动验证 Connect 新 M3E 顶栏（截图 `/sdcard/Download/DSH-Go/m3e-connect.png`）。
+- **APK**：`/sdcard/Download/DSH-Go/dsh-mobile-0.25.0-github-debug-331a4b1-m3e.apk`（sha256 `ff4a153786e59bc10dff95ac1580ec96780ae6715f7c5b00d18b279ad3f7b423`）。
+- **说明**：不再构建 iOS 目标；`sharedUi/src/iosMain` 保留但不在 Android 构建范围内。

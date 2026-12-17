@@ -1,18 +1,15 @@
 [versions]
-agp = "8.7.3"
-kotlin = "2.3.21"
-# KSP2: no longer tied to the Kotlin version. 2.3.7 is the newest that runs on the AGP above: 2.3.8 dropped
-# its fallback to the legacy variant API for AGP before 8.10, and 2.3.12 requires AGP 8.12.
-ksp = "2.3.7"
-# 2.57.2: the Hilt Gradle plugin knows KSP2 tasks from 2.54, and 2.57 is the first that reads Kotlin 2.2+
-# metadata (it no longer shades kotlin-metadata-jvm). 2.59 and later need AGP 9.
-hilt = "2.57.2"
+agp = "9.5.3"
+kotlin = "2.5.0"
+# KSP2: no longer tied to the Kotlin version; 2.3.16 tracks the latest KSP2 release.
+ksp = "2.3.16"
+# Hilt Gradle plugin 2.61; paired with AGP 9 built-in Kotlin and KSP 2.3.x.
+hilt = "2.61"
 coreKtx = "1.15.0"
 lifecycle = "2.8.7"
 activityCompose = "1.9.3"
-# The BOM that lists the androidx Compose (1.11.2) and Material3 (1.4.0) that Compose Multiplatform 1.11.1
-# is built on, so the app and `:sharedUi` resolve one Compose on Android.
-composeBom = "2026.05.01"
+# AndroidX Compose BOM 2026.12.00: Compose UI 1.13.1 and Material3 1.5.0 (the latest stable Android-only stack).
+composeBom = "2026.12.00"
 navigationCompose = "2.8.5"
 hiltNavigationCompose = "1.2.0"
 coroutines = "1.9.0"
@@ -58,14 +55,10 @@ eddsa = "0.3.0"
 zstdJni = "1.5.7-12"
 # Google Play Billing, for the optional tip jar in the `play` flavor only. 9.1.0 is the newest release; see app/build.gradle.kts.
 playBilling = "9.1.0"
-# Compose Multiplatform for the UI both apps share (`:sharedUi`). 1.11.1 is the newest release whose Android
-# side builds with compileSdk 35: it is built on androidx Compose 1.11.2 (minCompileSdk 35, AGP 8.6+), while
-# 1.12 is built on Compose 1.12, which needs compileSdk 37 and AGP 9.1. Its Kotlin/Native klibs need Kotlin 2.3
-# (`kotlin` above). On Android every `org.jetbrains.compose.*` coordinate redirects to the androidx one, so
-# `composeBom` has to list the same Compose. Material3 has its own version: 1.9.0 is the stable release the
-# 1.11.1 Gradle plugin itself defaults to, built on androidx Material3 1.4.0, the one the BOM lists.
-composeMultiplatform = "1.11.1"
-composeMultiplatformMaterial3 = "1.9.0"
+# Compose Multiplatform 1.13.0 is used only to compile sharedUi on Android; every org.jetbrains.compose.*
+# coordinate redirects to the androidx Compose 1.13.1 / Material3 1.5.0 selected by composeBom above.
+composeMultiplatform = "1.13.0"
+composeMultiplatformMaterial3 = "1.13.0"
 # What `:sharedUi`'s common code needs beyond Compose, at the versions both apps already resolve, so naming them
 # changes no resolved artifact (checked with `:app:dependencies`, see the iOS M4b pull request):
 #  - JetBrains' lifecycle-runtime-compose (`collectAsStateWithLifecycle`) is what Compose Multiplatform 1.11.1's ui
@@ -153,6 +146,7 @@ androidx-window-core-multiplatform = { group = "androidx.window", name = "window
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
+android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }

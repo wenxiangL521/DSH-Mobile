@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.dp
 internal fun SettingsCategoryHeader(@StringRes titleRes: Int, modifier: Modifier = Modifier) {
     Text(
         text = stringResource(titleRes),
-        style = MaterialTheme.typography.titleLarge,
+        style = MaterialTheme.typography.titleLargeEmphasized,
         color = MaterialTheme.colorScheme.primary,
         modifier = modifier
             .fillMaxWidth()
@@ -52,7 +52,7 @@ internal fun SettingsCategoryHeader(@StringRes titleRes: Int, modifier: Modifier
 internal fun SettingsSectionHeader(@StringRes titleRes: Int, modifier: Modifier = Modifier) {
     Text(
         text = stringResource(titleRes),
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.titleSmallEmphasized,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
             .fillMaxWidth()

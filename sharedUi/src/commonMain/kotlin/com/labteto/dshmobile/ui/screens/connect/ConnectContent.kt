@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package com.labteto.dshmobile.ui.screens.connect
 
@@ -45,11 +45,15 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
+import androidx.compose.material3.toShape
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
@@ -62,7 +66,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -505,44 +508,53 @@ private fun ConnectForm(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ConnectTopBar(mode: String, onOpenSettings: (() -> Unit)?) {
     val scheme = MaterialTheme.colorScheme
-    TopAppBar(
+    MediumFlexibleTopAppBar(
         title = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                MascotMark(Modifier.size(36.dp), state = MascotState.Idle)
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(Res.string.connect_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = scheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    AnimatedContent(
-                        targetState = mode,
-                        transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(100)) },
-                        label = "connectSubtitle",
-                    ) { shown ->
-                        Text(
-                            stringResource(
-                                when (shown) {
-                                    ConnectMode.LOOPBACK -> Res.string.connect_hero_subtitle_phone
-                                    ConnectMode.RELAY -> Res.string.connect_hero_subtitle_relay
-                                    else -> Res.string.connect_hero_subtitle
-                                },
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = scheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                Surface(
+                    shape = MaterialShapes.Cookie9Sided.toShape(),
+                    color = scheme.primaryContainer,
+                    modifier = Modifier.size(44.dp),
+                ) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        MascotMark(Modifier.size(30.dp), state = MascotState.Idle)
                     }
                 }
+                Text(
+                    stringResource(Res.string.connect_title),
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
+        subtitle = {
+            AnimatedContent(
+                targetState = mode,
+                transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(100)) },
+                label = "connectSubtitle",
+            ) { shown ->
+                Text(
+                    stringResource(
+                        when (shown) {
+                            ConnectMode.LOOPBACK -> Res.string.connect_hero_subtitle_phone
+                            ConnectMode.RELAY -> Res.string.connect_hero_subtitle_relay
+                            else -> Res.string.connect_hero_subtitle
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         },
         actions = {

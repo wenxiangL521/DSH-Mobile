@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package com.labteto.dshmobile.ui.screens.main
 
@@ -44,7 +44,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
@@ -285,7 +285,7 @@ internal fun FeatureField(
 }
 
 @Composable
-internal fun FeatureProgress() = LinearProgressIndicator(
+internal fun FeatureProgress() = LinearWavyProgressIndicator(
     Modifier.fillMaxWidth(),
     color = MaterialTheme.colorScheme.primary,
     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
