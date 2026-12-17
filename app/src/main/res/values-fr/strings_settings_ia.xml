@@ -50,4 +50,5 @@
     <string name="settings_section_diagnostics">Diagnostic</string>
     <string name="settings_section_help">Aide et guide</string>
     <string name="settings_section_ssh_hosts">Hôtes SSH</string>
+    <string name="settings_section_mcp_servers">Serveurs MCP</string>
 </resources>

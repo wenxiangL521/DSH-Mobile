@@ -50,4 +50,5 @@
     <string name="settings_section_diagnostics">التشخيص</string>
     <string name="settings_section_help">المساعدة والدليل</string>
     <string name="settings_section_ssh_hosts">مضيفو SSH</string>
+    <string name="settings_section_mcp_servers">خوادم MCP</string>
 </resources>

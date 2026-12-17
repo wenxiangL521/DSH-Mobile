@@ -58,4 +58,31 @@
     <string name="plugins_import_local_too_large">Plugin package is larger than 32 MB</string>
     <string name="plugins_import_local_read_failed">Couldn\'t read the plugin package</string>
     <string name="plugins_import_local_unsupported">Local import needs the built-in harness on this phone</string>
+    <string name="mcp_intro">MCP servers managed by this harness and custom servers for this profile.</string>
+    <string name="mcp_manager_title">Managed MCP servers</string>
+    <string name="mcp_custom_title">Custom MCP servers</string>
+    <string name="mcp_empty">No MCP servers</string>
+    <string name="mcp_unsupported">This harness does not support MCP management</string>
+    <string name="mcp_custom_unavailable">Custom MCP servers are not available on this harness</string>
+    <string name="mcp_state_connected">Connected</string>
+    <string name="mcp_state_connecting">Connecting</string>
+    <string name="mcp_state_failed">Failed</string>
+    <string name="mcp_state_stopped">Stopped</string>
+    <string name="mcp_state_disabled">Disabled</string>
+    <string name="mcp_probe">Probe</string>
+    <string name="mcp_probe_ok">Probe OK: %1$d tools in %2$d ms</string>
+    <string name="mcp_probe_failed">Probe failed: %1$s</string>
+    <string name="mcp_restart">Restart</string>
+    <string name="mcp_restart_requested">Restart requested</string>
+    <string name="mcp_action_failed">Action failed: %1$s</string>
+    <string name="mcp_custom_add">Add custom MCP server</string>
+    <string name="mcp_name">Name</string>
+    <string name="mcp_url">Server URL</string>
+    <string name="mcp_command">Command</string>
+    <string name="mcp_args">Arguments (one per line)</string>
+    <string name="mcp_env">Environment (KEY=VALUE per line)</string>
+    <string name="mcp_token">Bearer token (optional)</string>
+    <string name="mcp_custom_delete">Delete MCP server</string>
+    <string name="mcp_enabled">Enabled</string>
+    <string name="mcp_transport">Transport</string>
 </resources>

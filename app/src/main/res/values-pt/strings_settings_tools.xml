@@ -58,4 +58,31 @@
     <string name="plugins_import_local_too_large">O pacote de plugin é maior que 32 MB</string>
     <string name="plugins_import_local_read_failed">Não foi possível ler o pacote de plugin</string>
     <string name="plugins_import_local_unsupported">A importação local exige o harness integrado neste telefone</string>
+    <string name="mcp_intro">Servidores MCP gerenciados por este harness e servidores personalizados deste perfil.</string>
+    <string name="mcp_manager_title">Servidores MCP gerenciados</string>
+    <string name="mcp_custom_title">Servidores MCP personalizados</string>
+    <string name="mcp_empty">Nenhum servidor MCP</string>
+    <string name="mcp_unsupported">Este harness não suporta gerenciamento de MCP</string>
+    <string name="mcp_custom_unavailable">Servidores MCP personalizados não estão disponíveis neste harness</string>
+    <string name="mcp_state_connected">Conectado</string>
+    <string name="mcp_state_connecting">Conectando</string>
+    <string name="mcp_state_failed">Falhou</string>
+    <string name="mcp_state_stopped">Parado</string>
+    <string name="mcp_state_disabled">Desativado</string>
+    <string name="mcp_probe">Testar</string>
+    <string name="mcp_probe_ok">Teste OK: %1$d ferramentas em %2$d ms</string>
+    <string name="mcp_probe_failed">Teste falhou: %1$s</string>
+    <string name="mcp_restart">Reiniciar</string>
+    <string name="mcp_restart_requested">Reinício solicitado</string>
+    <string name="mcp_action_failed">Ação falhou: %1$s</string>
+    <string name="mcp_custom_add">Adicionar servidor MCP personalizado</string>
+    <string name="mcp_name">Nome</string>
+    <string name="mcp_url">URL do servidor</string>
+    <string name="mcp_command">Comando</string>
+    <string name="mcp_args">Argumentos (um por linha)</string>
+    <string name="mcp_env">Ambiente (CHAVE=VALOR por linha)</string>
+    <string name="mcp_token">Token Bearer (opcional)</string>
+    <string name="mcp_custom_delete">Excluir servidor MCP</string>
+    <string name="mcp_enabled">Ativado</string>
+    <string name="mcp_transport">Transporte</string>
 </resources>

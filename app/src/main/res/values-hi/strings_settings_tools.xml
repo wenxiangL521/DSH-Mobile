@@ -58,4 +58,31 @@
     <string name="plugins_import_local_too_large">प्लगइन पैकेज 32 MB से बड़ा है</string>
     <string name="plugins_import_local_read_failed">प्लगइन पैकेज पढ़ा नहीं जा सका</string>
     <string name="plugins_import_local_unsupported">स्थानीय आयात के लिए इस फ़ोन पर बिल्ट-इन harness चाहिए</string>
+    <string name="mcp_intro">इस harness द्वारा प्रबंधित MCP सर्वर और इस प्रोफ़ाइल के कस्टम सर्वर।</string>
+    <string name="mcp_manager_title">प्रबंधित MCP सर्वर</string>
+    <string name="mcp_custom_title">कस्टम MCP सर्वर</string>
+    <string name="mcp_empty">कोई MCP सर्वर नहीं</string>
+    <string name="mcp_unsupported">यह harness MCP प्रबंधन समर्थित नहीं करता</string>
+    <string name="mcp_custom_unavailable">इस harness पर कस्टम MCP सर्वर उपलब्ध नहीं हैं</string>
+    <string name="mcp_state_connected">कनेक्टेड</string>
+    <string name="mcp_state_connecting">कनेक्ट हो रहा है</string>
+    <string name="mcp_state_failed">विफल</string>
+    <string name="mcp_state_stopped">रुका हुआ</string>
+    <string name="mcp_state_disabled">अक्षम</string>
+    <string name="mcp_probe">जाँचें</string>
+    <string name="mcp_probe_ok">जाँच सफल: %1$d टूल, %2$d ms में</string>
+    <string name="mcp_probe_failed">जाँच विफल: %1$s</string>
+    <string name="mcp_restart">पुनः आरंभ</string>
+    <string name="mcp_restart_requested">पुनः आरंभ का अनुरोध किया गया</string>
+    <string name="mcp_action_failed">कार्रवाई विफल: %1$s</string>
+    <string name="mcp_custom_add">कस्टम MCP सर्वर जोड़ें</string>
+    <string name="mcp_name">नाम</string>
+    <string name="mcp_url">सर्वर URL</string>
+    <string name="mcp_command">कमांड</string>
+    <string name="mcp_args">आर्ग्युमेंट (प्रति पंक्ति एक)</string>
+    <string name="mcp_env">वातावरण (प्रति पंक्ति KEY=VALUE)</string>
+    <string name="mcp_token">Bearer टोकन (वैकल्पिक)</string>
+    <string name="mcp_custom_delete">MCP सर्वर हटाएँ</string>
+    <string name="mcp_enabled">सक्षम</string>
+    <string name="mcp_transport">ट्रांसपोर्ट</string>
 </resources>

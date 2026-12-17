@@ -33,6 +33,7 @@ enum class SettingsSection(
     AutoTranslate("auto_translate", R.string.settings_section_auto_translate),
     Dictation("dictation", R.string.settings_section_dictation),
     PluginsMarket("plugins_market", R.string.settings_section_plugins_market),
+    McpServers("mcp_servers", R.string.settings_section_mcp_servers),
     Addons("addons", R.string.settings_section_addons),
     Automations("automations", R.string.settings_section_automations),
     BuiltInRuntime("builtin_runtime", R.string.settings_section_builtin_runtime),
@@ -120,6 +121,7 @@ enum class SettingsCategory(
         titleRes = R.string.settings_category_extensions,
         sections = listOf(
             SettingsSection.PluginsMarket,
+            SettingsSection.McpServers,
             SettingsSection.Addons,
             SettingsSection.Automations,
         ),

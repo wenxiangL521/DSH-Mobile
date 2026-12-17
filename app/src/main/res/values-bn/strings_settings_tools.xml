@@ -58,4 +58,31 @@
     <string name="plugins_import_local_too_large">প্লাগইন প্যাকেজ 32 MB-এর বেশি</string>
     <string name="plugins_import_local_read_failed">প্লাগইন প্যাকেজ পড়া যায়নি</string>
     <string name="plugins_import_local_unsupported">স্থানীয় আমদানির জন্য এই ফোনের বিল্ট-ইন harness দরকার</string>
+    <string name="mcp_intro">এই harness পরিচালিত MCP সার্ভার ও এই প্রোফাইলের কাস্টম সার্ভার।</string>
+    <string name="mcp_manager_title">পরিচালিত MCP সার্ভার</string>
+    <string name="mcp_custom_title">কাস্টম MCP সার্ভার</string>
+    <string name="mcp_empty">কোনো MCP সার্ভার নেই</string>
+    <string name="mcp_unsupported">এই harness MCP ব্যবস্থাপনা সমর্থন করে না</string>
+    <string name="mcp_custom_unavailable">এই harness-এ কাস্টম MCP সার্ভার নেই</string>
+    <string name="mcp_state_connected">সংযুক্ত</string>
+    <string name="mcp_state_connecting">সংযোগ হচ্ছে</string>
+    <string name="mcp_state_failed">ব্যর্থ</string>
+    <string name="mcp_state_stopped">বন্ধ</string>
+    <string name="mcp_state_disabled">নিষ্ক্রিয়</string>
+    <string name="mcp_probe">পরীক্ষা</string>
+    <string name="mcp_probe_ok">পরীক্ষা সফল: %2$d ms-এ %1$d টুল</string>
+    <string name="mcp_probe_failed">পরীক্ষা ব্যর্থ: %1$s</string>
+    <string name="mcp_restart">পুনরায় চালু</string>
+    <string name="mcp_restart_requested">পুনরায় চালু করার অনুরোধ করা হয়েছে</string>
+    <string name="mcp_action_failed">কাজ ব্যর্থ: %1$s</string>
+    <string name="mcp_custom_add">কাস্টম MCP সার্ভার যোগ করুন</string>
+    <string name="mcp_name">নাম</string>
+    <string name="mcp_url">সার্ভার URL</string>
+    <string name="mcp_command">কমান্ড</string>
+    <string name="mcp_args">আর্গুমেন্ট (প্রতি লাইনে একটি)</string>
+    <string name="mcp_env">পরিবেশ (প্রতি লাইনে KEY=VALUE)</string>
+    <string name="mcp_token">Bearer টোকেন (ঐচ্ছিক)</string>
+    <string name="mcp_custom_delete">MCP সার্ভার মুছুন</string>
+    <string name="mcp_enabled">সক্রিয়</string>
+    <string name="mcp_transport">ট্রান্সপোর্ট</string>
 </resources>

@@ -85,6 +85,7 @@ class SettingsCategoryTest {
             ),
             SettingsCategory.ExtensionsTools to listOf(
                 SettingsSection.PluginsMarket,
+                SettingsSection.McpServers,
                 SettingsSection.Addons,
                 SettingsSection.Automations,
             ),

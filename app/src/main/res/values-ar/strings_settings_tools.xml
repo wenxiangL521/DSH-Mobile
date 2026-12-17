@@ -58,4 +58,31 @@
     <string name="plugins_import_local_too_large">حزمة الإضافة أكبر من 32 ميغابايت</string>
     <string name="plugins_import_local_read_failed">تعذّرت قراءة حزمة الإضافة</string>
     <string name="plugins_import_local_unsupported">يتطلب الاستيراد المحلي harness المدمج على هذا الهاتف</string>
+    <string name="mcp_intro">خوادم MCP التي يديرها هذا harness والخوادم المخصصة لهذا الملف الشخصي.</string>
+    <string name="mcp_manager_title">خوادم MCP المُدارة</string>
+    <string name="mcp_custom_title">خوادم MCP المخصصة</string>
+    <string name="mcp_empty">لا توجد خوادم MCP</string>
+    <string name="mcp_unsupported">هذا harness لا يدعم إدارة MCP</string>
+    <string name="mcp_custom_unavailable">خوادم MCP المخصصة غير متاحة على هذا harness</string>
+    <string name="mcp_state_connected">متصل</string>
+    <string name="mcp_state_connecting">جارٍ الاتصال</string>
+    <string name="mcp_state_failed">فشل</string>
+    <string name="mcp_state_stopped">متوقف</string>
+    <string name="mcp_state_disabled">معطّل</string>
+    <string name="mcp_probe">فحص</string>
+    <string name="mcp_probe_ok">نجح الفحص: %1$d أداة في %2$d مللي ثانية</string>
+    <string name="mcp_probe_failed">فشل الفحص: %1$s</string>
+    <string name="mcp_restart">إعادة تشغيل</string>
+    <string name="mcp_restart_requested">تم طلب إعادة التشغيل</string>
+    <string name="mcp_action_failed">فشل الإجراء: %1$s</string>
+    <string name="mcp_custom_add">إضافة خادم MCP مخصص</string>
+    <string name="mcp_name">الاسم</string>
+    <string name="mcp_url">عنوان الخادم</string>
+    <string name="mcp_command">الأمر</string>
+    <string name="mcp_args">الوسيطات (واحد في كل سطر)</string>
+    <string name="mcp_env">البيئة (KEY=VALUE في كل سطر)</string>
+    <string name="mcp_token">رمز Bearer (اختياري)</string>
+    <string name="mcp_custom_delete">حذف خادم MCP</string>
+    <string name="mcp_enabled">مفعّل</string>
+    <string name="mcp_transport">النقل</string>
 </resources>

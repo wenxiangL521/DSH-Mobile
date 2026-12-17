@@ -50,4 +50,5 @@
     <string name="settings_section_diagnostics">诊断</string>
     <string name="settings_section_help">帮助与指南</string>
     <string name="settings_section_ssh_hosts">SSH 远程主机</string>
+    <string name="settings_section_mcp_servers">MCP 服务器</string>
 </resources>

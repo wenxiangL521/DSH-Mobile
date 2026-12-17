@@ -58,4 +58,31 @@
     <string name="plugins_import_local_too_large">پلگ ان پیکج 32 MB سے بڑا ہے</string>
     <string name="plugins_import_local_read_failed">پلگ ان پیکج پڑھا نہیں جا سکا</string>
     <string name="plugins_import_local_unsupported">مقامی درآمد کے لیے اس فون پر بلٹ ان harness درکار ہے</string>
+    <string name="mcp_intro">اس harness کے زیر انتظام MCP سرورز اور اس پروفائل کے کسٹم سرورز۔</string>
+    <string name="mcp_manager_title">زیر انتظام MCP سرورز</string>
+    <string name="mcp_custom_title">کسٹم MCP سرورز</string>
+    <string name="mcp_empty">کوئی MCP سرور نہیں</string>
+    <string name="mcp_unsupported">یہ harness MCP مدیریت کی حمایت نہیں کرتا</string>
+    <string name="mcp_custom_unavailable">کزٹم MCP سرورز اس harness پر دستیاب نہیں</string>
+    <string name="mcp_state_connected">منسلک</string>
+    <string name="mcp_state_connecting">جڑ رہا ہے</string>
+    <string name="mcp_state_failed">ناکام</string>
+    <string name="mcp_state_stopped">رکا ہوا</string>
+    <string name="mcp_state_disabled">غیر فعال</string>
+    <string name="mcp_probe">جانچیں</string>
+    <string name="mcp_probe_ok">جانچ کامیاب: %1$d ٹولز، %2$d ms میں</string>
+    <string name="mcp_probe_failed">جانچ ناکام: %1$s</string>
+    <string name="mcp_restart">دوبارہ شروع کریں</string>
+    <string name="mcp_restart_requested">دوبارہ شروع کرنے کی درخواست</string>
+    <string name="mcp_action_failed">کارروائی ناکام: %1$s</string>
+    <string name="mcp_custom_add">کسٹم MCP سرور شامل کریں</string>
+    <string name="mcp_name">نام</string>
+    <string name="mcp_url">سرور URL</string>
+    <string name="mcp_command">کمانڈ</string>
+    <string name="mcp_args">آرگیومنٹس (فی لائن ایک)</string>
+    <string name="mcp_env">ماحول (فی لائن KEY=VALUE)</string>
+    <string name="mcp_token">Bearer ٹوکن (اختیاری)</string>
+    <string name="mcp_custom_delete">MCP سرور حذف کریں</string>
+    <string name="mcp_enabled">فعال</string>
+    <string name="mcp_transport">ٹرانسپورٹ</string>
 </resources>

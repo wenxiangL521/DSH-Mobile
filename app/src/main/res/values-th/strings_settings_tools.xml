@@ -58,4 +58,31 @@
     <string name="plugins_import_local_too_large">แพ็กเกจปลั๊กอินมีขนาดเกิน 32 MB</string>
     <string name="plugins_import_local_read_failed">อ่านแพ็กเกจปลั๊กอินไม่สำเร็จ</string>
     <string name="plugins_import_local_unsupported">การนำเข้าในเครื่องต้องใช้ harness ที่มีในตัวบนโทรศัพท์นี้</string>
+    <string name="mcp_intro">เซิร์ฟเวอร์ MCP ที่ harness นี้จัดการและเซิร์ฟเวอร์กำหนดเองของโปรไฟล์นี้</string>
+    <string name="mcp_manager_title">เซิร์ฟเวอร์ MCP ที่จัดการ</string>
+    <string name="mcp_custom_title">เซิร์ฟเวอร์ MCP กำหนดเอง</string>
+    <string name="mcp_empty">ไม่มีเซิร์ฟเวอร์ MCP</string>
+    <string name="mcp_unsupported">harness นี้ไม่รองรับการจัดการ MCP</string>
+    <string name="mcp_custom_unavailable">เซิร์ฟเวอร์ MCP กำหนดเองไม่พร้อมใช้งานบน harness นี้</string>
+    <string name="mcp_state_connected">เชื่อมต่อแล้ว</string>
+    <string name="mcp_state_connecting">กำลังเชื่อมต่อ</string>
+    <string name="mcp_state_failed">ล้มเหลว</string>
+    <string name="mcp_state_stopped">หยุดแล้ว</string>
+    <string name="mcp_state_disabled">ปิดใช้งาน</string>
+    <string name="mcp_probe">ทดสอบ</string>
+    <string name="mcp_probe_ok">ทดสอบสำเร็จ: %1$d เครื่องมือใน %2$d ms</string>
+    <string name="mcp_probe_failed">ทดสอบล้มเหลว: %1$s</string>
+    <string name="mcp_restart">รีสตาร์ต</string>
+    <string name="mcp_restart_requested">ขอรีสตาร์ตแล้ว</string>
+    <string name="mcp_action_failed">การทำงานล้มเหลว: %1$s</string>
+    <string name="mcp_custom_add">เพิ่มเซิร์ฟเวอร์ MCP กำหนดเอง</string>
+    <string name="mcp_name">ชื่อ</string>
+    <string name="mcp_url">URL เซิร์ฟเวอร์</string>
+    <string name="mcp_command">คำสั่ง</string>
+    <string name="mcp_args">อาร์กิวเมนต์ (บรรทัดละหนึ่ง)</string>
+    <string name="mcp_env">สภาพแวดล้อม (KEY=VALUE ต่อบรรทัด)</string>
+    <string name="mcp_token">โทเคน Bearer (ไม่บังคับ)</string>
+    <string name="mcp_custom_delete">ลบเซิร์ฟเวอร์ MCP</string>
+    <string name="mcp_enabled">เปิดใช้งาน</string>
+    <string name="mcp_transport">การขนส่ง</string>
 </resources>

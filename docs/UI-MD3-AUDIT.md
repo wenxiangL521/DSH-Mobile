@@ -732,3 +732,11 @@ node tools/shared-strings/sync.mjs --check
 - 新增 11 语言文案、LocalPluginArchiveTest（合法包、缺 bundle、符号链接、路径穿越）。
 - 验证通过：testGithubDebugUnitTest、assembleGithubDebug、compilePlayDebugKotlin、testPlayDebugUnitTest、compileGithubDebugAndroidTestKotlin。
 - 对照 dsh-Go 源码确认：会话备份/恢复走 DSH Remote `session.transfer.*`（需 RemoteHostSession/DSH Remote 隧道），不是标准 harness HTTP API；MCP 走标准 `mcpManager/*` 与实验性 `connectors/*` RPC。
+
+## 21. MCP 服务器管理（2026-12-17，对照 dsh-Go 源码补齐）
+
+- 设置 → 扩展与工具新增「MCP 服务器」section 与页面；11 语言新增 MCP 文案与状态/表单文案，IA 测试同步。
+- 新增 core `McpApi.kt`：标准 `mcpManager/probe`、`mcpManager/restart`，实验性 `connectors/watchServers`、`connectors/saveServer`、`connectors/removeServer`、`connectors/setServerEnabled`，以及 McpManagedServer/CustomMcpServer/McpServerDraft 等 DTO。
+- 页面经现有 mux 订阅 `mcpManager/watch` 与 `connectors/watchServers`，能力缺失时显示不支持而不是断连；托管服务器支持探活（显示工具数与耗时）、重启；自定义服务器支持启停、删除，以及 HTTP 或 stdio 的新增表单。
+- 验证通过：testGithubDebugUnitTest、assembleGithubDebug、compilePlayDebugKotlin、testPlayDebugUnitTest、compileGithubDebugAndroidTestKotlin。
+- 剩余会话备份/恢复：dsh-Go 依赖 DSH Remote 的 session.transfer.* 与 RemoteHostSession；当前 DSH-Mobile 连接协议尚无 DSH Remote 隧道。

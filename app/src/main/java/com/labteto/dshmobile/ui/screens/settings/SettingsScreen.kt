@@ -153,6 +153,7 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
     val openCategory = openCategoryKey?.let { key -> SETTINGS_CATEGORIES.firstOrNull { it.key == key } }
     var hapticsOpen by rememberSaveable { mutableStateOf(false) }
     var sshHostsOpen by rememberSaveable { mutableStateOf(false) }
+    var mcpOpen by rememberSaveable { mutableStateOf(false) }
     var allSettingsOpen by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var focusSectionKey by rememberSaveable { mutableStateOf<String?>(null) }
@@ -193,6 +194,7 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
     }
     BackHandler {
         when {
+            mcpOpen -> mcpOpen = false
             sshHostsOpen -> sshHostsOpen = false
             allSettingsOpen -> allSettingsOpen = false
             archivedOpen -> archivedOpen = false
@@ -252,6 +254,8 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
                 )
             }
         }
+
+        mcpOpen -> McpServersPage(onBack = { mcpOpen = false })
 
         sshHostsOpen -> SshHostsPage(
             onBack = { sshHostsOpen = false },
@@ -384,6 +388,7 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
                                     plugins = plugins,
                                     onOpen = { pluginsOpen = true },
                                 )
+                                SettingsSection.McpServers -> McpServersSection(onOpen = { mcpOpen = true })
                                 SettingsSection.Addons -> if (uiAddonsAvailable == true) {
                                     SettingsSectionCard(SettingsSection.Addons.titleRes) {
                                         SettingsCard {

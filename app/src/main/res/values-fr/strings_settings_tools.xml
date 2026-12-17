@@ -58,4 +58,31 @@
     <string name="plugins_import_local_too_large">Le paquet de plugin dépasse 32 Mo</string>
     <string name="plugins_import_local_read_failed">Impossible de lire le paquet de plugin</string>
     <string name="plugins_import_local_unsupported">L importation locale nécessite le harness intégré sur ce téléphone</string>
+    <string name="mcp_intro">Serveurs MCP gérés par ce harness et serveurs personnalisés de ce profil.</string>
+    <string name="mcp_manager_title">Serveurs MCP gérés</string>
+    <string name="mcp_custom_title">Serveurs MCP personnalisés</string>
+    <string name="mcp_empty">Aucun serveur MCP</string>
+    <string name="mcp_unsupported">Ce harness ne prend pas en charge la gestion MCP</string>
+    <string name="mcp_custom_unavailable">Les serveurs MCP personnalisés ne sont pas disponibles sur ce harness</string>
+    <string name="mcp_state_connected">Connecté</string>
+    <string name="mcp_state_connecting">Connexion</string>
+    <string name="mcp_state_failed">Échec</string>
+    <string name="mcp_state_stopped">Arrêté</string>
+    <string name="mcp_state_disabled">Désactivé</string>
+    <string name="mcp_probe">Tester</string>
+    <string name="mcp_probe_ok">Test réussi : %1$d outils en %2$d ms</string>
+    <string name="mcp_probe_failed">Échec du test : %1$s</string>
+    <string name="mcp_restart">Redémarrer</string>
+    <string name="mcp_restart_requested">Redémarrage demandé</string>
+    <string name="mcp_action_failed">Échec de l action : %1$s</string>
+    <string name="mcp_custom_add">Ajouter un serveur MCP personnalisé</string>
+    <string name="mcp_name">Nom</string>
+    <string name="mcp_url">URL du serveur</string>
+    <string name="mcp_command">Commande</string>
+    <string name="mcp_args">Arguments (un par ligne)</string>
+    <string name="mcp_env">Environnement (CLÉ=VALEUR par ligne)</string>
+    <string name="mcp_token">Jeton Bearer (facultatif)</string>
+    <string name="mcp_custom_delete">Supprimer le serveur MCP</string>
+    <string name="mcp_enabled">Activé</string>
+    <string name="mcp_transport">Transport</string>
 </resources>

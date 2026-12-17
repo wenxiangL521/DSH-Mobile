@@ -50,4 +50,5 @@
     <string name="settings_section_diagnostics">ডায়াগনস্টিকস</string>
     <string name="settings_section_help">সহায়তা ও নির্দেশিকা</string>
     <string name="settings_section_ssh_hosts">SSH হোস্ট</string>
+    <string name="settings_section_mcp_servers">MCP সার্ভার</string>
 </resources>

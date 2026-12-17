@@ -50,4 +50,5 @@
     <string name="settings_section_diagnostics">การวินิจฉัย</string>
     <string name="settings_section_help">ความช่วยเหลือและคู่มือ</string>
     <string name="settings_section_ssh_hosts">โฮสต์ SSH</string>
+    <string name="settings_section_mcp_servers">เซิร์ฟเวอร์ MCP</string>
 </resources>

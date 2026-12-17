@@ -58,4 +58,31 @@
     <string name="plugins_import_local_too_large">Пакет плагина больше 32 МБ</string>
     <string name="plugins_import_local_read_failed">Не удалось прочитать пакет плагина</string>
     <string name="plugins_import_local_unsupported">Для локального импорта нужен встроенный harness на этом телефоне</string>
+    <string name="mcp_intro">MCP-серверы этого harness и пользовательские серверы профиля.</string>
+    <string name="mcp_manager_title">Управляемые MCP-серверы</string>
+    <string name="mcp_custom_title">Пользовательские MCP-серверы</string>
+    <string name="mcp_empty">MCP-серверов нет</string>
+    <string name="mcp_unsupported">Этот harness не поддерживает управление MCP</string>
+    <string name="mcp_custom_unavailable">Пользовательские MCP-серверы недоступны в этом harness</string>
+    <string name="mcp_state_connected">Подключено</string>
+    <string name="mcp_state_connecting">Подключение</string>
+    <string name="mcp_state_failed">Ошибка</string>
+    <string name="mcp_state_stopped">Остановлено</string>
+    <string name="mcp_state_disabled">Отключено</string>
+    <string name="mcp_probe">Проверить</string>
+    <string name="mcp_probe_ok">Проверка успешна: инструментов %1$d за %2$d мс</string>
+    <string name="mcp_probe_failed">Проверка не удалась: %1$s</string>
+    <string name="mcp_restart">Перезапустить</string>
+    <string name="mcp_restart_requested">Перезапуск запрошен</string>
+    <string name="mcp_action_failed">Действие не удалось: %1$s</string>
+    <string name="mcp_custom_add">Добавить пользовательский MCP-сервер</string>
+    <string name="mcp_name">Имя</string>
+    <string name="mcp_url">URL сервера</string>
+    <string name="mcp_command">Команда</string>
+    <string name="mcp_args">Аргументы (по одному на строке)</string>
+    <string name="mcp_env">Окружение (KEY=VALUE на строку)</string>
+    <string name="mcp_token">Токен Bearer (необязательно)</string>
+    <string name="mcp_custom_delete">Удалить MCP-сервер</string>
+    <string name="mcp_enabled">Включено</string>
+    <string name="mcp_transport">Транспорт</string>
 </resources>
