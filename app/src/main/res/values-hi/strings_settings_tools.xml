@@ -2,7 +2,6 @@
 <resources>
     <string name="settings_search_hint">सेटिंग खोजें</string>
     <string name="settings_search_empty">कोई मेल खाती सेटिंग नहीं</string>
-    <string name="settings_all_settings_title">सभी सेटिंग्स</string>
     <string name="settings_permission_notifications">सूचनाएँ</string>
     <string name="settings_permission_microphone">माइक्रोफ़ोन</string>
     <string name="settings_permission_background">पृष्ठभूमि में चलना</string>

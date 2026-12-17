@@ -2,7 +2,6 @@
 <resources>
     <string name="settings_search_hint">搜索设置</string>
     <string name="settings_search_empty">没有匹配的设置</string>
-    <string name="settings_all_settings_title">全部设置</string>
     <string name="settings_permission_notifications">通知权限</string>
     <string name="settings_permission_microphone">麦克风权限</string>
     <string name="settings_permission_background">后台运行</string>

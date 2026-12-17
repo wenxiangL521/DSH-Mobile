@@ -2,7 +2,6 @@
 <resources>
     <string name="settings_search_hint">Search settings</string>
     <string name="settings_search_empty">No matching settings</string>
-    <string name="settings_all_settings_title">All settings</string>
     <string name="settings_permission_notifications">Notifications</string>
     <string name="settings_permission_microphone">Microphone</string>
     <string name="settings_permission_background">Background running</string>

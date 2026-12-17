@@ -2,7 +2,6 @@
 <resources>
     <string name="settings_search_hint">ค้นหาการตั้งค่า</string>
     <string name="settings_search_empty">ไม่พบการตั้งค่าที่ตรงกัน</string>
-    <string name="settings_all_settings_title">การตั้งค่าทั้งหมด</string>
     <string name="settings_permission_notifications">การแจ้งเตือน</string>
     <string name="settings_permission_microphone">ไมโครโฟน</string>
     <string name="settings_permission_background">การทำงานเบื้องหลัง</string>

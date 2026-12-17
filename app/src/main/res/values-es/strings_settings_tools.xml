@@ -2,7 +2,6 @@
 <resources>
     <string name="settings_search_hint">Buscar ajustes</string>
     <string name="settings_search_empty">No hay ajustes coincidentes</string>
-    <string name="settings_all_settings_title">Todos los ajustes</string>
     <string name="settings_permission_notifications">Notificaciones</string>
     <string name="settings_permission_microphone">Micrófono</string>
     <string name="settings_permission_background">Ejecución en segundo plano</string>

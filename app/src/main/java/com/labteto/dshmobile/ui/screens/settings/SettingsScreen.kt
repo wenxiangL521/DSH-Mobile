@@ -154,7 +154,6 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
     var hapticsOpen by rememberSaveable { mutableStateOf(false) }
     var sshHostsOpen by rememberSaveable { mutableStateOf(false) }
     var mcpOpen by rememberSaveable { mutableStateOf(false) }
-    var allSettingsOpen by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var focusSectionKey by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmForget by remember { mutableStateOf(false) }
@@ -196,7 +195,6 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
         when {
             mcpOpen -> mcpOpen = false
             sshHostsOpen -> sshHostsOpen = false
-            allSettingsOpen -> allSettingsOpen = false
             archivedOpen -> archivedOpen = false
             hapticsOpen -> hapticsOpen = false
             openCategory != null -> {
@@ -261,49 +259,6 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
             onBack = { sshHostsOpen = false },
             onConnected = onClose,
         )
-
-        allSettingsOpen -> SettingsScaffold(
-            title = stringResource(R.string.settings_all_settings_title),
-            onBack = { allSettingsOpen = false },
-            snackbarHostState = snackbarHostState,
-        ) { padding ->
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                SETTINGS_CATEGORIES.forEach { category ->
-                    val visibleSections = category.sections.filter(isSectionVisible)
-                    if (visibleSections.isNotEmpty()) {
-                        item(key = "all-${category.key}") {
-                            Column(Modifier.fillMaxWidth()) {
-                                SettingsSectionHeader(category.titleRes)
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                                ) {
-                                    visibleSections.forEachIndexed { index, section ->
-                                        SettingsActionRow(
-                                            title = stringResource(section.titleRes),
-                                            supporting = stringResource(category.titleRes),
-                                            onClick = {
-                                                allSettingsOpen = false
-                                                searchQuery = ""
-                                                focusSectionKey = section.key
-                                                openCategoryKey = category.key
-                                            },
-                                            testTag = "settings-all-${section.key}",
-                                            position = settingsCardPosition(index, visibleSections.size),
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                item(key = "settings-bottom-spacer") { Spacer(Modifier.height(16.dp)) }
-            }
-        }
 
         openCategory != null -> {
             val visibleSections = openCategory.sections.filter(isSectionVisible)
@@ -498,15 +453,6 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
                                     openCategoryKey = category.key
                                 },
                                 trailingFor = { category -> categoryTrailing[category] },
-                            )
-                        }
-                        item(key = "settings-all-settings") {
-                            SettingsActionRow(
-                                title = stringResource(R.string.settings_all_settings_title),
-                                supporting = stringResource(R.string.settings_search_hint),
-                                onClick = { allSettingsOpen = true },
-                                testTag = "settings-all-settings",
-                                position = SettingsCardPosition.Single,
                             )
                         }
                     }
