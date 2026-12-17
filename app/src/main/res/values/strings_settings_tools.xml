@@ -52,4 +52,10 @@
     <string name="ssh_reset_host_key">Reset trusted host key</string>
     <string name="ssh_reset_host_key_confirm">This trusts the server key presented on the next connection. Continue?</string>
     <string name="ssh_reset_host_key_done">Host key cleared</string>
+    <string name="plugins_import_local">Import local plugin</string>
+    <string name="plugins_import_local_confirm">Install %1$s %2$s from this phone?</string>
+    <string name="plugins_import_local_invalid">Not a valid plugin package (.tgz)</string>
+    <string name="plugins_import_local_too_large">Plugin package is larger than 32 MB</string>
+    <string name="plugins_import_local_read_failed">Couldn\'t read the plugin package</string>
+    <string name="plugins_import_local_unsupported">Local import needs the built-in harness on this phone</string>
 </resources>

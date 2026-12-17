@@ -52,4 +52,10 @@
     <string name="ssh_reset_host_key">विश्वसनीय होस्ट कुंजी रीसेट करें</string>
     <string name="ssh_reset_host_key_confirm">इससे अगले कनेक्शन पर सर्वर की प्रस्तुत कुंजी पर भरोसा किया जाएगा। जारी रखें?</string>
     <string name="ssh_reset_host_key_done">होस्ट कुंजी हटा दी गई</string>
+    <string name="plugins_import_local">स्थानीय प्लगइन आयात करें</string>
+    <string name="plugins_import_local_confirm">इस फ़ोन से %1$s %2$s इंस्टॉल करें?</string>
+    <string name="plugins_import_local_invalid">मान्य प्लगइन पैकेज (.tgz) नहीं है</string>
+    <string name="plugins_import_local_too_large">प्लगइन पैकेज 32 MB से बड़ा है</string>
+    <string name="plugins_import_local_read_failed">प्लगइन पैकेज पढ़ा नहीं जा सका</string>
+    <string name="plugins_import_local_unsupported">स्थानीय आयात के लिए इस फ़ोन पर बिल्ट-इन harness चाहिए</string>
 </resources>

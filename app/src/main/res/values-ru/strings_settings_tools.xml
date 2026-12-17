@@ -52,4 +52,10 @@
     <string name="ssh_reset_host_key">Сбросить доверенный ключ хоста</string>
     <string name="ssh_reset_host_key_confirm">Следующий ключ сервера будет принят без проверки. Продолжить?</string>
     <string name="ssh_reset_host_key_done">Ключ хоста очищен</string>
+    <string name="plugins_import_local">Импортировать локальный плагин</string>
+    <string name="plugins_import_local_confirm">Установить %1$s %2$s с этого телефона?</string>
+    <string name="plugins_import_local_invalid">Недопустимый пакет плагина (.tgz)</string>
+    <string name="plugins_import_local_too_large">Пакет плагина больше 32 МБ</string>
+    <string name="plugins_import_local_read_failed">Не удалось прочитать пакет плагина</string>
+    <string name="plugins_import_local_unsupported">Для локального импорта нужен встроенный harness на этом телефоне</string>
 </resources>

@@ -52,4 +52,10 @@
     <string name="ssh_reset_host_key">รีเซ็ตคีย์โฮสต์ที่เชื่อถือ</string>
     <string name="ssh_reset_host_key_confirm">ระบบจะเชื่อถือคีย์ที่เซิร์ฟเวอร์แสดงในการเชื่อมต่อครั้งถัดไป ดำเนินการต่อหรือไม่</string>
     <string name="ssh_reset_host_key_done">ล้างคีย์โฮสต์แล้ว</string>
+    <string name="plugins_import_local">นำเข้าปลั๊กอินในเครื่อง</string>
+    <string name="plugins_import_local_confirm">ติดตั้ง %1$s %2$s จากโทรศัพท์นี้หรือไม่</string>
+    <string name="plugins_import_local_invalid">ไม่ใช่แพ็กเกจปลั๊กอินที่ถูกต้อง (.tgz)</string>
+    <string name="plugins_import_local_too_large">แพ็กเกจปลั๊กอินมีขนาดเกิน 32 MB</string>
+    <string name="plugins_import_local_read_failed">อ่านแพ็กเกจปลั๊กอินไม่สำเร็จ</string>
+    <string name="plugins_import_local_unsupported">การนำเข้าในเครื่องต้องใช้ harness ที่มีในตัวบนโทรศัพท์นี้</string>
 </resources>

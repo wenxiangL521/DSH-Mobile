@@ -2,6 +2,8 @@
 
 package com.labteto.dshmobile.ui.screens.main
 
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -78,11 +81,18 @@ import com.labteto.dshmobile.R
 import com.labteto.dshmobile.core.wire.*
 import com.labteto.dshmobile.core.wire.dto.*
 import com.labteto.dshmobile.data.HarnessFeature
+import com.labteto.dshmobile.distribution.LocalPluginArchiveMeta
+import com.labteto.dshmobile.distribution.LocalPluginFailure
+import com.labteto.dshmobile.distribution.LocalPluginStage
+import com.labteto.dshmobile.distribution.StagedLocalPluginArchive
+import com.labteto.dshmobile.distribution.stageLocalPluginArchive
 import com.labteto.dshmobile.data.PluginOperationState
 import com.labteto.dshmobile.ui.LocalSessionStore
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
 @Composable
@@ -143,10 +153,60 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
     var loaded by remember(host) { mutableStateOf(false) }
     var error by remember(host) { mutableStateOf<String?>(null) }
     var revision by remember { mutableIntStateOf(0) }
+    var pendingLocalImport by remember(host) { mutableStateOf<StagedLocalPluginArchive?>(null) }
+    var activeLocalImport by remember(host) { mutableStateOf<StagedLocalPluginArchive?>(null) }
+    val context = LocalContext.current
+    val localImportInvalid = stringResource(R.string.plugins_import_local_invalid)
+    val localImportTooLarge = stringResource(R.string.plugins_import_local_too_large)
+    val localImportReadFailed = stringResource(R.string.plugins_import_local_read_failed)
+    val localImportUnsupported = stringResource(R.string.plugins_import_local_unsupported)
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val staged = withContext(Dispatchers.IO) { stageLocalPluginArchive(context, uri) }
+            when (staged) {
+                is LocalPluginStage.Ready -> {
+                    pendingLocalImport?.discard()
+                    pendingLocalImport = staged.archive
+                    confirm = PluginInstallSubject(
+                        target = staged.archive.spec,
+                        registry = null,
+                        enabled = true,
+                        saveExact = true,
+                        localArchive = LocalPluginArchiveMeta(staged.archive.name, staged.archive.version),
+                    )
+                }
+                is LocalPluginStage.Failed -> {
+                    error = when (staged.failure) {
+                        LocalPluginFailure.INVALID -> localImportInvalid
+                        LocalPluginFailure.TOO_LARGE -> localImportTooLarge
+                        LocalPluginFailure.READ_FAILED -> localImportReadFailed
+                        LocalPluginFailure.UNSUPPORTED -> localImportUnsupported
+                    }
+                }
+            }
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            pendingLocalImport?.discard()
+            pendingLocalImport = null
+        }
+    }
     val busy = loading || pending.any { it.host == host && it.busy }
     val offline = stringResource(R.string.common_offline)
     val creator = stringResource(R.string.harness_creator_draft)
     val current = operation.takeIf { it.host == host }
+    LaunchedEffect(current, pending, host) {
+        val tracked = activeLocalImport ?: return@LaunchedEffect
+        val done = current?.takeIf { it.host == host && it.result != null } ?: return@LaunchedEffect
+        val result = done.result
+        if (result?.application == "applied" || result?.application == "restart-required" || result?.application == "overridden") {
+            activeLocalImport = null
+        } else if (result != null && result.pendingBuilds.isEmpty() && !done.unknown) {
+            tracked.discard()
+            activeLocalImport = null
+        }
+    }
     fun run(block: suspend (DshApiClient) -> Unit) { scope.launch {
         loading = true; error = null
         try { block(store.apiForHost(host) ?: error(offline)) }
@@ -503,6 +563,18 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
                     }
                 }
             }
+            if (view == PluginView.INSTALLED && onBuiltIn && host != null) item(key = "local-import") {
+                OutlinedButton(
+                    onClick = {
+                        error = null
+                        importLauncher.launch(arrayOf("*/*"))
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.plugins_import_local), textAlign = TextAlign.Center)
+                }
+            }
             itemsIndexed(operationCards, key = { index, _ -> "operation:$index" }) { _, state ->
                 Card(
                     onClick = { operationOpen = true },
@@ -618,28 +690,60 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
     }
 
     if (inventoryOpen) inventory?.let { com.labteto.dshmobile.ui.screens.settings.PluginsSheet(it, onDismiss = { inventoryOpen = false }) }
+    fun dismissInstallConfirm() {
+        val subject = confirm
+        confirm = null
+        if (subject?.localArchive != null) {
+            pendingLocalImport?.discard()
+            pendingLocalImport = null
+        }
+    }
     confirm?.let { subject ->
+        val localArchive = subject.localArchive
         AlertDialog(
-            onDismissRequest = { confirm = null },
-            title = { Text(stringResource(if (subject.approvedBuilds == null) R.string.harness_install_update else R.string.ux_a_approve_retry)) },
+            onDismissRequest = { dismissInstallConfirm() },
+            title = {
+                Text(
+                    stringResource(
+                        when {
+                            localArchive != null -> R.string.plugins_import_local
+                            subject.approvedBuilds == null -> R.string.harness_install_update
+                            else -> R.string.ux_a_approve_retry
+                        },
+                    ),
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(technicalDisplay(subject.target), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
-                    subject.registry?.let { Text(technicalDisplay(it), style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = scheme.onSurfaceVariant) }
-                    subject.approvedBuilds?.forEach { Text(technicalDisplay(it), style = MaterialTheme.typography.bodySmall, color = scheme.onSurface) }
-                    subject.market?.let { MarketConfirmNotes(it, registryNamed = subject.registry != null, defaultRegistry = registries?.let { r -> r.resolved ?: r.registry }) }
+                    if (localArchive != null) {
+                        Text(
+                            stringResource(R.string.plugins_import_local_confirm, localArchive.name, localArchive.version),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = scheme.onSurface,
+                        )
+                        Text(technicalDisplay(subject.target), style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = scheme.onSurfaceVariant)
+                    } else {
+                        Text(technicalDisplay(subject.target), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                        subject.registry?.let { Text(technicalDisplay(it), style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = scheme.onSurfaceVariant) }
+                        subject.approvedBuilds?.forEach { Text(technicalDisplay(it), style = MaterialTheme.typography.bodySmall, color = scheme.onSurface) }
+                        subject.market?.let { MarketConfirmNotes(it, registryNamed = subject.registry != null, defaultRegistry = registries?.let { r -> r.resolved ?: r.registry }) }
+                    }
                 }
             },
             confirmButton = {
                 Button(onClick = {
                     confirm = null; installOpen = false; operationOpen = true
+                    if (subject.localArchive != null) {
+                        activeLocalImport = pendingLocalImport
+                        pendingLocalImport = null
+                    }
                     if (host != null) store.pluginOperations.install(host, subject.target, subject.registry, subject.approvedBuilds, subject.enabled, subject.saveExact, subject.replaces)
                 }) {
                     Text(stringResource(if (subject.approvedBuilds == null) R.string.harness_install_update else R.string.ux_a_approve_retry))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirm = null }) { Text(stringResource(R.string.common_cancel)) }
+                TextButton(onClick = { dismissInstallConfirm() }) { Text(stringResource(R.string.common_cancel)) }
             },
         )
     }

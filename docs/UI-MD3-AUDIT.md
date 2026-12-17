@@ -722,3 +722,13 @@ node tools/shared-strings/sync.mjs --check
 - 11 语言新增重置主机密钥确认/完成文案；WindowRulesTest 允许新的 SSH 设置页使用 Material 3 AlertDialog。
 - 验证通过：testGithubDebugUnitTest、assembleGithubDebug、compilePlayDebugKotlin、testPlayDebugUnitTest、compileGithubDebugAndroidTestKotlin。
 - 仍受宿主协议限制：会话只有导出接口（无导入/恢复 RPC）；插件管理只有 list/inspect/install/toggle/remove（无本地文件上传/安装和 MCP 配置 RPC），通用设置表单已支持宿主声明的任意设置命名空间。
+
+## 20. 本地插件导入（2026-12-17，对照 dsh-Go 源码补齐）
+
+- 对照 dsh-Go 的 `LocalPluginArchive` / `plugins_screen._importLocal`：仅内置 harness（GitHub flavor）支持本地导入；插件管理页安装区新增「本地导入插件」，选择 `.tgz` 后校验并显示安装确认。
+- 暂存到 `${layout.home}/.dsh/profiles/web/.dsh-go-imports/import-<uuid>/package.tgz`，通过 `pluginManager/installBundle` 传入 guest 路径，enabled=true、saveExact=true。
+- 32 MB 包 / 128 MB 解压上限；流式校验 gzip+tar：全部条目位于 package/ 下、无链接和路径穿越、仅一个 package/package.json，且 name/version 合法并含 dsh.bundle。
+- 取消/离开页面丢弃暂存目录；安装明确失败且无待批准构建时清理；成功安装保留包文件（pnpm file 依赖需要）。Play flavor 返回不支持。
+- 新增 11 语言文案、LocalPluginArchiveTest（合法包、缺 bundle、符号链接、路径穿越）。
+- 验证通过：testGithubDebugUnitTest、assembleGithubDebug、compilePlayDebugKotlin、testPlayDebugUnitTest、compileGithubDebugAndroidTestKotlin。
+- 对照 dsh-Go 源码确认：会话备份/恢复走 DSH Remote `session.transfer.*`（需 RemoteHostSession/DSH Remote 隧道），不是标准 harness HTTP API；MCP 走标准 `mcpManager/*` 与实验性 `connectors/*` RPC。

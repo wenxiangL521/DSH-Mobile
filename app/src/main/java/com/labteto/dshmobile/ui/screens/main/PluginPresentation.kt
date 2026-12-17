@@ -5,12 +5,14 @@ import com.labteto.dshmobile.core.wire.dto.ManagedPlugin
 import com.labteto.dshmobile.core.wire.dto.PluginBundle
 import com.labteto.dshmobile.core.wire.dto.PluginBundleRow
 import com.labteto.dshmobile.data.PluginOperationState
+import com.labteto.dshmobile.distribution.LocalPluginArchiveMeta
 
 /** Immutable confirmation: approval scripts and registry can never come from the editable form. */
 /** [replaces] names the installed bundle an update supersedes, for hosts that will not install over it. */
 /** [market] is set when the install comes from a market entry: what the confirmation shows beside the spec. */
 internal data class PluginInstallSubject(val target: String, val registry: String?, val approvedBuilds: List<String>? = null,
-    val enabled: Boolean = false, val saveExact: Boolean? = null, val replaces: String? = null, val market: MarketInstallNote? = null)
+    val enabled: Boolean = false, val saveExact: Boolean? = null, val replaces: String? = null, val market: MarketInstallNote? = null,
+    val localArchive: LocalPluginArchiveMeta? = null)
 
 internal fun com.labteto.dshmobile.core.wire.dto.PluginBundle.catalogInstall(enabled: Boolean): PluginInstallSubject? =
     installTarget?.let { PluginInstallSubject(it.spec, null, enabled = enabled,

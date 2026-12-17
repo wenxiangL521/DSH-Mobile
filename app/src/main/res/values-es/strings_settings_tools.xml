@@ -52,4 +52,10 @@
     <string name="ssh_reset_host_key">Restablecer clave de host confiable</string>
     <string name="ssh_reset_host_key_confirm">Esto confiará en la clave que presente el servidor en la próxima conexión. ¿Continuar?</string>
     <string name="ssh_reset_host_key_done">Clave de host borrada</string>
+    <string name="plugins_import_local">Importar plugin local</string>
+    <string name="plugins_import_local_confirm">¿Instalar %1$s %2$s desde este teléfono?</string>
+    <string name="plugins_import_local_invalid">No es un paquete de plugin válido (.tgz)</string>
+    <string name="plugins_import_local_too_large">El paquete de plugin supera los 32 MB</string>
+    <string name="plugins_import_local_read_failed">No se pudo leer el paquete de plugin</string>
+    <string name="plugins_import_local_unsupported">La importación local requiere el harness integrado en este teléfono</string>
 </resources>

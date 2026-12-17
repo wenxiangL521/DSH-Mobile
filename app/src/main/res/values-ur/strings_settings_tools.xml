@@ -52,4 +52,10 @@
     <string name="ssh_reset_host_key">قابل اعتماد ہوسٹ کلید ری سیٹ کریں</string>
     <string name="ssh_reset_host_key_confirm">اس سے اگلے کنکشن پر سرور کی پیش کردہ کلید پر اعتماد ہوگا۔ جاری رکھیں؟</string>
     <string name="ssh_reset_host_key_done">ہوسٹ کلید صاف ہو گئی</string>
+    <string name="plugins_import_local">مقامی پلگ ان درآمد کریں</string>
+    <string name="plugins_import_local_confirm">اس فون سے %1$s %2$s انسٹال کریں؟</string>
+    <string name="plugins_import_local_invalid">درست پلگ ان پیکج (.tgz) نہیں</string>
+    <string name="plugins_import_local_too_large">پلگ ان پیکج 32 MB سے بڑا ہے</string>
+    <string name="plugins_import_local_read_failed">پلگ ان پیکج پڑھا نہیں جا سکا</string>
+    <string name="plugins_import_local_unsupported">مقامی درآمد کے لیے اس فون پر بلٹ ان harness درکار ہے</string>
 </resources>

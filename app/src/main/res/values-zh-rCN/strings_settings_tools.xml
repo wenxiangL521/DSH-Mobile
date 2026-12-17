@@ -52,4 +52,10 @@
     <string name="ssh_reset_host_key">重置信任的主机密钥</string>
     <string name="ssh_reset_host_key_confirm">这会在下次连接时信任服务器出示的密钥。继续吗？</string>
     <string name="ssh_reset_host_key_done">主机密钥已清除</string>
+    <string name="plugins_import_local">本地导入插件</string>
+    <string name="plugins_import_local_confirm">从本机安装 %1$s %2$s？</string>
+    <string name="plugins_import_local_invalid">不是有效的插件包（.tgz）</string>
+    <string name="plugins_import_local_too_large">插件包超过 32 MB 限制</string>
+    <string name="plugins_import_local_read_failed">无法读取插件包</string>
+    <string name="plugins_import_local_unsupported">本地导入需要本机内置 harness</string>
 </resources>

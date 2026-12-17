@@ -52,4 +52,10 @@
     <string name="ssh_reset_host_key">বিশ্বস্ত হোস্ট কী রিসেট করুন</string>
     <string name="ssh_reset_host_key_confirm">এটি পরবর্তী সংযোগে সার্ভারের উপস্থাপিত কী বিশ্বাস করবে। চালিয়ে যাবেন?</string>
     <string name="ssh_reset_host_key_done">হোস্ট কী মুছে ফেলা হয়েছে</string>
+    <string name="plugins_import_local">স্থানীয় প্লাগইন আমদানি</string>
+    <string name="plugins_import_local_confirm">এই ফোন থেকে %1$s %2$s ইনস্টল করবেন?</string>
+    <string name="plugins_import_local_invalid">বৈধ প্লাগইন প্যাকেজ (.tgz) নয়</string>
+    <string name="plugins_import_local_too_large">প্লাগইন প্যাকেজ 32 MB-এর বেশি</string>
+    <string name="plugins_import_local_read_failed">প্লাগইন প্যাকেজ পড়া যায়নি</string>
+    <string name="plugins_import_local_unsupported">স্থানীয় আমদানির জন্য এই ফোনের বিল্ট-ইন harness দরকার</string>
 </resources>

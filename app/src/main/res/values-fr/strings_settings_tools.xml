@@ -52,4 +52,10 @@
     <string name="ssh_reset_host_key">Réinitialiser la clé d hôte approuvée</string>
     <string name="ssh_reset_host_key_confirm">Cela fera confiance à la clé présentée par le serveur à la prochaine connexion. Continuer ?</string>
     <string name="ssh_reset_host_key_done">Clé d hôte effacée</string>
+    <string name="plugins_import_local">Importer un plugin local</string>
+    <string name="plugins_import_local_confirm">Installer %1$s %2$s depuis ce téléphone ?</string>
+    <string name="plugins_import_local_invalid">Paquet de plugin invalide (.tgz)</string>
+    <string name="plugins_import_local_too_large">Le paquet de plugin dépasse 32 Mo</string>
+    <string name="plugins_import_local_read_failed">Impossible de lire le paquet de plugin</string>
+    <string name="plugins_import_local_unsupported">L importation locale nécessite le harness intégré sur ce téléphone</string>
 </resources>

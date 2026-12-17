@@ -52,4 +52,10 @@
     <string name="ssh_reset_host_key">إعادة تعيين مفتاح المضيف الموثوق</string>
     <string name="ssh_reset_host_key_confirm">سيتم الوثوق بمفتاح الخادم في الاتصال التالي. المتابعة؟</string>
     <string name="ssh_reset_host_key_done">تم مسح مفتاح المضيف</string>
+    <string name="plugins_import_local">استيراد إضافة محلية</string>
+    <string name="plugins_import_local_confirm">تثبيت %1$s %2$s من هذا الهاتف؟</string>
+    <string name="plugins_import_local_invalid">ليست حزمة إضافة صالحة (.tgz)</string>
+    <string name="plugins_import_local_too_large">حزمة الإضافة أكبر من 32 ميغابايت</string>
+    <string name="plugins_import_local_read_failed">تعذّرت قراءة حزمة الإضافة</string>
+    <string name="plugins_import_local_unsupported">يتطلب الاستيراد المحلي harness المدمج على هذا الهاتف</string>
 </resources>
