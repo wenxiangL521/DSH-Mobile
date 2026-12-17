@@ -1,3 +1,8 @@
+@file:OptIn(
+    androidx.compose.material3.ExperimentalMaterial3Api::class,
+    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
+)
+
 package com.labteto.dshmobile.ui.screens.main
 
 import androidx.compose.animation.AnimatedVisibility
@@ -6,6 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -23,19 +29,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -199,8 +206,8 @@ fun DrawerTitleRow(
 ) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
-    val displayStyle = typography.displaySmall
-    val compactStyle = typography.headlineSmall
+    val displayStyle = typography.headlineMediumEmphasized
+    val compactStyle = typography.titleLargeEmphasized
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -271,7 +278,7 @@ internal fun SortButton(sort: String, onPick: (sort: String) -> Unit) {
         SORT_PROJECT to stringResource(Res.string.chatlist_sort_project),
     )
     Box {
-        IconButton(onClick = { expanded = true }) {
+        ExpressiveTonalIconButton(onClick = { expanded = true }) {
             Icon(
                 DsIcons.SwapVert,
                 contentDescription = stringResource(Res.string.chatlist_sort_title),
@@ -318,7 +325,7 @@ internal fun MoreMenu(
         SORT_PROJECT to stringResource(Res.string.chatlist_sort_project),
     ) else emptyList()
     Box {
-        IconButton(onClick = { expanded = true }) {
+        ExpressiveTonalIconButton(onClick = { expanded = true }) {
             Icon(
                 DsIcons.MoreVert,
                 contentDescription = stringResource(Res.string.ink_chat_more),
@@ -398,36 +405,45 @@ internal fun DrawerFilterRow(
     val chipsAlpha by animateFloatAsState(if (holding) 0f else 1f, tween(140), label = "chipsAlpha")
     Box(contentAlignment = Alignment.Center) {
         FadingChipRow(fadeColor = scheme.surfaceContainerLow, modifier = Modifier.alpha(chipsAlpha)) {
-            FilterChip(
+            ExpressivePill(
                 selected = filter == DrawerFilter.All,
                 onClick = { onFilter(DrawerFilter.All) },
-                label = {
-                    Text(
-                        stringResource(Res.string.ink_chat_filter_all, localizedCount(allCount)),
-                        maxLines = 1,
-                    )
-                },
-            )
-            FilterChip(
+                containerColor = if (filter == DrawerFilter.All) scheme.primaryContainer else scheme.surfaceBright,
+                contentColor = if (filter == DrawerFilter.All) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                borderColor = if (filter == DrawerFilter.All) scheme.primary.copy(alpha = 0.35f) else scheme.outlineVariant.copy(alpha = 0.55f),
+            ) {
+                Text(
+                    stringResource(Res.string.ink_chat_filter_all, localizedCount(allCount)),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                )
+            }
+            ExpressivePill(
                 selected = filter == DrawerFilter.Running,
                 onClick = { onFilter(DrawerFilter.Running) },
-                label = {
-                    Text(
-                        stringResource(Res.string.ink_chat_filter_running, localizedCount(runningCount)),
-                        maxLines = 1,
-                    )
-                },
-            )
-            FilterChip(
+                containerColor = if (filter == DrawerFilter.Running) scheme.primaryContainer else scheme.surfaceBright,
+                contentColor = if (filter == DrawerFilter.Running) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                borderColor = if (filter == DrawerFilter.Running) scheme.primary.copy(alpha = 0.35f) else scheme.outlineVariant.copy(alpha = 0.55f),
+            ) {
+                Text(
+                    stringResource(Res.string.ink_chat_filter_running, localizedCount(runningCount)),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                )
+            }
+            ExpressivePill(
                 selected = filter == DrawerFilter.NeedsYou,
                 onClick = { onFilter(DrawerFilter.NeedsYou) },
-                label = {
-                    Text(
-                        stringResource(Res.string.ink_chat_filter_needs_you, localizedCount(needsYouCount)),
-                        maxLines = 1,
-                    )
-                },
-            )
+                containerColor = if (filter == DrawerFilter.NeedsYou) scheme.primaryContainer else scheme.surfaceBright,
+                contentColor = if (filter == DrawerFilter.NeedsYou) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                borderColor = if (filter == DrawerFilter.NeedsYou) scheme.primary.copy(alpha = 0.35f) else scheme.outlineVariant.copy(alpha = 0.55f),
+            ) {
+                Text(
+                    stringResource(Res.string.ink_chat_filter_needs_you, localizedCount(needsYouCount)),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                )
+            }
         }
         ReorderHint(visible = holding, text = hintShown, pressing = pressing, onDone = onDone)
     }
@@ -493,7 +509,13 @@ internal fun ColumnScope.DrawerSearch(
                     null
                 },
                 singleLine = true,
-                shape = MaterialTheme.shapes.extraLarge,
+                shape = RoundedCornerShape(22.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = scheme.surfaceBright,
+                    unfocusedContainerColor = scheme.surfaceBright,
+                    focusedBorderColor = scheme.primary,
+                    unfocusedBorderColor = scheme.outlineVariant.copy(alpha = 0.55f),
+                ),
                 keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
                 keyboardActions = KeyboardActions(
                     onSearch = {
@@ -585,10 +607,10 @@ fun NeedsYouCard(
     }
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = scheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(22.dp),
+        color = scheme.surfaceBright,
         contentColor = scheme.onSurface,
-        border = BorderStroke(1.dp, scheme.outlineVariant),
+        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.55f)),
     ) {
         Column(
             Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp, top = if (onCollapse != null) 0.dp else 12.dp),
@@ -636,7 +658,7 @@ fun NeedsYouCard(
             val body: @Composable ColumnScope.() -> Unit = {
                 Text(
                     displaySessionTitle(session),
-                    style = typography.titleMedium,
+                    style = typography.titleSmallEmphasized,
                     color = scheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -644,8 +666,8 @@ fun NeedsYouCard(
                 if (command != null) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.small,
-                        color = scheme.surfaceContainerHighest,
+                        shape = RoundedCornerShape(14.dp),
+                        color = scheme.surfaceContainerHigh,
                     ) {
                         Text(
                             "$ " + command,
@@ -682,6 +704,7 @@ fun NeedsYouCard(
                 FilledTonalButton(
                     onClick = onReview,
                     modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(22.dp),
                 ) {
                     Text(stringResource(Res.string.ink_chat_review))
                 }
@@ -689,6 +712,7 @@ fun NeedsYouCard(
                     Button(
                         onClick = onApprove,
                         modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(22.dp),
                     ) {
                         Text(stringResource(Res.string.ink_chat_approve))
                     }
@@ -709,13 +733,14 @@ internal fun SearchResultRow(hit: SearchHit, index: Int, onOpen: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .arrival(index)
-            .clip(MaterialTheme.shapes.large)
+            .clip(RoundedCornerShape(16.dp))
+            .background(scheme.surfaceBright)
             .clickable(role = Role.Button, onClick = onOpen)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        SessionRowLead(hit.session, 28.dp)
+        SessionRowLead(hit.session, 32.dp)
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -736,7 +761,7 @@ internal fun SearchResultRow(hit: SearchHit, index: Int, onOpen: () -> Unit) {
                         Text(
                             stringResource(Res.string.chatlist_subagents),
                             style = typography.labelSmall,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
                         )
                     }
                 }

@@ -446,4 +446,9 @@
     <string name="support_tip_pending">谢谢！付款完成后，你的打赏就会到账。</string>
     <string name="support_tip_unavailable">暂时无法打赏。</string>
     <string name="support_sponsor_row">GitHub 仓库</string>
+    <string name="community_market_title">插件市场</string>
+    <string name="community_market_search">搜索插件名称或说明</string>
+    <string name="community_market_empty">没有匹配的插件</string>
+    <string name="community_market_failed">无法加载插件市场</string>
+    <string name="community_market_install">安装</string>
 </resources>

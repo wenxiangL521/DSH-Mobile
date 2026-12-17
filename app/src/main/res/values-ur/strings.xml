@@ -446,4 +446,9 @@
     <string name="support_tip_pending">شکریہ! ادائیگی مکمل ہوتے ہی آپ کی ٹپ پہنچ جائے گی۔</string>
     <string name="support_tip_unavailable">ٹپ ابھی دستیاب نہیں ہے۔</string>
     <string name="support_sponsor_row">GitHub پر پروجیکٹ</string>
+    <string name="community_market_title">پلگ ان مارکیٹ</string>
+    <string name="community_market_search">پلگ ان کا نام یا تفصیل تلاش کریں</string>
+    <string name="community_market_empty">کوئی مماثل پلگ ان نہیں</string>
+    <string name="community_market_failed">پلگ ان مارکیٹ لوڈ نہیں ہو سکی</string>
+    <string name="community_market_install">انسٹال کریں</string>
 </resources>

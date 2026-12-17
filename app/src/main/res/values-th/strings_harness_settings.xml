@@ -109,4 +109,10 @@
     <string name="hs_group_tools">เครื่องมือ</string>
     <string name="hs_group_agent">เอเจนต์</string>
     <string name="hs_group_data">ข้อมูล</string>
+    <string name="hs_page_action_cards">คำแนะนำเฉพาะบุคคล</string>
+    <string name="hs_page_action_cards_desc">แสดงการ์ดคำแนะนำใต้คำตอบ</string>
+    <string name="hs_page_connection">การเชื่อมต่อ</string>
+    <string name="hs_page_connection_desc">การตั้งค่าการเชื่อมต่อของ harness นี้</string>
+    <string name="hs_f_action_cards">คำแนะนำเฉพาะบุคคล</string>
+    <string name="hs_f_action_cards_hint">การ์ดใต้คำตอบ</string>
 </resources>

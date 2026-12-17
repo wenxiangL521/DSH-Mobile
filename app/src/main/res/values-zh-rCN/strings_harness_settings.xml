@@ -109,4 +109,10 @@
     <string name="hs_group_tools">工具</string>
     <string name="hs_group_agent">智能体</string>
     <string name="hs_group_data">数据</string>
+    <string name="hs_page_action_cards">个性化推荐</string>
+    <string name="hs_page_action_cards_desc">在回答下方显示推荐卡片。</string>
+    <string name="hs_page_connection">连接</string>
+    <string name="hs_page_connection_desc">此 harness 的连接设置。</string>
+    <string name="hs_f_action_cards">个性化推荐</string>
+    <string name="hs_f_action_cards_hint">回答下方给出推荐卡片</string>
 </resources>

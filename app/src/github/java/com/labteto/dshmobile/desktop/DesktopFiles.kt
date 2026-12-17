@@ -336,13 +336,55 @@ type=showdesktop
 
     private fun mergeQuickExec(old: String): String {
         val quick = Regex("(?m)^QuickExec=.*$")
-        return when {
+        val withQuick = when {
             quick.containsMatchIn(old) -> old.replace(quick, "QuickExec=true")
             old.contains("[Behavior]") -> old.replace("[Behavior]", "[Behavior]\nQuickExec=true")
             old.isBlank() -> "[Behavior]\nQuickExec=true\n"
             else -> old.trimEnd() + "\n\n[Behavior]\nQuickExec=true\n"
         }
+        return ensurePcmanfmDesktop(withQuick)
     }
+
+    /**
+     * Keep the desktop wallpaper/defaults in the user's PCManFM settings.
+     *
+     * PCManFM-Qt reads the user's settings.conf instead of merging it with the system file
+     * under /etc/xdg. Creating this file for QuickExec with only [Behavior] therefore hid the
+     * system wallpaper and left a black desktop. Preserve a person's existing desktop section,
+     * but restore the defaults (including the wallpaper) when the section or its wallpaper keys
+     * are missing; the old buggy config had no [Desktop] section at all.
+     */
+    private fun ensurePcmanfmDesktop(text: String): String {
+        val lines = text.lines().toMutableList()
+        val header = lines.indexOfFirst { it.trim() == "[Desktop]" }
+        if (header < 0) {
+            val base = text.trimEnd()
+            return (if (base.isEmpty()) "" else base + "\n\n") + PCMANFM_DESKTOP_DEFAULTS
+        }
+        var end = header + 1
+        while (end < lines.size && !lines[end].trim().startsWith("[")) end++
+        val section = lines.subList(header + 1, end)
+        val missing = buildList {
+            if (section.none { it.trim().startsWith("Wallpaper=") }) add("Wallpaper=" + PCMANFM_WALLPAPER)
+            if (section.none { it.trim().startsWith("WallpaperMode=") }) add("WallpaperMode=stretch")
+        }
+        if (missing.isNotEmpty()) lines.addAll(header + 1, missing)
+        return lines.joinToString("\n")
+    }
+
+    private const val PCMANFM_WALLPAPER = "/usr/share/lxqt/wallpapers/waves-logo.png"
+    const val PCMANFM_DESKTOP_DEFAULTS = """[Desktop]
+DesktopShortcuts=Home, Trash, Computer, Network
+WallpaperMode=stretch
+Wallpaper=/usr/share/lxqt/wallpapers/waves-logo.png
+BgColor=#000000
+FgColor=#ffffff
+ShadowColor=#000000
+ShowHidden=false
+SortOrder=ascending
+SortColumn=name
+Font="Sans Serif,12,-1,5,50,0,0,0,0,0"
+"""
 
     fun randomHex(bytes: Int): String = randomHex(bytes, SecureRandom())
 

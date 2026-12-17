@@ -41,6 +41,9 @@ private val SHELL = setOf(SettingsNamespaces.BASH, SettingsNamespaces.PWSH)
  * search endpoints are bare strings; they must be `http(s)` addresses.
  */
 internal fun knownFieldText(ns: String, key: String): FieldText? = when {
+    (ns == "action-cards" || ns == "actionCards") && key == "enabled" ->
+        FieldText(labelRes = R.string.hs_f_action_cards, hint = R.string.hs_f_action_cards_hint)
+
     ns == SettingsNamespaces.AGENT_LOOP && key == "maxParallelToolCalls" ->
         FieldText(labelRes = R.string.hs_f_parallel, hint = R.string.hs_f_parallel_hint)
 
@@ -92,7 +95,11 @@ internal fun pageTitleRes(page: SettingsPage): Int? = when (page) {
     SettingsPage.AgentLoop -> R.string.hs_page_agent_loop
     SettingsPage.SessionLog -> R.string.hs_page_session_log
     SettingsPage.Account -> R.string.acct_title
-    is SettingsPage.Generic -> null
+    is SettingsPage.Generic -> when (page.ns) {
+        "action-cards", "actionCards" -> R.string.hs_page_action_cards
+        "connection" -> R.string.hs_page_connection
+        else -> null
+    }
 }
 
 @StringRes
@@ -103,7 +110,11 @@ internal fun pageSummaryRes(page: SettingsPage): Int? = when (page) {
     SettingsPage.AgentLoop -> R.string.hs_page_agent_loop_desc
     SettingsPage.SessionLog -> R.string.hs_page_session_log_desc
     SettingsPage.Account -> R.string.acct_summary
-    is SettingsPage.Generic -> null
+    is SettingsPage.Generic -> when (page.ns) {
+        "action-cards", "actionCards" -> R.string.hs_page_action_cards_desc
+        "connection" -> R.string.hs_page_connection_desc
+        else -> null
+    }
 }
 
 /** The name of a page the app has no words for: its namespace id, made readable. */

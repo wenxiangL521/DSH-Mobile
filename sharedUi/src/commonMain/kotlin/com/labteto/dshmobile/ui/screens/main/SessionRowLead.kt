@@ -55,15 +55,31 @@ private val QuietDotSize = 7.dp
 @Composable
 internal fun SessionRowLead(session: SessionRow, size: Dp, archived: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
-    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
-        when (rowLeadOf(session, archived)) {
-            RowLead.NeedsYou -> SessionAvatar(scheme.error, size)
-            RowLead.Running -> SessionAvatar(scheme.primary, size)
+    val lead = rowLeadOf(session, archived)
+    val container = when (lead) {
+        RowLead.NeedsYou -> scheme.tertiaryContainer
+        RowLead.Running -> scheme.primaryContainer
+        RowLead.Quiet -> if (archived) scheme.surfaceContainerHighest else scheme.secondaryContainer
+    }
+    val content = when (lead) {
+        RowLead.NeedsYou -> scheme.onTertiaryContainer
+        RowLead.Running -> scheme.onPrimaryContainer
+        RowLead.Quiet -> if (archived) scheme.onSurfaceVariant else scheme.onSecondaryContainer
+    }
+    Box(
+        Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(container),
+        contentAlignment = Alignment.Center,
+    ) {
+        when (lead) {
+            RowLead.NeedsYou, RowLead.Running -> SessionAvatar(content, size * 0.62f)
             RowLead.Quiet -> Box(
                 Modifier
                     .size(QuietDotSize)
                     .clip(CircleShape)
-                    .background(scheme.outline),
+                    .background(content),
             )
         }
     }

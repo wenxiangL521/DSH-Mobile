@@ -446,4 +446,9 @@
     <string name="support_tip_pending">धन्यवाद! भुगतान पूरा होते ही आपकी टिप पहुँच जाएगी।</string>
     <string name="support_tip_unavailable">टिप अभी उपलब्ध नहीं है।</string>
     <string name="support_sponsor_row">GitHub पर प्रोजेक्ट</string>
+    <string name="community_market_title">प्लगइन मार्केट</string>
+    <string name="community_market_search">प्लगइन का नाम या विवरण खोजें</string>
+    <string name="community_market_empty">कोई मिलता-जुलता प्लगइन नहीं</string>
+    <string name="community_market_failed">प्लगइन मार्केट लोड नहीं हो सका</string>
+    <string name="community_market_install">इंस्टॉल करें</string>
 </resources>

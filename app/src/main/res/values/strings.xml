@@ -454,4 +454,9 @@
     <string name="support_tip_pending">Thanks! Your tip will go through once the payment clears.</string>
     <string name="support_tip_unavailable">Tips aren’t available right now.</string>
     <string name="support_sponsor_row">Project on GitHub</string>
+    <string name="community_market_title">Plugin market</string>
+    <string name="community_market_search">Search plugin name or description</string>
+    <string name="community_market_empty">No matching plugins</string>
+    <string name="community_market_failed">Couldn\'t load the plugin market</string>
+    <string name="community_market_install">Install</string>
 </resources>

@@ -109,4 +109,10 @@
     <string name="hs_group_tools">টুল</string>
     <string name="hs_group_agent">এজেন্ট</string>
     <string name="hs_group_data">ডেটা</string>
+    <string name="hs_page_action_cards">ব্যক্তিগতকৃত সুপারিশ</string>
+    <string name="hs_page_action_cards_desc">উত্তরের নিচে সুপারিশ কার্ড দেখান।</string>
+    <string name="hs_page_connection">সংযোগ</string>
+    <string name="hs_page_connection_desc">এই harness-এর সংযোগ সেটিংস।</string>
+    <string name="hs_f_action_cards">ব্যক্তিগতকৃত সুপারিশ</string>
+    <string name="hs_f_action_cards_hint">উত্তরের নিচের কার্ড</string>
 </resources>

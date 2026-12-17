@@ -3,21 +3,23 @@ package com.labteto.dshmobile.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.toShape
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.ui.theme.DshTheme
@@ -36,7 +39,7 @@ import com.labteto.dshmobile.ui.theme.DshTheme
  * Centred empty state: mascot, headline, optional subtitle, an optional mono "Preview" pill, and
  * suggestion chips. The kit's empty screens are quiet — the mascot does the talking.
  */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EmptyHero(
     headline: String,
@@ -57,17 +60,17 @@ fun EmptyHero(
                 alpha = arrival.value
                 translationY = (1f - arrival.value) * 12.dp.toPx()
             }
-            .padding(horizontal = 32.dp, vertical = 28.dp),
+            .padding(horizontal = 24.dp, vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Surface(
             shape = MaterialShapes.Cookie9Sided.toShape(),
-            color = scheme.primaryContainer.copy(alpha = 0.55f),
-            tonalElevation = 2.dp,
+            color = scheme.primaryContainer,
+            tonalElevation = 0.dp,
         ) {
-            Box(Modifier.padding(16.dp), contentAlignment = Alignment.Center) {
-                MascotMark(size = 72.dp)
+            Box(Modifier.padding(18.dp), contentAlignment = Alignment.Center) {
+                MascotMark(size = 76.dp)
             }
         }
         Text(
@@ -96,19 +99,45 @@ fun EmptyHero(
             )
         }
         if (chips.isNotEmpty()) {
-            FlowRow(
+            Column(
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 chips.forEach { chip ->
-                    SuggestionChip(
+                    Surface(
                         onClick = {
                             haptics.tap()
                             onChipClick(chip)
                         },
-                        label = { Text(chip) },
-                    )
+                        shape = RoundedCornerShape(22.dp),
+                        color = scheme.surfaceContainerLow,
+                        contentColor = scheme.onSurface,
+                        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.55f)),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(
+                                chip,
+                                style = MaterialTheme.typography.titleSmallEmphasized,
+                                color = scheme.onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Icon(
+                                DsIcons.ChevronRight,
+                                contentDescription = null,
+                                tint = scheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
                 }
             }
         }

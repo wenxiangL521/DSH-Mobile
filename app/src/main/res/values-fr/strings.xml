@@ -446,4 +446,9 @@
     <string name="support_tip_pending">Merci ! Votre pourboire sera envoyé dès que le paiement sera validé.</string>
     <string name="support_tip_unavailable">Les pourboires ne sont pas disponibles pour le moment.</string>
     <string name="support_sponsor_row">Projet sur GitHub</string>
+    <string name="community_market_title">Marché des plugins</string>
+    <string name="community_market_search">Rechercher le nom ou la description du plugin</string>
+    <string name="community_market_empty">Aucun plugin correspondant</string>
+    <string name="community_market_failed">Impossible de charger le marché des plugins</string>
+    <string name="community_market_install">Installer</string>
 </resources>

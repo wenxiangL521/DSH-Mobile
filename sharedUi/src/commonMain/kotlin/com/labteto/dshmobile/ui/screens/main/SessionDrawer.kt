@@ -1,8 +1,18 @@
+@file:OptIn(
+    androidx.compose.material3.ExperimentalMaterial3Api::class,
+    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
+)
+
 package com.labteto.dshmobile.ui.screens.main
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,10 +31,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,11 +55,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.labteto.dshmobile.connection.ConnectionPhase
@@ -597,14 +612,18 @@ fun SessionDrawer(
             foldedActionCount = 2,
         ) { sortFolded ->
             val pickSort: (String) -> Unit = { next -> scope.launch { prefs.setSessionSort(next) } }
-            IconButton(onClick = {
-                searchOpen = !searchOpen
-                if (!searchOpen) query = ""
-            }) {
+            ExpressiveTonalIconButton(
+                onClick = {
+                    searchOpen = !searchOpen
+                    if (!searchOpen) query = ""
+                },
+                containerColor = if (searchOpen) scheme.primaryContainer else scheme.surfaceContainerHighest,
+                contentColor = if (searchOpen) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+            ) {
                 Icon(
                     FeatherIcons.Search,
                     contentDescription = stringResource(Res.string.common_search),
-                    tint = if (searchOpen) scheme.primary else scheme.onSurfaceVariant,
+                    tint = if (searchOpen) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
                 )
             }
             if (!sortFolded) SortButton(sort, pickSort)
@@ -779,12 +798,7 @@ fun SessionDrawer(
                         }
                         if (searchHits.items.isEmpty()) {
                             item(key = "search-empty") {
-                                Text(
-                                    stringResource(Res.string.chatlist_search_empty),
-                                    style = typography.bodyMedium,
-                                    color = scheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(vertical = 8.dp),
-                                )
+                                DrawerEmptyState(stringResource(Res.string.chatlist_search_empty))
                             }
                         }
                         itemsIndexed(searchHits.items, key = { _, hit -> hit.session.sessionId }) { index, hit ->
@@ -811,12 +825,7 @@ fun SessionDrawer(
                             item(key = "archived-empty") {
                                 // Nothing archived is its own state, not "nothing matches": there is no
                                 // query on this list for anything to have failed to match.
-                                Text(
-                                    stringResource(Res.string.chatlist_archived_none),
-                                    style = typography.bodyMedium,
-                                    color = scheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(vertical = 8.dp),
-                                )
+                                DrawerEmptyState(stringResource(Res.string.chatlist_archived_none))
                             }
                         }
                         itemsIndexed(
@@ -1006,11 +1015,9 @@ fun SessionDrawer(
 
                     if (visibleRoots.isEmpty() && (filter != DrawerFilter.All || pinnedRows.isEmpty())) {
                         item(key = "empty") {
-                            Text(
+                            DrawerEmptyState(
                                 stringResource(if (filter == DrawerFilter.All) Res.string.chatlist_empty else Res.string.chatlist_search_empty),
-                                style = typography.bodyMedium,
-                                color = scheme.onSurfaceVariant,
-                                modifier = Modifier.padding(vertical = 24.dp),
+                                modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
                             )
                         }
                     }
@@ -1053,61 +1060,74 @@ fun SessionDrawer(
             }
 
             // ---- Tools: management destinations, kept out of the More menu ----------------------
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .clip(MaterialTheme.shapes.large)
-                    .clickable {
-                        toolsOpen = !toolsOpen
-                    }
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            val toolsShape = RoundedCornerShape(16.dp)
+            Surface(
+                shape = toolsShape,
+                color = scheme.surfaceBright,
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(
-                    stringResource(Res.string.chat_context_tools),
-                    style = typography.labelLarge,
-                    color = scheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    DsIcons.KeyboardArrowDown,
-                    contentDescription = null,
-                    tint = scheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = if (toolsOpen) 180f else 0f },
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clip(toolsShape)
+                        .clickable {
+                            toolsOpen = !toolsOpen
+                        }
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        stringResource(Res.string.chat_context_tools),
+                        style = typography.titleSmallEmphasized,
+                        color = scheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Box(
+                        Modifier.size(32.dp).clip(CircleShape).background(scheme.surfaceContainerHighest),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            DsIcons.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = scheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = if (toolsOpen) 180f else 0f },
+                        )
+                    }
+                }
             }
             if (toolsOpen) {
-                Column(Modifier.fillMaxWidth()) {
-                    NavigationDrawerItem(
-                        label = { Text(stringResource(Res.string.ink_chat_workspaces)) },
-                        icon = { Icon(FeatherIcons.Folder, contentDescription = null) },
-                        selected = false,
+                Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    DrawerToolRow(
+                        label = stringResource(Res.string.ink_chat_workspaces),
+                        icon = FeatherIcons.Folder,
+                        tone = DrawerToolTone.Primary,
                         onClick = { dialogs.workspaces = true },
                         modifier = Modifier.testTag("drawer-tool-workspaces"),
                     )
                     if (automationAvailable != false && onOpenAutomations != null) {
-                        NavigationDrawerItem(
-                            label = { Text(stringResource(Res.string.harness_automations)) },
-                            icon = { Icon(FeatherIcons.Zap, contentDescription = null) },
-                            selected = false,
+                        DrawerToolRow(
+                            label = stringResource(Res.string.harness_automations),
+                            icon = FeatherIcons.Zap,
+                            tone = DrawerToolTone.Tertiary,
                             onClick = { onOpenAutomations() },
                             modifier = Modifier.testTag("drawer-tool-automations"),
                         )
                     }
                     projects?.let { p ->
-                        NavigationDrawerItem(
-                            label = { Text(stringResource(Res.string.projects_title)) },
-                            icon = { Icon(DsIcons.FolderOpen, contentDescription = null) },
-                            selected = false,
+                        DrawerToolRow(
+                            label = stringResource(Res.string.projects_title),
+                            icon = DsIcons.FolderOpen,
+                            tone = DrawerToolTone.Secondary,
                             onClick = p.onOpen,
                             modifier = Modifier.testTag("drawer-tool-projects"),
                         )
                     }
-                    NavigationDrawerItem(
-                        label = { Text(stringResource(Res.string.chatlist_archived)) },
-                        icon = { Icon(DsIcons.Archive, contentDescription = null) },
+                    DrawerToolRow(
+                        label = stringResource(Res.string.chatlist_archived),
+                        icon = DsIcons.Archive,
+                        tone = DrawerToolTone.Tertiary,
                         selected = filter == DrawerFilter.Archived,
                         onClick = {
                             searchOpen = false
@@ -1117,10 +1137,10 @@ fun SessionDrawer(
                         modifier = Modifier.testTag("drawer-tool-archived"),
                     )
                     desktop?.let { d ->
-                        NavigationDrawerItem(
-                            label = { Text(d.label) },
-                            icon = { Icon(FeatherIcons.Monitor, contentDescription = null) },
-                            selected = false,
+                        DrawerToolRow(
+                            label = d.label,
+                            icon = FeatherIcons.Monitor,
+                            tone = DrawerToolTone.Secondary,
                             onClick = d.onOpen,
                             modifier = Modifier.testTag("drawer-tool-desktop"),
                         )
@@ -1189,6 +1209,109 @@ fun SessionDrawer(
             scope = scope,
             extras = projects?.workspaceExtras,
             onDismiss = { dialogs.workspaces = false },
+        )
+    }
+}
+
+private enum class DrawerToolTone { Primary, Secondary, Tertiary }
+
+/** One management destination in the drawer's Tools card list: pastel icon badge, title, chevron. */
+@Composable
+private fun DrawerToolRow(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean? = null,
+    tone: DrawerToolTone = DrawerToolTone.Primary,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(16.dp)
+    val (container, content) = when (tone) {
+        DrawerToolTone.Primary -> scheme.primaryContainer to scheme.onPrimaryContainer
+        DrawerToolTone.Secondary -> scheme.secondaryContainer to scheme.onSecondaryContainer
+        DrawerToolTone.Tertiary -> scheme.tertiaryContainer to scheme.onTertiaryContainer
+    }
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.985f else 1f,
+        animationSpec = tween(120),
+        label = "drawerToolPressScale",
+    )
+    val gesture = if (selected != null) {
+        Modifier.selectable(
+            selected = selected,
+            interactionSource = interaction,
+            indication = LocalIndication.current,
+            role = Role.Button,
+            onClick = onClick,
+        )
+    } else {
+        Modifier.clickable(
+            interactionSource = interaction,
+            indication = LocalIndication.current,
+            role = Role.Button,
+            onClick = onClick,
+        )
+    }
+    Surface(
+        shape = shape,
+        color = if (selected == true) scheme.secondaryContainer else scheme.surfaceBright,
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            },
+    ) {
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .then(gesture)
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                Modifier.size(36.dp).clip(CircleShape).background(container),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
+            }
+            Text(
+                label,
+                style = MaterialTheme.typography.titleSmallEmphasized,
+                color = scheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                DsIcons.ChevronRight,
+                contentDescription = null,
+                tint = scheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun DrawerEmptyState(text: String, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = scheme.surfaceBright,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = scheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
         )
     }
 }

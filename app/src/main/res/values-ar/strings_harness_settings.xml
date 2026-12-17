@@ -109,4 +109,10 @@
     <string name="hs_group_tools">الأدوات</string>
     <string name="hs_group_agent">الوكيل</string>
     <string name="hs_group_data">البيانات</string>
+    <string name="hs_page_action_cards">توصيات مخصصة</string>
+    <string name="hs_page_action_cards_desc">إظهار بطاقات التوصيات أسفل الردود.</string>
+    <string name="hs_page_connection">الاتصال</string>
+    <string name="hs_page_connection_desc">إعدادات الاتصال لهذا harness.</string>
+    <string name="hs_f_action_cards">توصيات مخصصة</string>
+    <string name="hs_f_action_cards_hint">بطاقات أسفل الردود</string>
 </resources>

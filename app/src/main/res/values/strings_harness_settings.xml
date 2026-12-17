@@ -109,4 +109,10 @@
     <string name="hs_group_tools">Tools</string>
     <string name="hs_group_agent">Agent</string>
     <string name="hs_group_data">Data</string>
+    <string name="hs_page_action_cards">Personalized recommendations</string>
+    <string name="hs_page_action_cards_desc">Show recommendation cards below answers.</string>
+    <string name="hs_page_connection">Connection</string>
+    <string name="hs_page_connection_desc">Connection settings for this harness.</string>
+    <string name="hs_f_action_cards">Personalized recommendations</string>
+    <string name="hs_f_action_cards_hint">Cards below answers</string>
 </resources>

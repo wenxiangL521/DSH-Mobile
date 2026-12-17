@@ -56,6 +56,9 @@ class DesktopFilesTest {
 
     private fun file(layout: RuntimeLayout, relative: String) = File(layout.home, relative)
 
+    private fun withDesktop(raw: String): String =
+        raw.trimEnd() + "\n\n" + DesktopFiles.PCMANFM_DESKTOP_DEFAULTS
+
     // ---- writeDesktopConfigs / QuickExec ----
 
     @Test
@@ -78,7 +81,7 @@ class DesktopFilesTest {
         assertEquals(DesktopFiles.LXQT_CONF, File(home, ".config/lxqt/lxqt.conf").readText())
         assertEquals(DesktopFiles.PANEL_CONF, File(home, ".config/lxqt/panel.conf").readText())
         assertEquals(
-            "[Behavior]\nQuickExec=true\n",
+            withDesktop("[Behavior]\nQuickExec=true\n"),
             File(home, ".config/pcmanfm-qt/lxqt/settings.conf").readText(),
         )
     }
@@ -167,23 +170,28 @@ class DesktopFilesTest {
             return first
         }
 
-        assertEquals("[Behavior]\nQuickExec=true\n", apply(""))
-        assertEquals("[Behavior]\nQuickExec=true\n", apply("  \n"))
+        assertEquals(withDesktop("[Behavior]\nQuickExec=true\n"), apply(""))
+        assertEquals(withDesktop("[Behavior]\nQuickExec=true\n"), apply("  \n"))
         assertEquals(
-            "[General]\nQuickExec=true\nfoo=bar\n",
+            withDesktop("[General]\nQuickExec=true\nfoo=bar\n"),
             apply("[General]\nQuickExec=false\nfoo=bar\n"),
         )
         assertEquals(
-            "[Behavior]\nQuickExec=true\nOpenOnClick=true\n",
+            withDesktop("[Behavior]\nQuickExec=true\nOpenOnClick=true\n"),
             apply("[Behavior]\nOpenOnClick=true\n"),
         )
         assertEquals(
-            "[General]\ntheme=x\n\n[Behavior]\nQuickExec=true\n",
+            withDesktop("[General]\ntheme=x\n\n[Behavior]\nQuickExec=true\n"),
             apply("[General]\ntheme=x\n\n"),
         )
         assertEquals(
-            "[Behavior]\nQuickExec=true\n",
+            withDesktop("[Behavior]\nQuickExec=true\n"),
             apply("[Behavior]\nQuickExec=true\n"),
+        )
+        // A settings file that already has a desktop section keeps its own wallpaper.
+        assertEquals(
+            "[Desktop]\nWallpaper=/root/me.png\nWallpaperMode=fit\n\n[Behavior]\nQuickExec=true\n",
+            apply("[Desktop]\nWallpaper=/root/me.png\nWallpaperMode=fit\n\n[Behavior]\nQuickExec=true\n"),
         )
     }
 

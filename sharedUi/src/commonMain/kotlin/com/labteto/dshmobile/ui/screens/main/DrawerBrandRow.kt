@@ -1,29 +1,47 @@
+@file:OptIn(
+    androidx.compose.material3.ExperimentalMaterial3Api::class,
+    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
+)
+
 package com.labteto.dshmobile.ui.screens.main
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,6 +70,103 @@ internal val HarnessPillCaret = 14.dp
 
 /** The mascot beside the wordmark. */
 internal val BrandMark = 30.dp
+
+/** A tonal icon button in the M3 Expressive shape language, shared by the shell chrome. */
+@Composable
+internal fun ExpressiveTonalIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    content: @Composable () -> Unit,
+) {
+    FilledTonalIconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier,
+        shapes = IconButtonDefaults.shapes(
+            shape = IconButtonDefaults.smallRoundShape,
+            pressedShape = IconButtonDefaults.smallPressedShape,
+        ),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+        ),
+    ) { content() }
+}
+
+/**
+ * One expressive pill chip/button: a tonal capsule drawn inside a full 48dp touch target, with a
+ * rounded ripple, press scale and optional selected semantics for filter pills.
+ */
+@Composable
+internal fun ExpressivePill(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean? = null,
+    enabled: Boolean = true,
+    role: Role = Role.Button,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceBright,
+    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    borderColor: Color? = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+    leadingIcon: (@Composable () -> Unit)? = null,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.96f else 1f,
+        animationSpec = tween(120),
+        label = "pillPressScale",
+    )
+    val shape = CircleShape
+    val clickModifier = if (selected != null) {
+        Modifier.selectable(
+            selected = selected,
+            interactionSource = interaction,
+            indication = LocalIndication.current,
+            enabled = enabled,
+            role = role,
+            onClick = onClick,
+        )
+    } else {
+        Modifier.clickable(
+            interactionSource = interaction,
+            indication = LocalIndication.current,
+            enabled = enabled,
+            role = role,
+            onClick = onClick,
+        )
+    }
+    Box(
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(shape)
+            .then(clickModifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = shape,
+            color = containerColor,
+            contentColor = contentColor,
+            border = borderColor?.let { BorderStroke(1.dp, it) },
+        ) {
+            Row(
+                modifier = Modifier.heightIn(min = 36.dp).padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                leadingIcon?.invoke()
+                content()
+            }
+        }
+    }
+}
 
 /**
  * How wide the harness pill wants to be for a label that measures [label] wide: the label plus
@@ -101,6 +216,7 @@ fun DrawerBrandRow(
 ) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
+    val wordmarkStyle = typography.titleLargeEmphasized
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val label = harnessPillLabel(hostName, phase)
@@ -114,7 +230,7 @@ fun DrawerBrandRow(
             val pinnedAction = if (pinControl != null) gap + ShellTouchTarget else 0.dp
             brandShowsWordmark(
                 rowWidth = maxWidth,
-                wordmark = widthOf("DSH", typography.titleLarge) + wordmarkStart,
+                wordmark = widthOf("DSH", wordmarkStyle) + wordmarkStart,
                 pill = harnessPillNaturalWidth(widthOf(label, typography.labelLarge), hasCaret = onPill != null),
                 gap = gap,
                 actionWidth = pinnedAction + (if (onSettings != null) ShellTouchTarget else 0.dp),
@@ -133,7 +249,7 @@ fun DrawerBrandRow(
                 if (showWordmark) {
                     Text(
                         "DSH",
-                        style = typography.titleLarge,
+                        style = wordmarkStyle,
                         color = scheme.onSurface,
                         maxLines = 1,
                         softWrap = false,
@@ -147,7 +263,7 @@ fun DrawerBrandRow(
             }
             pinControl?.invoke()
             if (onSettings != null) {
-                IconButton(onClick = onSettings) {
+                ExpressiveTonalIconButton(onClick = onSettings) {
                     Icon(
                         DsIcons.SettingsOutlined,
                         contentDescription = stringResource(Res.string.settings_title),
@@ -184,7 +300,7 @@ internal fun HarnessPill(name: String, phase: ConnectionPhase, onClick: (() -> U
             Text(
                 label,
                 style = MaterialTheme.typography.labelLarge,
-                color = scheme.onSurfaceVariant,
+                color = scheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
@@ -206,8 +322,9 @@ internal fun HarnessPill(name: String, phase: ConnectionPhase, onClick: (() -> U
                 .widthIn(max = HarnessPillMaxWidth)
                 .minimumInteractiveComponentSize(),
             shape = CircleShape,
-            color = scheme.surfaceContainerHigh,
-            contentColor = scheme.onSurfaceVariant,
+            color = scheme.surfaceBright,
+            contentColor = scheme.onSurface,
+            border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.55f)),
         ) { content() }
     } else {
         Surface(
@@ -215,8 +332,9 @@ internal fun HarnessPill(name: String, phase: ConnectionPhase, onClick: (() -> U
                 .widthIn(max = HarnessPillMaxWidth)
                 .heightIn(min = 40.dp),
             shape = CircleShape,
-            color = scheme.surfaceContainerHigh,
-            contentColor = scheme.onSurfaceVariant,
+            color = scheme.surfaceBright,
+            contentColor = scheme.onSurface,
+            border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.55f)),
         ) { content() }
     }
 }

@@ -7,16 +7,19 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -130,15 +132,23 @@ internal fun SessionRowItem(
         label = "sessionChevron",
     )
     val status = statusLine(session)
-    val shape = MaterialTheme.shapes.large
+    val shape = RoundedCornerShape(16.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed && !held) 0.985f else 1f,
+        animationSpec = tween(120),
+        label = "sessionRowPressScale",
+    )
     val rowColor = when {
         held -> scheme.surfaceContainerHigh
         isCurrent -> scheme.secondaryContainer
-        else -> Color.Transparent
+        archived -> scheme.surfaceContainer
+        else -> scheme.surfaceBright
     }
 
     Box {
-        ListItem(
+        Row(
             modifier = modifier
                 .fillMaxWidth()
                 .padding(start = (depth * 16).dp, end = 4.dp, top = 1.dp, bottom = 1.dp)
@@ -152,6 +162,10 @@ internal fun SessionRowItem(
                         Modifier
                     },
                 )
+                .graphicsLayer {
+                    scaleX = pressScale
+                    scaleY = pressScale
+                }
                 .clip(shape)
                 .background(rowColor)
                 .then(if (held) Modifier.border(1.dp, scheme.outline, shape) else Modifier)
@@ -167,6 +181,7 @@ internal fun SessionRowItem(
                             holdLabel = stringResource(Res.string.hold_session_actions),
                             onHold = { menuOpen = true },
                             role = Role.Button,
+                            interactionSource = interactionSource,
                             onClick = onOpen,
                         )
                     },
@@ -178,21 +193,21 @@ internal fun SessionRowItem(
                             if (drag.canMoveDown) add(CustomAccessibilityAction(moveDownLabel) { drag.onStep(1) })
                         }
                     }
-                },
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            leadingContent = {
-                SessionRowLead(session, if (depth > 0) 26.dp else 32.dp, archived)
-            },
-            headlineContent = {
+                }
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SessionRowLead(session, if (depth > 0) 30.dp else 36.dp, archived)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = displaySessionTitle(session),
-                    style = typography.bodyLarge,
+                    style = typography.titleMedium,
                     color = if (isCurrent) scheme.onSecondaryContainer else scheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-            },
-            supportingContent = {
                 Text(
                     text = status,
                     style = typography.bodySmall,
@@ -204,33 +219,31 @@ internal fun SessionRowItem(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-            },
-            trailingContent = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    if (childCount > 0) {
-                        IconButton(onClick = onToggleChildren) {
-                            Icon(
-                                DsIcons.ChevronRight,
-                                contentDescription = stringResource(Res.string.chatlist_subagents),
-                                tint = scheme.onSurfaceVariant,
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .graphicsLayer { rotationZ = chevronRotation },
-                            )
-                        }
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                if (childCount > 0) {
+                    IconButton(onClick = onToggleChildren) {
+                        Icon(
+                            DsIcons.ChevronRight,
+                            contentDescription = stringResource(Res.string.chatlist_subagents),
+                            tint = scheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .size(18.dp)
+                                .graphicsLayer { rotationZ = chevronRotation },
+                        )
                     }
-                    Text(
-                        relativeTime(session.updatedAt),
-                        style = typography.labelSmall,
-                        color = if (isCurrent) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
                 }
-            },
-        )
+                Text(
+                    relativeTime(session.updatedAt),
+                    style = typography.labelSmall,
+                    color = if (isCurrent) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
 
         if (menuOpen) {
             HoldMenu(

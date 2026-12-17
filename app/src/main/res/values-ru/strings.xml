@@ -446,4 +446,9 @@
     <string name="support_tip_pending">Спасибо! Чаевые поступят, как только платёж пройдёт.</string>
     <string name="support_tip_unavailable">Сейчас чаевые недоступны.</string>
     <string name="support_sponsor_row">Проект на GitHub</string>
+    <string name="community_market_title">Маркетплейс плагинов</string>
+    <string name="community_market_search">Поиск названия или описания плагина</string>
+    <string name="community_market_empty">Нет подходящих плагинов</string>
+    <string name="community_market_failed">Не удалось загрузить маркетплейс плагинов</string>
+    <string name="community_market_install">Установить</string>
 </resources>

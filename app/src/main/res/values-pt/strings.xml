@@ -446,4 +446,9 @@
     <string name="support_tip_pending">Obrigado! Sua gorjeta será enviada assim que o pagamento for confirmado.</string>
     <string name="support_tip_unavailable">As gorjetas não estão disponíveis agora.</string>
     <string name="support_sponsor_row">Projeto no GitHub</string>
+    <string name="community_market_title">Mercado de plugins</string>
+    <string name="community_market_search">Pesquisar nome ou descrição do plugin</string>
+    <string name="community_market_empty">Nenhum plugin correspondente</string>
+    <string name="community_market_failed">Não foi possível carregar o mercado de plugins</string>
+    <string name="community_market_install">Instalar</string>
 </resources>

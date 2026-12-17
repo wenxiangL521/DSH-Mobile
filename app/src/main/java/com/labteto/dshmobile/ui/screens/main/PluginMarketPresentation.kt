@@ -17,7 +17,7 @@ import com.labteto.dshmobile.core.market.MarketVersion
 // pure, like PluginPresentation.kt, so the composables stay thin and the rules are unit tested. ----
 
 /** The two views of the Plugins page. Each keeps its own search text and scroll position. */
-internal enum class PluginView { INSTALLED, DISCOVER }
+internal enum class PluginView { INSTALLED, DISCOVER, MARKET }
 
 /** The state tag on a card: a word, never only a colour. */
 internal enum class MarketCardState { NONE, INSTALLED, UPDATE_AVAILABLE, PROVIDED, NEEDS_NEWER }

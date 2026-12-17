@@ -4,6 +4,9 @@ import com.labteto.dshmobile.R
 import com.labteto.dshmobile.core.wire.dto.ManagedPlugin
 import com.labteto.dshmobile.core.wire.dto.PluginBundle
 import com.labteto.dshmobile.core.wire.dto.PluginBundleRow
+import com.labteto.dshmobile.core.wire.dto.searchableTexts
+import com.labteto.dshmobile.core.wire.dto.titleFor
+import com.labteto.dshmobile.core.wire.dto.descriptionFor
 import com.labteto.dshmobile.data.PluginOperationState
 import com.labteto.dshmobile.distribution.LocalPluginArchiveMeta
 
@@ -121,7 +124,15 @@ internal fun pluginFilterCounts(states: Iterable<Boolean?>): PluginFilterCounts 
 
 /** The bundle's own name or description matches (the match that does not need its module rows). */
 internal fun PluginBundle.matchesOwnText(query: String): Boolean =
-    name.contains(query, true) || description.orEmpty().contains(query, true)
+    name.contains(query, true) || description.orEmpty().contains(query, true) ||
+        meta?.searchableTexts().orEmpty().any { it.contains(query, true) }
+
+/** Host-provided localized title, preferring the app's language chain; null when the package has none. */
+internal fun PluginBundle.localizedTitle(languageTags: List<String>): String? = meta?.titleFor(languageTags)
+
+/** Host-provided localized description, falling back to the package.json description. */
+internal fun PluginBundle.localizedSummary(languageTags: List<String>): String? =
+    meta?.descriptionFor(languageTags) ?: description
 
 /** Module rows whose full module name contains [query]; an empty query matches no row on purpose. */
 internal fun PluginBundle.matchedRows(query: String): List<PluginBundleRow> =

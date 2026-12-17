@@ -139,12 +139,13 @@ data class ScheduleListResult(
 data class PluginManagementError(val code: String, val diagnostic: String? = null, val incompatible: List<JsonObject> = emptyList())
 
 @Serializable
-data class PluginBundleRow(val rowId: String, val moduleName: String, val entryId: String? = null)
+data class PluginBundleRow(val rowId: String, val moduleName: String, val entryId: String? = null, val meta: PluginMeta? = null)
 
 @Serializable
 data class PluginBundle(
     val name: String,
     val version: String? = null,
+    val meta: PluginMeta? = null,
     val description: String? = null,
     val enabled: Boolean,
     val installed: Boolean,

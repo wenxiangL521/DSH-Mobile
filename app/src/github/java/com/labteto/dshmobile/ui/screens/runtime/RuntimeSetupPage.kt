@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -28,12 +29,12 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -42,7 +43,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,6 +52,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -108,6 +109,17 @@ internal fun RuntimeSetupPage(
     canConnect: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
+        snapAnimationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+    )
+    val buttonColors = IconButtonDefaults.filledTonalIconButtonColors(
+        containerColor = colors.surfaceContainerHighest,
+        contentColor = colors.onSurfaceVariant,
+    )
+    val buttonShapes = IconButtonDefaults.shapes(
+        shape = IconButtonDefaults.smallRoundShape,
+        pressedShape = IconButtonDefaults.smallPressedShape,
+    )
     val haptics = rememberDsHaptics()
     val page = rememberPageVisibility(onClose)
     fun requestClose() = page.hide()
@@ -157,16 +169,19 @@ internal fun RuntimeSetupPage(
 
     FullScreenDialog(
         onDismissRequest = ::requestClose,
-        containerColor = colors.surfaceContainerLow,
+        containerColor = colors.surfaceContainer,
         visibleState = page.state,
         onWindowReady = page::show,
     ) {
         Scaffold(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            containerColor = colors.surfaceContainerLow,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            containerColor = colors.surfaceContainer,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
-                TopAppBar(
+                LargeTopAppBar(
                     title = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
@@ -181,19 +196,31 @@ internal fun RuntimeSetupPage(
                         }
                     },
                     navigationIcon = {
-                        FilledTonalIconButton(onClick = ::requestClose) {
-                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.common_close))
+                        FilledTonalIconButton(
+                            onClick = ::requestClose,
+                            shapes = buttonShapes,
+                            colors = buttonColors,
+                        ) {
+                            Icon(
+                                Icons.Filled.Close,
+                                contentDescription = stringResource(R.string.common_close),
+                                modifier = Modifier.size(18.dp),
+                            )
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = colors.surfaceContainerLow,
-                        scrolledContainerColor = colors.surfaceContainerLow,
+                        containerColor = colors.surfaceContainer,
+                        scrolledContainerColor = colors.surfaceContainer,
+                        titleContentColor = colors.onSurface,
+                        navigationIconContentColor = colors.onSurfaceVariant,
+                        actionIconContentColor = colors.onSurfaceVariant,
                     ),
+                    scrollBehavior = scrollBehavior,
                     windowInsets = WindowInsets(0, 0, 0, 0),
                 )
             },
             bottomBar = {
-                Surface(color = colors.surfaceContainerLow, tonalElevation = 0.dp) {
+                Surface(color = colors.surfaceContainer, tonalElevation = 0.dp) {
                     Column(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,

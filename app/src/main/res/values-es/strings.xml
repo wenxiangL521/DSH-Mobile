@@ -446,4 +446,9 @@
     <string name="support_tip_pending">¡Gracias! Tu propina se enviará en cuanto se confirme el pago.</string>
     <string name="support_tip_unavailable">Las propinas no están disponibles por ahora.</string>
     <string name="support_sponsor_row">Proyecto en GitHub</string>
+    <string name="community_market_title">Mercado de complementos</string>
+    <string name="community_market_search">Buscar nombre o descripción del complemento</string>
+    <string name="community_market_empty">No hay complementos coincidentes</string>
+    <string name="community_market_failed">No se pudo cargar el mercado de complementos</string>
+    <string name="community_market_install">Instalar</string>
 </resources>

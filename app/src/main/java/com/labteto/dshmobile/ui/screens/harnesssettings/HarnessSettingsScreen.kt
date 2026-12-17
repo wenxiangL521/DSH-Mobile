@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -311,7 +312,7 @@ private fun PageGroupSection(title: String?) {
     if (title != null) {
         Text(
             title,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(top = 8.dp, start = 4.dp).semantics { heading() },
         )
@@ -354,6 +355,7 @@ private fun SettingsSkeleton() {
             ) {
                 OutlinedCard(
                     modifier = Modifier.fillMaxWidth().height(64.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.outlinedCardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                     ),
@@ -368,6 +370,7 @@ private fun PageList(pages: List<SettingsPage>, accountSummary: String?, onOpen:
     val scheme = MaterialTheme.colorScheme
     OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
     ) {
         Column {

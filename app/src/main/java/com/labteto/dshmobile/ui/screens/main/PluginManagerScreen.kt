@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -135,7 +136,9 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
     val marketAvailable by store.pluginMarketAvailable.collectAsStateWithLifecycle()
     val onBuiltIn = com.labteto.dshmobile.distribution.rememberOnBuiltInHarness()
     var viewChoice by remember(host) { mutableStateOf(PluginView.INSTALLED) }
-    val view = if (marketAvailable == true) viewChoice else PluginView.INSTALLED
+    var communityQuery by remember(host) { mutableStateOf("") }
+    val communityBrowser = remember(scope) { CommunityPluginMarketBrowser(scope) }
+    val view = if (viewChoice == PluginView.DISCOVER && marketAvailable != true) PluginView.INSTALLED else viewChoice
     var marketSearch by remember(host) { mutableStateOf("") }
     val marketListState = rememberLazyListState()
     val browser = remember(host) { PluginMarketBrowser(scope, store, host) }
@@ -223,12 +226,18 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
         if (store.activeHostKey == host) { bundles = next; plugins = rows; registries = sources; loaded = true }
     } }
     LaunchedEffect(host) { store.hostEvents.collect { if (it.first == "plugin-manager/changed") revision++ } }
-    LaunchedEffect(host, view) { if (view == PluginView.DISCOVER) browser.ensureLoaded() }
+    LaunchedEffect(host, view) {
+        if (view == PluginView.DISCOVER) browser.ensureLoaded()
+        if (view == PluginView.MARKET) communityBrowser.ensureLoaded()
+    }
     LaunchedEffect(host, revision, current?.result, current?.unknown) { if (marketAvailable != false) browser.invalidate() }
     LaunchedEffect(host) { store.hostEvents.collect { if (it.first == "plugin-market/changed") browser.invalidate() } }
     LaunchedEffect(host, marketAvailable) {
-        if (marketAvailable == false) { viewChoice = PluginView.INSTALLED; marketEntryName = null; sourcesOpen = false }
-        else if (marketAvailable == true) browser.invalidate()
+        if (marketAvailable == false) {
+            if (viewChoice == PluginView.DISCOVER) viewChoice = PluginView.INSTALLED
+            marketEntryName = null
+            sourcesOpen = false
+        } else if (marketAvailable == true) browser.invalidate()
     }
     LaunchedEffect(marketSearch, view) {
         if (view == PluginView.DISCOVER) { if (marketSearch != browser.query.text) delay(250); browser.setText(marketSearch) }
@@ -313,6 +322,7 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
         pending.filter { it.host == host }.forEach { state ->
             OutlinedCard(
                 modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -403,7 +413,8 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
     if (detailBundle != null) {
         PluginBundleDetailPage(
             bundle = detailBundle,
-            title = model.names[detailBundle.name] ?: detailBundle.name,
+            title = detailBundle.localizedTitle(languages) ?: model.names[detailBundle.name] ?: detailBundle.name,
+            languages = languages,
             rows = pluginModuleRows(detailBundle, pluginsById),
             search = detailSearch,
             onSearch = { detailSearch = it },
@@ -503,7 +514,15 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
         PluginLazyPage(
             title = stringResource(R.string.settings_plugins),
             onClose = onClose,
-            onRefresh = { if (!busy) { if (view == PluginView.DISCOVER) { recheckMarket(); browser.refresh() } else revision++ } },
+            onRefresh = {
+                if (!busy) {
+                    when (view) {
+                        PluginView.DISCOVER -> { recheckMarket(); browser.refresh() }
+                        PluginView.MARKET -> communityBrowser.refresh()
+                        else -> revision++
+                    }
+                }
+            },
             footer = {
                 Text(
                     stringResource(R.string.ink_files_plugins_intro),
@@ -512,33 +531,34 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
                 )
             },
             pinned = {
-                if (marketAvailable == true) {
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        val entries = listOf(
-                            PluginView.INSTALLED to stringResource(R.string.ux_a_installed),
-                            PluginView.DISCOVER to stringResource(R.string.market_view_discover),
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    val entries = listOfNotNull(
+                        PluginView.INSTALLED to stringResource(R.string.ux_a_installed),
+                        if (marketAvailable == true) PluginView.DISCOVER to stringResource(R.string.market_view_discover) else null,
+                        PluginView.MARKET to stringResource(R.string.community_market_title),
+                    )
+                    entries.forEachIndexed { index, (entryView, label) ->
+                        SegmentedButton(
+                            selected = view == entryView,
+                            onClick = { viewChoice = entryView },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = entries.size),
+                            label = {
+                                Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                            },
                         )
-                        entries.forEachIndexed { index, (entryView, label) ->
-                            SegmentedButton(
-                                selected = view == entryView,
-                                onClick = { viewChoice = entryView },
-                                shape = SegmentedButtonDefaults.itemShape(index = index, count = entries.size),
-                                label = {
-                                    Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                                },
-                            )
-                        }
                     }
                 }
                 if (view == PluginView.DISCOVER) {
                     PluginSearchField(marketSearch, { marketSearch = it }, stringResource(R.string.market_search_hint))
                     MarketFilterChips(browser.page?.header?.let { marketChips(it, browser.query, languages, marketAll) }.orEmpty()) { browser.applyQuery(browser.query.tap(it)) }
+                } else if (view == PluginView.MARKET) {
+                    PluginSearchField(communityQuery, { communityQuery = it }, stringResource(R.string.community_market_search))
                 } else {
                     PluginSearchField(search, { search = it }, stringResource(R.string.plugins_search_hint))
                     PluginFilterChips(model.counts, filter) { filter = it }
                 }
             },
-            progress = busy || (view == PluginView.DISCOVER && (browser.status == MarketStatus.LOADING || browser.status == MarketStatus.MORE)),
+            progress = busy || (view == PluginView.DISCOVER && (browser.status == MarketStatus.LOADING || browser.status == MarketStatus.MORE)) || (view == PluginView.MARKET && communityBrowser.loading),
             listState = if (view == PluginView.DISCOVER) marketListState else listState,
         ) {
             if (view == PluginView.INSTALLED) item(key = "actions") {
@@ -609,7 +629,17 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
                     }
                 }
             }
-            if (view == PluginView.DISCOVER) {
+            if (view == PluginView.MARKET) {
+                communityMarketItems(communityBrowser, languages, communityQuery) { entry ->
+                    confirm = PluginInstallSubject(
+                        entry.spec,
+                        entry.registry,
+                        enabled = true,
+                        saveExact = true,
+                        replaces = bundles.firstOrNull { it.name == entry.name && it.installed }?.name,
+                    )
+                }
+            } else if (view == PluginView.DISCOVER) {
                 marketListItems(browser, bundles, languages, onOpenEntry = { marketEntryName = it }, onOpenSources = { sourcesOpen = true })
             } else {
             if (busy && !loaded) item(key = "skeleton") { SkeletonPluginCards() }
@@ -677,6 +707,7 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
                     PluginBundleCard(
                         bundle = bundle,
                         name = model.names[bundle.name] ?: bundle.name,
+                        languages = languages,
                         count = enabledCounts[bundle.name],
                         search = search,
                         switchEnabled = !busy,
@@ -791,6 +822,7 @@ internal fun PluginSearchField(value: String, onValueChange: (String) -> Unit, h
         onValueChange = onValueChange,
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
+        shape = RoundedCornerShape(22.dp),
         placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
     )
@@ -844,6 +876,7 @@ private fun PluginFilterChips(counts: PluginFilterCounts, selected: PluginFilter
             FilterChip(
                 selected = selected == filter,
                 onClick = { onSelect(filter) },
+                shape = RoundedCornerShape(16.dp),
                 label = {
                     Text(
                         stringResource(
@@ -866,6 +899,7 @@ private fun PluginFilterChips(counts: PluginFilterCounts, selected: PluginFilter
 private fun PluginBundleCard(
     bundle: PluginBundle,
     name: String,
+    languages: List<String>,
     count: PluginEnabledCount?,
     search: String,
     switchEnabled: Boolean,
@@ -881,6 +915,8 @@ private fun PluginBundleCard(
     val countText = count?.let { stringResource(R.string.plugins_count_on, it.on, it.total) }
     val meta = pluginMetaLine(bundle.version?.let(::technicalDisplay), countText)
     val openLabel = stringResource(R.string.plugins_open_details)
+    val localizedTitle = bundle.localizedTitle(languages)
+    val localizedSummary = bundle.localizedSummary(languages)
     OutlinedCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -888,6 +924,7 @@ private fun PluginBundleCard(
                 haptics.tap()
                 onOpen()
             },
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
     ) {
         Row(
@@ -898,8 +935,8 @@ private fun PluginBundleCard(
             PluginGlyph(size = 40.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    technicalDisplay(name),
-                    style = MaterialTheme.typography.titleSmall.copy(fontFamily = FontFamily.Monospace),
+                    localizedTitle ?: technicalDisplay(name),
+                    style = if (localizedTitle != null) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleSmall.copy(fontFamily = FontFamily.Monospace),
                     color = scheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -919,7 +956,7 @@ private fun PluginBundleCard(
                         Text(stringResource(R.string.plugins_more_matches, matches.more), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1)
                     }
                 } else {
-                    bundle.description?.takeIf { it.isNotBlank() }?.let {
+                    localizedSummary?.takeIf { it.isNotBlank() }?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -946,6 +983,7 @@ private fun PluginBundleCard(
 private fun PluginBundleDetailPage(
     bundle: PluginBundle,
     title: String,
+    languages: List<String>,
     rows: List<PluginModuleRow>,
     search: String,
     onSearch: (String) -> Unit,
@@ -994,7 +1032,7 @@ private fun PluginBundleDetailPage(
                 colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    bundle.description?.takeIf { it.isNotBlank() }?.let {
+                    bundle.localizedSummary(languages)?.takeIf { it.isNotBlank() }?.let {
                         Text(it, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                     }
                     bundle.error?.let {

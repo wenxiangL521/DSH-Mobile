@@ -109,4 +109,10 @@
     <string name="hs_group_tools">ٹولز</string>
     <string name="hs_group_agent">ایجنٹ</string>
     <string name="hs_group_data">ڈیٹا</string>
+    <string name="hs_page_action_cards">ذاتی تجاویز</string>
+    <string name="hs_page_action_cards_desc">جوابات کے نیچے تجاویز کے کارڈز دکھائیں۔</string>
+    <string name="hs_page_connection">کنکشن</string>
+    <string name="hs_page_connection_desc">اس harness کی کنکشن ترتیبات۔</string>
+    <string name="hs_f_action_cards">ذاتی تجاویز</string>
+    <string name="hs_f_action_cards_hint">جوابات کے نیچے کارڈز</string>
 </resources>

@@ -446,4 +446,9 @@
     <string name="support_tip_pending">ขอบคุณ! ทิปของคุณจะส่งไปเมื่อการชำระเงินเสร็จสมบูรณ์</string>
     <string name="support_tip_unavailable">ตอนนี้ยังให้ทิปไม่ได้</string>
     <string name="support_sponsor_row">โปรเจกต์บน GitHub</string>
+    <string name="community_market_title">ตลาดปลั๊กอิน</string>
+    <string name="community_market_search">ค้นหาชื่อหรือคำอธิบายปลั๊กอิน</string>
+    <string name="community_market_empty">ไม่มีปลั๊กอินที่ตรงกัน</string>
+    <string name="community_market_failed">โหลดตลาดปลั๊กอินไม่ได้</string>
+    <string name="community_market_install">ติดตั้ง</string>
 </resources>

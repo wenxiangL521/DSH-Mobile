@@ -747,3 +747,13 @@ node tools/shared-strings/sync.mjs --check
 - 启动：此前已保存过连接方式（本机/局域网/中继）的安装，启动时直接进入聊天界面并并行自动连接，不再先显示连接页再跳转；首次读取设置前由启动页遮住路线切换。
 - 回退：启动自动连接无法进行（无可连主机/内置 harness 未就绪等）或连接失败时清除乐观聊天状态，退回连接初始页；设置/配对页仍优先于该状态。
 - 验证：新增 RootRoute/ConnectController 启动路径测试；Github Debug 单测与构建、Play 编译/单测、Github androidTest 编译通过。
+
+## 23. 补齐剩余 M3E 页面、插件本地化/市场与桌面壁纸修复（2026-12-17）
+
+- **桌面壁纸**：PCManFM 的 QuickExec 配置文件原先只写 `[Behavior]`，通过用户级 `settings.conf` 覆盖了 `/etc/xdg/pcmanfm-qt/lxqt/settings.conf` 的默认 `[Desktop]`，导致系统壁纸（waves-logo.png）丢失变黑。现在合并配置时会补全 `[Desktop]` 默认段（含壁纸、WallpaperMode 等），已有用户壁纸保持不变并有单测覆盖。
+- **剩余 M3E 壳层**：Harness 设置、账号、Add-ons、插件（含表单/懒加载页）、Harness 功能页、Workspace 面板、Runtime Setup/Control/Projects、Pair 等页面全部换成 LargeTopAppBar + 滚动折叠、圆形 FilledTonalIconButton、surfaceContainer 页面与 22dp 圆角内容。
+- **主界面 M3E**：会话抽屉/头部/筛选/会话行/底栏/空态、ChatTopBar、Composer、聊天空态建议卡、ChatContent 提示与 Details 面板全部按 SmartSidebar 语言统一：22dp surfaceBright 卡片、胶囊标签/筛选、彩色圆角图标徽章、强调字体和圆形 tonal 图标按钮。
+- **Harness 设置本地化**：为 0.3.0 新增的 `action-cards`（个性化推荐）与 `connection`（连接）页面增加 11 语言标题/说明与已知字段文案。
+- **插件本地化与官方插件**：`PluginBundle`/`PluginBundleRow` 解析宿主返回的 `meta.title/description`（多语言），插件卡片、详情与搜索使用本地化名称/描述，因此宿主支持的官方插件会按当前语言显示（此前因 DTO 丢弃 meta，只显示英文包名和 package.json 描述）。
+- **新增应用侧插件市场**：插件页新增「插件市场」标签，不依赖宿主可选 `pluginMarket` bundle；App 直接拉取 DSH Market Pro 索引（含多个镜像，失败回退 dshfind），支持搜索、本地化标题/描述、版本/来源展示，并通过现有 `pluginManager` 确认安装流程安装/更新。离线时也可浏览市场，安装仍需连接主机；新增 5 个 11 语言文案。
+- **验证**：Github Debug 单测/构建、Play 编译/单测、Github androidTest 编译通过。

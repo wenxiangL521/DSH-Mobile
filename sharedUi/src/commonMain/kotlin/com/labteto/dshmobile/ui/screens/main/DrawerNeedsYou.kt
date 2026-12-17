@@ -3,14 +3,18 @@ package com.labteto.dshmobile.ui.screens.main
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -19,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
@@ -65,15 +70,17 @@ fun NeedsYouStrip(session: SessionRow, open: Boolean, onToggle: () -> Unit, modi
         animationSpec = tween(180),
         label = "needsYouStrip",
     )
+    val shape = RoundedCornerShape(18.dp)
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = scheme.surfaceContainerHigh,
+        shape = shape,
+        color = scheme.surfaceBright,
         contentColor = scheme.onSurface,
-        border = BorderStroke(1.dp, scheme.outlineVariant),
+        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.55f)),
     ) {
         Row(
             modifier = Modifier
+                .clip(shape)
                 .clickable(role = Role.Button, onClick = onToggle)
                 .semantics(mergeDescendants = true) { stateDescription = state }
                 .heightIn(min = 48.dp)
@@ -81,7 +88,12 @@ fun NeedsYouStrip(session: SessionRow, open: Boolean, onToggle: () -> Unit, modi
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            MascotMark(state = MascotState.NeedsYou, size = 24.dp)
+            Box(
+                Modifier.size(32.dp).clip(CircleShape).background(scheme.tertiaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                MascotMark(state = MascotState.NeedsYou, size = 20.dp)
+            }
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(Res.string.chatlist_needs_action).uppercase(),

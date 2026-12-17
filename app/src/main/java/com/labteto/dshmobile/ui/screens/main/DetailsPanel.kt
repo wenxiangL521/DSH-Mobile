@@ -1,4 +1,8 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@file:OptIn(
+    androidx.compose.material3.ExperimentalMaterial3Api::class,
+    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
+    androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
+)
 
 package com.labteto.dshmobile.ui.screens.main
 
@@ -41,6 +45,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Lock
@@ -53,6 +58,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -653,13 +660,13 @@ private fun HeaderRow(onClose: () -> Unit) {
     ) {
         Text(
             stringResource(R.string.chat_details_title),
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.headlineMediumEmphasized,
             color = colors.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        IconButton(onClick = onClose) {
+        PanelIconButton(onClick = onClose) {
             Icon(
                 Icons.Filled.Close,
                 contentDescription = stringResource(R.string.common_close),
@@ -674,9 +681,9 @@ private fun HeaderRow(onClose: () -> Unit) {
 private fun PanelSection(title: String) {
     Text(
         title.uppercase(),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 4.dp, top = 6.dp),
     )
 }
 
@@ -690,9 +697,8 @@ private fun PanelGroup(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .background(colors.surface)
-            .border(1.dp, colors.outline, MaterialTheme.shapes.medium)
+            .clip(RoundedCornerShape(22.dp))
+            .background(colors.surfaceBright)
             .padding(horizontal = 12.dp),
         content = content,
     )
@@ -700,10 +706,13 @@ private fun PanelGroup(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun RowDivider() {
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    HorizontalDivider(
+        thickness = 0.5.dp,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+    )
 }
 
-/** The small `.tag` chip of the design: 24dp, 6dp radius, optional accent wash. */
+/** An expressive pill tag: model, preset or status, carrying an optional tonal wash. */
 @Composable
 private fun TagChip(text: String, accent: Boolean = false, warn: Boolean = false) {
     val colors = MaterialTheme.colorScheme
@@ -718,22 +727,64 @@ private fun TagChip(text: String, accent: Boolean = false, warn: Boolean = false
         else -> colors.onSurfaceVariant
     }
     Surface(
-        modifier = Modifier.height(24.dp),
-        shape = MaterialTheme.shapes.extraSmall,
+        modifier = Modifier.height(28.dp),
+        shape = CircleShape,
         color = fill,
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = 8.dp),
+            modifier = Modifier.padding(horizontal = 10.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = content,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+private enum class PanelIconTone { Primary, Secondary, Tertiary }
+
+@Composable
+private fun PanelIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    content: @Composable () -> Unit,
+) {
+    FilledTonalIconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier,
+        shapes = IconButtonDefaults.shapes(
+            shape = IconButtonDefaults.smallRoundShape,
+            pressedShape = IconButtonDefaults.smallPressedShape,
+        ),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+        ),
+    ) { content() }
+}
+
+@Composable
+private fun PanelIconBadge(icon: ImageVector, tone: PanelIconTone = PanelIconTone.Primary, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val (container, content) = when (tone) {
+        PanelIconTone.Primary -> colors.primaryContainer to colors.onPrimaryContainer
+        PanelIconTone.Secondary -> colors.secondaryContainer to colors.onSecondaryContainer
+        PanelIconTone.Tertiary -> colors.tertiaryContainer to colors.onTertiaryContainer
+    }
+    Box(
+        modifier = modifier.size(36.dp).clip(CircleShape).background(container),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(19.dp), tint = content)
     }
 }
 
@@ -776,13 +827,13 @@ private fun SessionCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
-        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceBright),
+        shape = RoundedCornerShape(22.dp),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Box(
-                Modifier.size(36.dp).clip(CircleShape).background(colors.primaryContainer),
+                Modifier.size(40.dp).clip(CircleShape).background(colors.primaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(FeatherIcons.Cpu, contentDescription = null, modifier = Modifier.size(20.dp), tint = colors.onPrimaryContainer)
@@ -863,28 +914,28 @@ private fun SessionCard(
                 OutlinedButton(onClick = {
                     haptics.tap()
                     renaming = true
-                }) {
+                }, shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f))) {
                     Icon(FeatherIcons.Edit3, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.common_rename))
                 }
             }
-            OutlinedButton(onClick = onFork, enabled = !forkBusy) {
+            OutlinedButton(onClick = onFork, enabled = !forkBusy, shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f))) {
                 Icon(FeatherIcons.GitBranch, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.chatlist_session_fork))
             }
-            OutlinedButton(onClick = onArchive) {
+            OutlinedButton(onClick = onArchive, shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f))) {
                 Icon(FeatherIcons.Archive, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.common_archive))
             }
-            OutlinedButton(onClick = onExport, enabled = !exportBusy) {
+            OutlinedButton(onClick = onExport, enabled = !exportBusy, shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f))) {
                 Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.chat_export))
             }
-            OutlinedButton(onClick = { copy(session.sessionId) }) {
+            OutlinedButton(onClick = { copy(session.sessionId) }, shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f))) {
                 Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.details_copy_session_id))
@@ -919,21 +970,16 @@ private fun ContextCard(
     val percent = pressure?.usedRatio?.let { "${(it * 100).toInt()}%" }
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
-        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceBright),
+        shape = RoundedCornerShape(22.dp),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                FeatherIcons.Layers,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = colors.onSurfaceVariant,
-            )
-            Spacer(Modifier.width(8.dp))
+            PanelIconBadge(FeatherIcons.Layers, PanelIconTone.Primary)
+            Spacer(Modifier.width(10.dp))
             Text(
                 stringResource(R.string.chat_context_title),
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleSmallEmphasized,
                 color = colors.onSurface,
                 modifier = Modifier.weight(1f),
             )
@@ -1026,6 +1072,7 @@ private fun ModelPermissionCard(
     PanelGroup {
         PanelRow(
             icon = FeatherIcons.Cpu,
+            tone = PanelIconTone.Primary,
             title = stringResource(R.string.chat_model_label),
             subtitle = if (models != null && effortName == null) {
                 stringResource(R.string.ink_panel_effort_default)
@@ -1044,6 +1091,7 @@ private fun ModelPermissionCard(
             RowDivider()
             PanelRow(
                 icon = Icons.Filled.Lock,
+                tone = PanelIconTone.Tertiary,
                 title = stringResource(R.string.permission_preset),
                 subtitle = permissionHint,
                 value = permissionValue,
@@ -1056,6 +1104,7 @@ private fun ModelPermissionCard(
             RowDivider()
             PanelRow(
                 icon = FeatherIcons.Users,
+                tone = PanelIconTone.Secondary,
                 title = stringResource(R.string.details_preset_label),
                 subtitle = if (presetSelectable) null else stringResource(R.string.presets_locked),
                 value = presetLabel,
@@ -1073,12 +1122,14 @@ private fun PanelRow(
     subtitle: String? = null,
     value: String? = null,
     onClick: (() -> Unit)? = null,
+    tone: PanelIconTone = PanelIconTone.Primary,
 ) {
     val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
             .then(
                 if (onClick != null) {
                     Modifier.clickable(role = Role.Button) {
@@ -1094,16 +1145,11 @@ private fun PanelRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            modifier = Modifier.size(20.dp),
-            tint = if (onClick != null) colors.onSurfaceVariant else colors.onSurfaceVariant,
-        )
+        PanelIconBadge(icon, tone)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 title,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleSmallEmphasized,
                 color = if (onClick != null) colors.onSurface else colors.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1119,14 +1165,20 @@ private fun PanelRow(
             }
         }
         value?.let {
-            Text(
-                it,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 140.dp),
-            )
+            Surface(
+                shape = CircleShape,
+                color = colors.surfaceContainerHighest,
+                modifier = Modifier.widthIn(max = 150.dp),
+            ) {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                )
+            }
         }
         if (onClick != null) {
             Icon(
@@ -1206,6 +1258,7 @@ private fun ActivityGroup(
 private fun ActivityRow(
     icon: ImageVector,
     iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    tone: PanelIconTone = PanelIconTone.Primary,
     title: String,
     subtitle: String?,
     clickable: Boolean,
@@ -1226,6 +1279,7 @@ private fun ActivityRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
                 .then(
                     if (clickable && onClick != null) {
                         Modifier.clickable(role = Role.Button) {
@@ -1241,14 +1295,14 @@ private fun ActivityRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = iconTint)
+            PanelIconBadge(icon, tone)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 // A row with nothing behind it reads as a fact, the way a model row that cannot be
                 // changed does: quieter title, no chevron.
                 val tappable = clickable && onClick != null
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleSmallEmphasized,
                     color = if (tappable || trailing != null) colors.onSurface else colors.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1284,7 +1338,7 @@ private fun ActivityRow(
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 32.dp, bottom = 12.dp),
+                        .padding(start = 48.dp, end = 4.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) { content() }
             }
@@ -1308,6 +1362,7 @@ private fun GoalRow(goal: GoalSnapshot?, store: SessionStore, onFailed: (String?
     ActivityRow(
         icon = FeatherIcons.Target,
         iconTint = if (goal != null) colors.primary else colors.onSurfaceVariant,
+        tone = PanelIconTone.Primary,
         title = stringResource(R.string.goal_title),
         subtitle = meta ?: stringResource(R.string.goal_none),
         clickable = goal != null,
@@ -1345,6 +1400,7 @@ private fun PlanModeRow(active: Boolean, busy: Boolean, onToggle: (Boolean) -> U
     val haptics = rememberDsHaptics()
     ActivityRow(
         icon = FeatherIcons.Map,
+        tone = PanelIconTone.Secondary,
         title = stringResource(R.string.plan_mode_title),
         subtitle = stringResource(R.string.plan_mode_hint),
         clickable = !busy,
@@ -1364,6 +1420,13 @@ private fun PlanModeRow(active: Boolean, busy: Boolean, onToggle: (Boolean) -> U
                     uncheckedTrackColor = colors.outlineVariant,
                     uncheckedBorderColor = colors.outlineVariant,
                 ),
+                thumbContent = {
+                    Icon(
+                        if (active) Icons.Filled.Check else Icons.Filled.Close,
+                        contentDescription = null,
+                        modifier = Modifier.size(SwitchDefaults.IconSize),
+                    )
+                },
             )
         },
         // The whole row is the switch's target as well: a 56dp row is easier to hit than the
@@ -1387,6 +1450,7 @@ private fun JobsRow(
     var expanded by remember { mutableStateOf(false) }
     ActivityRow(
         icon = FeatherIcons.Cpu,
+        tone = PanelIconTone.Tertiary,
         title = stringResource(R.string.jobs_title),
         subtitle = when {
             jobs.isEmpty() -> stringResource(R.string.jobs_empty)
@@ -1459,7 +1523,7 @@ private fun JobsRow(
                     color = colors.onSurfaceVariant,
                 )
                 if (controls && job.status == JobStatus.RUNNING) {
-                    IconButton(onClick = { onStop(job) }) {
+                    PanelIconButton(onClick = { onStop(job) }) {
                         Icon(
                             Icons.Filled.Stop,
                             contentDescription = stringResource(R.string.jobs_stop),
@@ -1488,6 +1552,7 @@ private fun SubagentsRow(subagents: List<SubagentListEntry>, onOpen: (String) ->
     val running = subagents.count { subagentRunning(it) }
     ActivityRow(
         icon = FeatherIcons.Users,
+        tone = PanelIconTone.Primary,
         title = stringResource(R.string.subagents_title),
         subtitle = when {
             subagents.isEmpty() -> stringResource(R.string.subagents_empty)
@@ -1525,10 +1590,10 @@ private fun SubagentsRow(subagents: List<SubagentListEntry>, onOpen: (String) ->
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Box(
-                    Modifier.size(22.dp).clip(CircleShape).background(colors.surfaceContainerHigh),
+                    Modifier.size(30.dp).clip(CircleShape).background(colors.secondaryContainer),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(FeatherIcons.Users, contentDescription = null, modifier = Modifier.size(14.dp), tint = colors.onSurfaceVariant)
+                    Icon(FeatherIcons.Users, contentDescription = null, modifier = Modifier.size(16.dp), tint = colors.onSecondaryContainer)
                 }
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -1566,6 +1631,7 @@ private fun QueueRow(queue: List<QueueItem>, onRemove: (QueueItem) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     ActivityRow(
         icon = FeatherIcons.List,
+        tone = PanelIconTone.Tertiary,
         title = stringResource(R.string.chat_queue_title),
         subtitle = queue.size.toString(),
         clickable = true,
@@ -1599,6 +1665,7 @@ private fun WorkflowRow(workflows: List<WorkflowView>) {
     var expanded by remember { mutableStateOf(false) }
     ActivityRow(
         icon = FeatherIcons.Activity,
+        tone = PanelIconTone.Secondary,
         title = stringResource(R.string.workflow_title),
         subtitle = workflows.size.toString(),
         clickable = true,
@@ -1653,21 +1720,16 @@ private fun HostCard(hostInfo: HostDescription?, host: HostConfig?, models: Sess
     val colors = MaterialTheme.colorScheme
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
-        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceBright),
+        shape = RoundedCornerShape(22.dp),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                FeatherIcons.Server,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = colors.onSurfaceVariant,
-            )
-            Spacer(Modifier.width(8.dp))
+            PanelIconBadge(FeatherIcons.Server, PanelIconTone.Secondary)
+            Spacer(Modifier.width(10.dp))
             Text(
                 host?.name ?: stringResource(R.string.details_section_host),
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleSmallEmphasized,
                 color = colors.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1715,9 +1777,8 @@ private fun AutomationsCard(onClick: () -> Unit) {
             onClick()
         },
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = colors.surfaceContainerLow,
-        border = BorderStroke(1.dp, colors.outlineVariant),
+        shape = RoundedCornerShape(22.dp),
+        color = colors.surfaceBright,
     ) {
         Row(
             Modifier
@@ -1727,10 +1788,10 @@ private fun AutomationsCard(onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(FeatherIcons.Zap, contentDescription = null, Modifier.size(20.dp), tint = colors.onSurfaceVariant)
+            PanelIconBadge(FeatherIcons.Zap, PanelIconTone.Tertiary)
             Text(
                 stringResource(R.string.harness_automations),
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleSmallEmphasized,
                 color = colors.onSurface,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,

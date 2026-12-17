@@ -446,4 +446,9 @@
     <string name="support_tip_pending">ধন্যবাদ! পেমেন্ট সম্পন্ন হলেই আপনার টিপ পৌঁছে যাবে।</string>
     <string name="support_tip_unavailable">এখন টিপ দেওয়া যাচ্ছে না।</string>
     <string name="support_sponsor_row">GitHub-এ প্রকল্প</string>
+    <string name="community_market_title">প্লাগইন মার্কেট</string>
+    <string name="community_market_search">প্লাগইনের নাম বা বিবরণ খুঁজুন</string>
+    <string name="community_market_empty">কোনো মিল থাকা প্লাগইন নেই</string>
+    <string name="community_market_failed">প্লাগইন মার্কেট লোড করা যায়নি</string>
+    <string name="community_market_install">ইনস্টল</string>
 </resources>

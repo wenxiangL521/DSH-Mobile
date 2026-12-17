@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -25,16 +26,16 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -51,11 +52,25 @@ internal fun PluginFormPage(
 ) {
     BackHandler(enabled = true, onBack = onClose)
     val scheme = MaterialTheme.colorScheme
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
+        snapAnimationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+    )
+    val buttonColors = IconButtonDefaults.filledTonalIconButtonColors(
+        containerColor = scheme.surfaceContainerHighest,
+        contentColor = scheme.onSurfaceVariant,
+    )
+    val buttonShapes = IconButtonDefaults.shapes(
+        shape = IconButtonDefaults.smallRoundShape,
+        pressedShape = IconButtonDefaults.smallPressedShape,
+    )
     Scaffold(
-        modifier = Modifier.fillMaxSize().imePadding(),
-        containerColor = scheme.surfaceContainerLow,
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = scheme.surfaceContainer,
         topBar = {
-            TopAppBar(
+            LargeTopAppBar(
                 title = {
                     Column(Modifier.fillMaxWidth()) {
                         Text(
@@ -77,29 +92,41 @@ internal fun PluginFormPage(
                     }
                 },
                 navigationIcon = {
-                    FilledTonalIconButton(onClick = onClose) {
+                    FilledTonalIconButton(
+                        onClick = onClose,
+                        shapes = buttonShapes,
+                        colors = buttonColors,
+                    ) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.common_back),
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 },
                 actions = {
                     if (onRefresh != null) {
-                        FilledTonalIconButton(onClick = onRefresh) {
+                        FilledTonalIconButton(
+                            onClick = onRefresh,
+                            shapes = buttonShapes,
+                            colors = buttonColors,
+                        ) {
                             Icon(
                                 Icons.Filled.Refresh,
                                 contentDescription = stringResource(R.string.ux_a_refresh),
+                                modifier = Modifier.size(18.dp),
                             )
                         }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = scheme.surfaceContainerLow,
+                    containerColor = scheme.surfaceContainer,
+                    scrolledContainerColor = scheme.surfaceContainer,
                     titleContentColor = scheme.onSurface,
-                    navigationIconContentColor = scheme.onSurface,
-                    actionIconContentColor = scheme.onSurface,
+                    navigationIconContentColor = scheme.onSurfaceVariant,
+                    actionIconContentColor = scheme.onSurfaceVariant,
                 ),
+                scrollBehavior = scrollBehavior,
             )
         },
     ) { padding ->
@@ -130,11 +157,25 @@ internal fun PluginLazyPage(
 ) {
     BackHandler(enabled = true, onBack = onClose)
     val scheme = MaterialTheme.colorScheme
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
+        snapAnimationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+    )
+    val buttonColors = IconButtonDefaults.filledTonalIconButtonColors(
+        containerColor = scheme.surfaceContainerHighest,
+        contentColor = scheme.onSurfaceVariant,
+    )
+    val buttonShapes = IconButtonDefaults.shapes(
+        shape = IconButtonDefaults.smallRoundShape,
+        pressedShape = IconButtonDefaults.smallPressedShape,
+    )
     Scaffold(
-        modifier = Modifier.fillMaxSize().imePadding(),
-        containerColor = scheme.surfaceContainerLow,
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = scheme.surfaceContainer,
         topBar = {
-            TopAppBar(
+            LargeTopAppBar(
                 title = {
                     Column(Modifier.fillMaxWidth()) {
                         Text(
@@ -156,29 +197,41 @@ internal fun PluginLazyPage(
                     }
                 },
                 navigationIcon = {
-                    FilledTonalIconButton(onClick = onClose) {
+                    FilledTonalIconButton(
+                        onClick = onClose,
+                        shapes = buttonShapes,
+                        colors = buttonColors,
+                    ) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.common_back),
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 },
                 actions = {
                     if (onRefresh != null) {
-                        FilledTonalIconButton(onClick = onRefresh) {
+                        FilledTonalIconButton(
+                            onClick = onRefresh,
+                            shapes = buttonShapes,
+                            colors = buttonColors,
+                        ) {
                             Icon(
                                 Icons.Filled.Refresh,
                                 contentDescription = stringResource(R.string.ux_a_refresh),
+                                modifier = Modifier.size(18.dp),
                             )
                         }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = scheme.surfaceContainerLow,
+                    containerColor = scheme.surfaceContainer,
+                    scrolledContainerColor = scheme.surfaceContainer,
                     titleContentColor = scheme.onSurface,
-                    navigationIconContentColor = scheme.onSurface,
-                    actionIconContentColor = scheme.onSurface,
+                    navigationIconContentColor = scheme.onSurfaceVariant,
+                    actionIconContentColor = scheme.onSurfaceVariant,
                 ),
+                scrollBehavior = scrollBehavior,
             )
         },
         bottomBar = {

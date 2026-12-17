@@ -27,14 +27,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AssistChip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -135,7 +134,7 @@ internal fun hasStatusRow(
  * Last come the view tabs (Chat, Trajectory, Files) and the workspace button, closed by a hairline.
  * [tabsVisible] folds the tabs away while the transcript is being read back; the hairline stays.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ChatTopBar(
     title: String,
@@ -201,7 +200,8 @@ fun ChatTopBar(
     val showLabel = stringResource(Res.string.chatlist_show)
     val historyLabel = stringResource(Res.string.chat_history_title)
     val detailsLabel = stringResource(Res.string.chat_details_title)
-    Column(modifier.fillMaxWidth().background(scheme.background)) {
+    val barColor = scheme.surfaceContainerLow
+    Column(modifier.fillMaxWidth().background(barColor)) {
         TopAppBar(
             title = {
                 TitleBlock(
@@ -216,7 +216,7 @@ fun ChatTopBar(
             modifier = Modifier.fillMaxWidth(),
             navigationIcon = {
                 when (listControl) {
-                    ListControl.OpenDrawer -> IconButton(
+                    ListControl.OpenDrawer -> ExpressiveTonalIconButton(
                         onClick = { haptics.tap(); onOpenDrawer() },
                         modifier = Modifier.semantics { contentDescription = openLabel },
                     ) {
@@ -225,7 +225,7 @@ fun ChatTopBar(
                     // The list is a pane: the same slot becomes its switch. The pane's own edge shows
                     // which way it goes, so the glyph is one drawing for both states and the words say
                     // what the tap will do.
-                    ListControl.Collapse, ListControl.Expand -> IconButton(
+                    ListControl.Collapse, ListControl.Expand -> ExpressiveTonalIconButton(
                         onClick = { haptics.tap(); onOpenDrawer() },
                         modifier = Modifier.semantics {
                             contentDescription = if (listControl == ListControl.Collapse) hideLabel else showLabel
@@ -239,7 +239,7 @@ fun ChatTopBar(
             },
             actions = {
                 if (historyEnabled) {
-                    IconButton(
+                    ExpressiveTonalIconButton(
                         onClick = { haptics.tap(); onOpenHistory() },
                         modifier = Modifier.semantics { contentDescription = historyLabel },
                     ) {
@@ -247,7 +247,7 @@ fun ChatTopBar(
                     }
                 }
                 if (!detailsOpen && onOpenDetails != null) {
-                    IconButton(
+                    ExpressiveTonalIconButton(
                         onClick = { haptics.tap(); onOpenDetails() },
                         modifier = Modifier.semantics { contentDescription = detailsLabel },
                     ) {
@@ -258,8 +258,8 @@ fun ChatTopBar(
             },
             windowInsets = WindowInsets(0, 0, 0, 0),
             colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = scheme.background,
-                scrolledContainerColor = scheme.background,
+                containerColor = barColor,
+                scrolledContainerColor = barColor,
                 titleContentColor = scheme.onSurface,
                 navigationIconContentColor = scheme.onSurfaceVariant,
                 actionIconContentColor = scheme.onSurfaceVariant,
@@ -320,7 +320,7 @@ fun ChatTopBar(
                 )
             }
         }
-        HorizontalDivider(color = scheme.outlineVariant)
+        HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.55f))
     }
 }
 
@@ -366,7 +366,7 @@ private fun TitleBlock(
     Column(
         modifier = modifier
             .heightIn(min = 48.dp)
-            .clip(MaterialTheme.shapes.small)
+            .clip(RoundedCornerShape(16.dp))
             .then(tap)
             .semantics(mergeDescendants = true) {}
             .padding(horizontal = TITLE_INSET, vertical = 2.dp),
@@ -375,7 +375,7 @@ private fun TitleBlock(
         if (title.isNotBlank()) {
             Text(
                 title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLargeEmphasized,
                 color = scheme.onSurface,
                 maxLines = maxLines,
                 overflow = TextOverflow.Ellipsis,
@@ -511,46 +511,48 @@ private fun RunStatusPill(running: Boolean, needsYou: Boolean) {
 /** A small inline trigger — the agent preset, while the session is still blank enough to pick one. */
 @Composable
 private fun MetaChip(label: String, onClick: () -> Unit) {
-    AssistChip(
+    val scheme = MaterialTheme.colorScheme
+    ExpressivePill(
         onClick = onClick,
-        label = {
-            Text(
-                label,
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
+        modifier = Modifier.widthIn(max = CHIP_MAX_WIDTH),
+        containerColor = scheme.surfaceBright,
+        contentColor = scheme.onSurfaceVariant,
+        borderColor = scheme.outlineVariant.copy(alpha = 0.55f),
         leadingIcon = {
             Icon(FeatherIcons.Server, contentDescription = null, modifier = Modifier.size(18.dp))
         },
-        modifier = Modifier.widthIn(max = CHIP_MAX_WIDTH),
-    )
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 /** How many subagents the session spawned; opens the subagents sheet. */
 @Composable
 private fun SubagentTag(count: Int, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
     val label = stringResource(Res.string.chatlist_subagents)
-    AssistChip(
+    ExpressivePill(
         onClick = onClick,
-        label = {
-            Text(count.toString(), style = MaterialTheme.typography.labelMedium, maxLines = 1)
-        },
+        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = label },
+        containerColor = scheme.surfaceBright,
+        contentColor = scheme.onSurfaceVariant,
+        borderColor = scheme.outlineVariant.copy(alpha = 0.55f),
         leadingIcon = {
             Icon(DsIcons.Groups, contentDescription = null, modifier = Modifier.size(18.dp))
         },
-        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = label },
-    )
+    ) {
+        Text(count.toString(), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+    }
 }
 
 /**
  * The tab strip: Material 3 tabs where the selected view takes the primary tint, with the workspace
  * as a separate icon button at the end of the row.
- *
- * The tabs live in a box that takes whatever the workspace button leaves, and scroll inside it.
- * The button is measured first (it has no weight), so at the largest text sizes, or with a long
- * translation, it is the tabs that scroll: the only way into the workspace never gets squeezed out.
  */
 @Composable
 private fun ChatTabRow(
@@ -567,16 +569,17 @@ private fun ChatTabRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 8.dp, end = 4.dp),
+            .padding(start = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.weight(1f).fadeWhereMoreToScroll(tabScroll, scheme.background),
+            Modifier.weight(1f).fadeWhereMoreToScroll(tabScroll, scheme.surfaceContainerLow),
             contentAlignment = Alignment.CenterStart,
         ) {
             Row(
                 modifier = Modifier.horizontalScroll(tabScroll),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 ChatTabButton(
                     label = stringResource(Res.string.chat_tab),
@@ -595,7 +598,7 @@ private fun ChatTabRow(
                 )
             }
         }
-        IconButton(
+        ExpressiveTonalIconButton(
             onClick = { haptics.tap(); onOpenWorkspace() },
             enabled = workspaceEnabled,
             modifier = Modifier.semantics { contentDescription = workspaceLabel },
@@ -632,44 +635,47 @@ private fun Modifier.fadeWhereMoreToScroll(scroll: ScrollState, color: Color): M
     )
 }
 
-/** One Material 3 tab, its label and selected state carried by the component itself. */
+/** One expressive tab pill, its selected state carried by the component itself. */
 @Composable
 private fun ChatTabButton(label: String, selected: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Tab(
-        selected = selected,
+    ExpressivePill(
         onClick = onClick,
-        modifier = Modifier.heightIn(min = 48.dp),
-        text = {
-            Text(
-                label,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        selectedContentColor = scheme.primary,
-        unselectedContentColor = scheme.onSurfaceVariant,
-    )
+        selected = selected,
+        role = Role.Tab,
+        containerColor = if (selected) scheme.primaryContainer else scheme.surfaceBright,
+        contentColor = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+        borderColor = if (selected) scheme.primary.copy(alpha = 0.35f) else scheme.outlineVariant.copy(alpha = 0.55f),
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
-/** The status-row chip that opens the team sheet; the same Material 3 chip family as the preset chip. */
+/** The status-row chip that opens the team sheet; the same expressive pill family as the preset chip. */
 @Composable
 internal fun AgentTeamTag(onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
     val description = stringResource(Res.string.team_title)
-    AssistChip(
+    ExpressivePill(
         onClick = onClick,
-        label = {
-            Text(
-                stringResource(Res.string.team_chip),
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
+        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = description },
+        containerColor = scheme.surfaceBright,
+        contentColor = scheme.onSurfaceVariant,
+        borderColor = scheme.outlineVariant.copy(alpha = 0.55f),
         leadingIcon = {
             Icon(DsIcons.Diversity3, contentDescription = null, modifier = Modifier.size(18.dp))
         },
-        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = description },
-    )
+    ) {
+        Text(
+            stringResource(Res.string.team_chip),
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }

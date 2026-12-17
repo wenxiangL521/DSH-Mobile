@@ -109,4 +109,10 @@
     <string name="hs_group_tools">Инструменты</string>
     <string name="hs_group_agent">Агент</string>
     <string name="hs_group_data">Данные</string>
+    <string name="hs_page_action_cards">Персонализированные рекомендации</string>
+    <string name="hs_page_action_cards_desc">Показывать карточки рекомендаций под ответами.</string>
+    <string name="hs_page_connection">Подключение</string>
+    <string name="hs_page_connection_desc">Настройки подключения этого harness.</string>
+    <string name="hs_f_action_cards">Персонализированные рекомендации</string>
+    <string name="hs_f_action_cards_hint">Карточки под ответами</string>
 </resources>

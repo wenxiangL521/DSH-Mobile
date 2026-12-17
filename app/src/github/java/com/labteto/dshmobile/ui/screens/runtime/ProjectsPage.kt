@@ -28,7 +28,6 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.FolderOpen
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalButton
@@ -41,6 +40,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -52,7 +53,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,6 +64,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -91,12 +92,23 @@ import kotlinx.coroutines.launch
  * everything to do with one (start a session, open it in Files, share it as a zip, save a copy,
  * rename, delete), plus the four ways to start a new one.
  *
- * Standard Material 3 structure: a TopAppBar, one Card of start actions, the active job card, and
+ * Standard Material 3 structure: a LargeTopAppBar, one Card of start actions, the active job card, and
  * one Card of project ListItems whose overflow opens an M3 DropdownMenu.
  */
 @Composable
 internal fun ProjectsPage(operations: ProjectOperations, onClose: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
+        snapAnimationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+    )
+    val buttonColors = IconButtonDefaults.filledTonalIconButtonColors(
+        containerColor = colors.surfaceContainerHighest,
+        contentColor = colors.onSurfaceVariant,
+    )
+    val buttonShapes = IconButtonDefaults.shapes(
+        shape = IconButtonDefaults.smallRoundShape,
+        pressedShape = IconButtonDefaults.smallPressedShape,
+    )
     val context = LocalContext.current
     val haptics = rememberDsHaptics()
     val snackbar = remember { SnackbarHostState() }
@@ -119,16 +131,19 @@ internal fun ProjectsPage(operations: ProjectOperations, onClose: () -> Unit) {
 
     FullScreenDialog(
         onDismissRequest = page::hide,
-        containerColor = colors.surfaceContainerLow,
+        containerColor = colors.surfaceContainer,
         visibleState = page.state,
         onWindowReady = page::show,
     ) {
         Scaffold(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            containerColor = colors.surfaceContainerLow,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            containerColor = colors.surfaceContainer,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
-                TopAppBar(
+                LargeTopAppBar(
                     title = {
                         Text(
                             stringResource(R.string.projects_title),
@@ -139,14 +154,26 @@ internal fun ProjectsPage(operations: ProjectOperations, onClose: () -> Unit) {
                         )
                     },
                     navigationIcon = {
-                        FilledTonalIconButton(onClick = page::hide) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                        FilledTonalIconButton(
+                            onClick = page::hide,
+                            shapes = buttonShapes,
+                            colors = buttonColors,
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.common_back),
+                                modifier = Modifier.size(18.dp),
+                            )
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = colors.surfaceContainerLow,
-                        scrolledContainerColor = colors.surfaceContainerLow,
+                        containerColor = colors.surfaceContainer,
+                        scrolledContainerColor = colors.surfaceContainer,
+                        titleContentColor = colors.onSurface,
+                        navigationIconContentColor = colors.onSurfaceVariant,
+                        actionIconContentColor = colors.onSurfaceVariant,
                     ),
+                    scrollBehavior = scrollBehavior,
                     windowInsets = WindowInsets(0, 0, 0, 0),
                 )
             },

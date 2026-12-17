@@ -1,3 +1,8 @@
+@file:OptIn(
+    androidx.compose.material3.ExperimentalMaterial3Api::class,
+    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
+)
+
 package com.labteto.dshmobile.ui.screens.main
 
 import androidx.compose.animation.AnimatedVisibility
@@ -51,13 +56,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -153,7 +158,7 @@ private val ComposerCardPadding = PaddingValues(start = 12.dp, end = 8.dp, top =
 private val ActionRowMinHeight = 48.dp
 private val ComposerGutter = 8.dp
 private val TrayOverlap = 16.dp
-private val TrayShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+private val TrayShape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
 private val ChipHeight = 48.dp
 private val WindowSettleMillis = 120L
 
@@ -365,9 +370,9 @@ fun Composer(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth().animateContentSize(),
-            shape = MaterialTheme.shapes.large,
-            color = scheme.surfaceContainerLow,
-            border = BorderStroke(1.dp, if (fieldFocused) scheme.primary else scheme.outlineVariant),
+            shape = RoundedCornerShape(26.dp),
+            color = scheme.surfaceBright,
+            border = BorderStroke(1.dp, if (fieldFocused) scheme.primary else scheme.outlineVariant.copy(alpha = 0.55f)),
             shadowElevation = if (lifted) 6.dp else 0.dp,
         ) {
             BoxWithConstraints {
@@ -394,14 +399,16 @@ fun Composer(
                                     val type = referenceKindLabel(reference.kind)
                                     val openLabel = stringResource(Res.string.ux_b_open_reference, type, reference.label)
                                     Surface(
-                                        shape = MaterialTheme.shapes.small,
-                                        color = scheme.surfaceContainerHigh,
+                                        shape = CircleShape,
+                                        color = scheme.surfaceContainerHighest,
+                                        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.55f)),
                                     ) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Row(
                                                 Modifier
                                                     .heightIn(min = 48.dp)
                                                     .widthIn(min = 48.dp, max = 210.dp)
+                                                    .clip(CircleShape)
                                                     .clickable { onOpenReference(reference) }
                                                     .semantics(mergeDescendants = true) { contentDescription = openLabel }
                                                     .padding(horizontal = 8.dp),
@@ -549,7 +556,7 @@ fun Composer(
                     ) {
                         if (onOpenSheet != null) {
                             val commandsLabel = stringResource(Res.string.chat_composer_commands)
-                            FilledTonalIconButton(
+                            ExpressiveTonalIconButton(
                                 onClick = { haptics.tap(); onOpenSheet() },
                                 enabled = controlsEnabled,
                                 modifier = Modifier.semantics { contentDescription = commandsLabel },
@@ -560,7 +567,7 @@ fun Composer(
 
                         if (onAddReference != null) {
                             val addLabel = stringResource(Res.string.harness_add_reference)
-                            FilledTonalIconButton(
+                            ExpressiveTonalIconButton(
                                 onClick = { haptics.tap(); onAddReference() },
                                 enabled = controlsEnabled,
                                 modifier = Modifier.semantics { contentDescription = addLabel },
@@ -696,6 +703,10 @@ fun Composer(
                                     onStop()
                                 },
                                 modifier = Modifier.semantics { contentDescription = stopLabel },
+                                shapes = IconButtonDefaults.shapes(
+                                    shape = IconButtonDefaults.smallRoundShape,
+                                    pressedShape = IconButtonDefaults.smallPressedShape,
+                                ),
                                 colors = IconButtonDefaults.filledIconButtonColors(
                                     containerColor = scheme.error,
                                     contentColor = scheme.onError,
@@ -758,6 +769,10 @@ private fun SendButton(
             onClick = onClick,
             enabled = enabled,
             modifier = modifier.semantics { contentDescription = description },
+            shapes = IconButtonDefaults.shapes(
+                shape = IconButtonDefaults.smallRoundShape,
+                pressedShape = IconButtonDefaults.smallPressedShape,
+            ),
             colors = IconButtonDefaults.filledIconButtonColors(
                 containerColor = background,
                 contentColor = tint,
@@ -856,7 +871,7 @@ private fun FullScreenComposer(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             val backLabel = stringResource(Res.string.common_back)
-            IconButton(
+            ExpressiveTonalIconButton(
                 onClick = onDismiss,
                 modifier = Modifier.semantics { contentDescription = backLabel },
             ) {
@@ -872,7 +887,7 @@ private fun FullScreenComposer(
             )
             if (onAddReference != null) {
                 val addLabel = stringResource(Res.string.harness_add_reference)
-                FilledTonalIconButton(
+                ExpressiveTonalIconButton(
                     onClick = { haptics.tap(); onAddReference() },
                     enabled = enabled,
                     modifier = Modifier.semantics { contentDescription = addLabel },
@@ -882,7 +897,7 @@ private fun FullScreenComposer(
             }
             if (onAttachFile != null) {
                 val attachLabel = stringResource(Res.string.chat_composer_attach_file)
-                FilledTonalIconButton(
+                ExpressiveTonalIconButton(
                     onClick = { haptics.tap(); onAttachFile() },
                     enabled = enabled,
                     modifier = Modifier.semantics { contentDescription = attachLabel },
@@ -902,6 +917,10 @@ private fun FullScreenComposer(
                 onClick = onSend,
                 enabled = canSend,
                 modifier = Modifier.semantics { contentDescription = sendLabel },
+                shapes = IconButtonDefaults.shapes(
+                    shape = IconButtonDefaults.smallRoundShape,
+                    pressedShape = IconButtonDefaults.smallPressedShape,
+                ),
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = scheme.primary,
                     contentColor = scheme.onPrimary,
@@ -918,9 +937,9 @@ private fun FullScreenComposer(
         ) {
             Surface(
                 modifier = Modifier.fillMaxSize(),
-                shape = MaterialTheme.shapes.large,
-                color = scheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, scheme.outlineVariant),
+                shape = RoundedCornerShape(22.dp),
+                color = scheme.surfaceBright,
+                border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.55f)),
             ) {
                 TextField(
                     value = value,
@@ -987,8 +1006,8 @@ private fun FullScreenPage(
         }
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = scheme.background,
-            contentColor = scheme.onBackground,
+            color = scheme.surfaceContainerLow,
+            contentColor = scheme.onSurface,
         ) {
             AnimatedVisibility(
                 visibleState = visibleState,
@@ -1037,22 +1056,25 @@ private fun PermissionChip(
         if (iconOnly) {
             // No room for the preset name in a bar of icons, so the shield carries the mode twice
             // over: the colour a glance can read, and a description a screen reader can.
-            IconButton(
+            ExpressiveTonalIconButton(
                 onClick = {
                     haptics.tap()
                     menuOpen = true
                 },
                 enabled = enabled,
                 modifier = Modifier.semantics { contentDescription = label },
+                containerColor = if (effective == FULL_ACCESS_PRESET) scheme.tertiaryContainer else scheme.surfaceContainerHighest,
+                contentColor = if (effective == FULL_ACCESS_PRESET) scheme.onTertiaryContainer else scheme.onSurfaceVariant,
             ) {
                 Icon(
                     DsIcons.Shield,
                     contentDescription = null,
-                    tint = if (effective == FULL_ACCESS_PRESET) scheme.tertiary else scheme.onSurfaceVariant,
+                    tint = if (effective == FULL_ACCESS_PRESET) scheme.onTertiaryContainer else scheme.onSurfaceVariant,
                     modifier = Modifier.size(22.dp),
                 )
             }
         } else {
+            val fullAccess = effective == FULL_ACCESS_PRESET
             AssistChip(
                 onClick = {
                     haptics.tap()
@@ -1061,6 +1083,16 @@ private fun PermissionChip(
                 // Never gated on pending: the switch in flight always ends, and a chip that went
                 // dead while it waited took the whole control with it. A second pick replaces the first.
                 enabled = enabled,
+                shape = CircleShape,
+                colors = AssistChipDefaults.assistChipColors(
+                    containerColor = if (fullAccess) scheme.tertiaryContainer else scheme.surfaceContainerHigh,
+                    labelColor = if (fullAccess) scheme.onTertiaryContainer else scheme.onSurface,
+                    leadingIconContentColor = if (fullAccess) scheme.onTertiaryContainer else scheme.onSurfaceVariant,
+                ),
+                border = AssistChipDefaults.assistChipBorder(
+                    enabled = enabled,
+                    borderColor = if (fullAccess) scheme.tertiary.copy(alpha = 0.35f) else scheme.outlineVariant.copy(alpha = 0.55f),
+                ),
                 label = {
                     Text(
                         label,
@@ -1081,7 +1113,7 @@ private fun PermissionChip(
                         Icon(
                             DsIcons.Shield,
                             contentDescription = null,
-                            tint = if (effective == FULL_ACCESS_PRESET) scheme.tertiary else scheme.onSurfaceVariant,
+                            tint = if (fullAccess) scheme.onTertiaryContainer else scheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp),
                         )
                     }
@@ -1242,8 +1274,8 @@ private fun AttachmentTray(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = TrayShape,
-            color = scheme.surfaceContainerHigh,
-            border = BorderStroke(1.dp, scheme.outlineVariant),
+            color = scheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.55f)),
         ) {
             val keys = remember(shown) { attachmentKeys(shown) }
             val trayState = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -1299,9 +1331,9 @@ private fun AttachmentChip(
     val failed = (attachment as? PendingAttachment.File)?.state is FileUploadState.Failed
     Surface(
         modifier = modifier.height(ChipHeight),
-        shape = MaterialTheme.shapes.medium,
-        color = scheme.surfaceContainerHighest,
-        border = BorderStroke(1.dp, if (failed) scheme.error else scheme.outlineVariant),
+        shape = RoundedCornerShape(16.dp),
+        color = scheme.surfaceBright,
+        border = BorderStroke(1.dp, if (failed) scheme.error else scheme.outlineVariant.copy(alpha = 0.55f)),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             when (attachment) {

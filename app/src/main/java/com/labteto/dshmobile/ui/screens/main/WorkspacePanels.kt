@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package com.labteto.dshmobile.ui.screens.main
 
@@ -35,8 +35,11 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -46,7 +49,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -60,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -86,7 +89,7 @@ internal fun <T> RpcResult<T>.requireValue(): T = when (this) {
     is RpcResult.Err -> throw IllegalStateException("${error.code}: ${error.message}")
 }
 
-/** The workspace, full screen, built on Material 3 [Scaffold] and [TopAppBar]. */
+/** The workspace, full screen, built on Material 3 [Scaffold] and [LargeTopAppBar]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun WorkspacePanels(
@@ -127,16 +130,30 @@ internal fun WorkspacePanels(
         }
     }
     BackHandler(enabled = true, onBack = back)
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
+        snapAnimationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+    )
+    val buttonColors = IconButtonDefaults.filledTonalIconButtonColors(
+        containerColor = scheme.surfaceContainerHighest,
+        contentColor = scheme.onSurfaceVariant,
+    )
+    val buttonShapes = IconButtonDefaults.shapes(
+        shape = IconButtonDefaults.smallRoundShape,
+        pressedShape = IconButtonDefaults.smallPressedShape,
+    )
     Scaffold(
-        modifier = Modifier.fillMaxSize().imePadding(),
-        containerColor = scheme.background,
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = scheme.surfaceContainer,
         topBar = {
-            TopAppBar(
+            LargeTopAppBar(
                 title = {
                     Column(Modifier.fillMaxWidth()) {
                         Text(
                             stringResource(R.string.panel_workspace),
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.titleLargeEmphasized,
                             color = scheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -145,7 +162,7 @@ internal fun WorkspacePanels(
                         cwd?.let {
                             Text(
                                 technicalDisplay(it),
-                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                                 color = scheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -154,35 +171,45 @@ internal fun WorkspacePanels(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = close) {
+                    FilledTonalIconButton(
+                        onClick = close,
+                        shapes = buttonShapes,
+                        colors = buttonColors,
+                    ) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.common_back),
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 },
                 actions = {
                     if (state.section == 0) {
-                        IconButton(
+                        FilledTonalIconButton(
                             onClick = {
                                 searchOpen = !searchOpen
                                 if (!searchOpen) query = ""
                             },
+                            shapes = buttonShapes,
+                            colors = buttonColors,
                         ) {
                             Icon(
                                 if (searchOpen) Icons.Filled.Close else FeatherIcons.Search,
                                 contentDescription = stringResource(if (searchOpen) R.string.common_close else R.string.ink_files_search_files),
                                 tint = if (searchOpen) scheme.primary else scheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
                             )
                         }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = scheme.background,
+                    containerColor = scheme.surfaceContainer,
+                    scrolledContainerColor = scheme.surfaceContainer,
                     titleContentColor = scheme.onSurface,
-                    navigationIconContentColor = scheme.onSurface,
-                    actionIconContentColor = scheme.onSurface,
+                    navigationIconContentColor = scheme.onSurfaceVariant,
+                    actionIconContentColor = scheme.onSurfaceVariant,
                 ),
+                scrollBehavior = scrollBehavior,
             )
         },
     ) { padding ->

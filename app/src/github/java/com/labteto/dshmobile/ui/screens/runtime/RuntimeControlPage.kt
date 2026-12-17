@@ -41,7 +41,6 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -51,7 +50,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -61,7 +61,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -75,6 +74,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -125,7 +125,7 @@ import kotlinx.coroutines.launch
  *
  * Information architecture: Overview (status and the actions for the current state), Actions
  * (command permission and projects), Storage, Settings (options, updates, keeping it alive) and
- * Log. Standard Material 3 Scaffold/TopAppBar/Card/ListItem/Switch/Button/AlertDialog components
+ * Log. Standard Material 3 Scaffold/LargeTopAppBar/Card/ListItem/Switch/Button/AlertDialog components
  * carry the page; the VNC-free runtime business state and callbacks are unchanged.
  *
  * Opened from Settings ("Harness on this phone") and from the Connect card. The auto-start switch is
@@ -151,6 +151,17 @@ internal fun RuntimeControlPage(
     scrollToLog: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
+        snapAnimationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+    )
+    val buttonColors = IconButtonDefaults.filledTonalIconButtonColors(
+        containerColor = colors.surfaceContainerHighest,
+        contentColor = colors.onSurfaceVariant,
+    )
+    val buttonShapes = IconButtonDefaults.shapes(
+        shape = IconButtonDefaults.smallRoundShape,
+        pressedShape = IconButtonDefaults.smallPressedShape,
+    )
     val haptics = rememberDsHaptics()
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -227,16 +238,19 @@ internal fun RuntimeControlPage(
 
     FullScreenDialog(
         onDismissRequest = page::hide,
-        containerColor = colors.surfaceContainerLow,
+        containerColor = colors.surfaceContainer,
         visibleState = page.state,
         onWindowReady = page::show,
     ) {
         Scaffold(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            containerColor = colors.surfaceContainerLow,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            containerColor = colors.surfaceContainer,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
-                TopAppBar(
+                LargeTopAppBar(
                     title = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
@@ -251,14 +265,26 @@ internal fun RuntimeControlPage(
                         }
                     },
                     navigationIcon = {
-                        FilledTonalIconButton(onClick = page::hide) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                        FilledTonalIconButton(
+                            onClick = page::hide,
+                            shapes = buttonShapes,
+                            colors = buttonColors,
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.common_back),
+                                modifier = Modifier.size(18.dp),
+                            )
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = colors.surfaceContainerLow,
-                        scrolledContainerColor = colors.surfaceContainerLow,
+                        containerColor = colors.surfaceContainer,
+                        scrolledContainerColor = colors.surfaceContainer,
+                        titleContentColor = colors.onSurface,
+                        navigationIconContentColor = colors.onSurfaceVariant,
+                        actionIconContentColor = colors.onSurfaceVariant,
                     ),
+                    scrollBehavior = scrollBehavior,
                     windowInsets = WindowInsets(0, 0, 0, 0),
                 )
             },
