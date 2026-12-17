@@ -105,4 +105,8 @@
     <string name="hs_fail_rejected">The harness didn\'t accept that. Your previous value is back.</string>
     <string name="hs_fail_conflict">This was changed somewhere else. Showing the latest value.</string>
     <string name="hs_fail_unreachable">Couldn\'t reach the harness. Nothing was changed.</string>
+    <string name="hs_group_account">Account</string>
+    <string name="hs_group_tools">Tools</string>
+    <string name="hs_group_agent">Agent</string>
+    <string name="hs_group_data">Data</string>
 </resources>

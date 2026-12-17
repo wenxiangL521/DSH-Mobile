@@ -10,7 +10,10 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import com.labteto.dshmobile.ui.components.clickable
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
@@ -19,6 +22,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DrawerValue
@@ -68,15 +72,12 @@ import com.labteto.dshmobile.ui.adaptive.planShell
 import com.labteto.dshmobile.ui.adaptive.rememberHinge
 import com.labteto.dshmobile.ui.adaptive.sessionListControl
 import com.labteto.dshmobile.ui.addons.UiAddonsChat
-import com.labteto.dshmobile.ui.components.DsIconButton
-import com.labteto.dshmobile.ui.components.DsToastHost
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
 import com.labteto.dshmobile.ui.components.rememberDsToast
 import com.labteto.dshmobile.ui.input.AppShortcut
 import com.labteto.dshmobile.ui.input.LocalShortcutRouter
 import com.labteto.dshmobile.ui.input.matchAppShortcut
 import com.labteto.dshmobile.ui.rememberChatPanePreferences
-import com.labteto.dshmobile.ui.theme.DsTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -125,6 +126,9 @@ fun MainScreen(onOpenSettings: () -> Unit) {
     // keeps these screens open, as the configChanges it does absorb keep everything else.
     var automationsOpen by rememberSaveable { mutableStateOf(false) }
     var automationSession by rememberSaveable { mutableStateOf<String?>(null) }
+    // The rail's New session and Search entries ask the drawer to open its dialog or search.
+    var newSessionRequest by remember { mutableStateOf(false) }
+    var searchRequest by remember { mutableStateOf(false) }
     // A subagent the Details panel asked to show. The transcript is the chat screen's sheet, so the
     // request travels from the panel to the chat through here and is cleared once the chat has it.
     var subagentRequest by remember { mutableStateOf<String?>(null) }
@@ -311,6 +315,15 @@ fun MainScreen(onOpenSettings: () -> Unit) {
             allowListReveal = !detailsOpen,
             resizeListEnabled = canPinList,
             drawerState = drawerState,
+            onRailNewSession = {
+                if (listDocked) listShown = true else scope.launch { drawerState.open() }
+                newSessionRequest = true
+            },
+            onRailSearch = {
+                if (listDocked) listShown = true else scope.launch { drawerState.open() }
+                searchRequest = true
+            },
+            onRailSettings = { currentOpenSettings.value() },
             listShown = listShown,
             detailsShown = detailsShown,
             overlayList = overlayList,
@@ -337,19 +350,26 @@ fun MainScreen(onOpenSettings: () -> Unit) {
                     onOpenSettings = { currentOpenSettings.value() },
                     onOpenAutomations = { automationSession = null; automationsOpen = true; closeList() },
                     pinControl = if (!canPinList) null else { {
-                        DsIconButton(
-                            icon = if (listPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
-                            contentDescription = stringResource(if (listPinned) R.string.chatlist_unpin else R.string.chatlist_pin),
-                            onClick = {
-                                val pinned = !listPinned
+                        IconToggleButton(
+                            checked = listPinned,
+                            onCheckedChange = { pinned ->
                                 scope.launch { panePrefs.setListPinned(pinned) }
                                 listShown = true
                                 if (pinned) scope.launch { drawerState.open() }
                             },
                             modifier = Modifier.rotate(if (listPinned) 0f else 45f),
-                            selected = listPinned,
-                        )
+                        ) {
+                            Icon(
+                                if (listPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
+                                contentDescription = stringResource(if (listPinned) R.string.chatlist_unpin else R.string.chatlist_pin),
+                                tint = if (listPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     } },
+                    newSessionRequest = newSessionRequest,
+                    onNewSessionRequestHandled = { newSessionRequest = false },
+                    searchRequest = searchRequest,
+                    onSearchRequestHandled = { searchRequest = false },
                 )
             },
             details = { detailsContent(Modifier.fillMaxHeight(), true) },
@@ -418,7 +438,7 @@ private fun ChatWithDetailsOverlay(
         UiAddonsChat(covered = drawerOverChat) {
             Box(Modifier.fillMaxSize()) {
                 chat()
-                DsToastHost(toast, Modifier.align(Alignment.TopCenter))
+                M3ToastHost(toast, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
             }
         }
         return
@@ -508,7 +528,7 @@ private fun ChatWithDetailsOverlay(
                     Modifier
                         .fillMaxSize()
                         .graphicsLayer { alpha = progress }
-                        .background(DsTheme.colors.overlayMask)
+                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -540,7 +560,7 @@ private fun ChatWithDetailsOverlay(
                     throw cancelled
                 }
             }
-            DsToastHost(toast, Modifier.align(Alignment.TopCenter))
+            M3ToastHost(toast, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
         }
     }
     }

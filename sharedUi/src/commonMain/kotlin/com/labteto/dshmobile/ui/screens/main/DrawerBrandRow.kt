@@ -1,34 +1,45 @@
 package com.labteto.dshmobile.ui.screens.main
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.connection.ConnectionPhase
 import com.labteto.dshmobile.shared.resources.Res
 import com.labteto.dshmobile.shared.resources.common_offline
 import com.labteto.dshmobile.shared.resources.settings_title
-import com.labteto.dshmobile.ui.components.DsIconButton
 import com.labteto.dshmobile.ui.components.DsIcons
 import com.labteto.dshmobile.ui.components.MascotMark
 import com.labteto.dshmobile.ui.components.MascotState
-import com.labteto.dshmobile.ui.theme.DsSizes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import org.jetbrains.compose.resources.stringResource
+
+/** The minimum touch target, as Material 3 defines it. */
+internal val ShellTouchTarget = 48.dp
 
 /** How wide the harness pill may grow. */
 internal val HarnessPillMaxWidth = 168.dp
@@ -49,18 +60,15 @@ internal val BrandMark = 30.dp
 internal fun harnessPillNaturalWidth(label: Dp, hasCaret: Boolean): Dp {
     val caret = if (hasCaret) HarnessPillGap + HarnessPillCaret else 0.dp
     val wanted = HarnessPillPadding * 2 + HarnessPillDot + HarnessPillGap + label + caret
-    return wanted.coerceIn(DsSizes.touchTarget, HarnessPillMaxWidth)
+    return wanted.coerceIn(ShellTouchTarget, HarnessPillMaxWidth)
 }
 
 /**
  * Whether the "DSH" wordmark has room on the brand row beside the mascot, the harness pill (at
  * [pill]) and the Settings action ([actionWidth], 0 when there is none), with [gap] between them.
  *
- * The wordmark is the first thing to give way. The mascot already names the app; the pill carries
- * the host's name and its state; and the gear is the only way into Settings from here, so it is
- * never traded for anything. Only when the wordmark would squeeze the pill is it dropped, so a
- * pane that fits everything today (a phone's drawer, the docked list at the normal text size) looks
- * exactly as it did.
+ * The wordmark is the first thing to give way: the mascot already names the app, the pill carries
+ * the host's name and its state, and the gear is the only way into Settings from here.
  */
 internal fun brandShowsWordmark(rowWidth: Dp, wordmark: Dp, pill: Dp, gap: Dp, actionWidth: Dp): Boolean {
     val action = if (actionWidth > 0.dp) gap + actionWidth else 0.dp
@@ -76,18 +84,11 @@ internal fun harnessPillLabel(name: String, phase: ConnectionPhase): String =
  * The top row of the drawer: the mascot and "DSH", the connected harness, and the Settings gear.
  *
  * The gear is laid out before anything else, so it keeps its 48dp target at the row's end whatever the
- * pane's width and the text size are. It used to be the last child of a plain row, which only gave it
- * what the wordmark and the pill left over: in the docked list of a landscape phone (about 225 to
- * 270dp of content) at a larger text size the pill and the wordmark ate the row and the gear was
- * pushed past the pane's edge. Now the pill takes whatever is left and shortens its label with an
+ * pane's width and the text size are. The pill takes whatever is left and shortens its label with an
  * ellipsis, and the wordmark drops out first when it would squeeze the pill ([brandShowsWordmark]).
  *
  * [onPill] and [onSettings] are null where the platform has no Settings to open: the pill then only
  * reports, and there is no gear.
- *
- * [pinControl], where the host has a pinnable list, is drawn between the pill and the gear: the
- * pane's own action for keeping the list docked. Its touch target is counted before the wordmark
- * decision, so a pane that fit everything without it drops the wordmark rather than the pin.
  */
 @Composable
 fun DrawerBrandRow(
@@ -98,41 +99,42 @@ fun DrawerBrandRow(
     modifier: Modifier = Modifier,
     pinControl: (@Composable () -> Unit)? = null,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val label = harnessPillLabel(hostName, phase)
     val wordmarkStart = 2.dp
+    val gap = 4.dp
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val showWordmark = remember(maxWidth, label, onPill != null, onSettings != null, pinControl != null, density.density, density.fontScale, measurer) {
             fun widthOf(text: String, style: TextStyle): Dp = with(density) {
                 measurer.measure(text, style, softWrap = false, maxLines = 1).size.width.toDp()
             }
-            // The pin and the gear each take a touch target, with the row's gap around each.
-            val pinnedAction = if (pinControl != null) DsSpacing.xsmall + DsSizes.touchTarget else 0.dp
+            val pinnedAction = if (pinControl != null) gap + ShellTouchTarget else 0.dp
             brandShowsWordmark(
                 rowWidth = maxWidth,
-                wordmark = widthOf("DSH", DsType.large20) + wordmarkStart,
-                pill = harnessPillNaturalWidth(widthOf(label, DsType.small13Strong), hasCaret = onPill != null),
-                gap = DsSpacing.xsmall,
-                actionWidth = pinnedAction + (if (onSettings != null) DsSizes.touchTarget else 0.dp),
+                wordmark = widthOf("DSH", typography.titleLarge) + wordmarkStart,
+                pill = harnessPillNaturalWidth(widthOf(label, typography.labelLarge), hasCaret = onPill != null),
+                gap = gap,
+                actionWidth = pinnedAction + (if (onSettings != null) ShellTouchTarget else 0.dp),
             )
         }
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
+            horizontalArrangement = Arrangement.spacedBy(gap),
         ) {
             Row(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
+                horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
                 MascotMark(state = MascotState.Idle, size = BrandMark)
                 if (showWordmark) {
                     Text(
                         "DSH",
-                        style = DsType.large20,
-                        color = colors.labelPrimary,
+                        style = typography.titleLarge,
+                        color = scheme.onSurface,
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier.padding(start = wordmarkStart),
@@ -145,14 +147,76 @@ fun DrawerBrandRow(
             }
             pinControl?.invoke()
             if (onSettings != null) {
-                DsIconButton(
-                    icon = DsIcons.SettingsOutlined,
-                    contentDescription = stringResource(Res.string.settings_title),
-                    onClick = onSettings,
-                    tint = colors.labelTertiary,
-                    iconSize = 20.dp,
+                IconButton(onClick = onSettings) {
+                    Icon(
+                        DsIcons.SettingsOutlined,
+                        contentDescription = stringResource(Res.string.settings_title),
+                        tint = scheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The harness status pill: a tonal Material 3 surface with the connection dot, host label and caret. */
+@Composable
+internal fun HarnessPill(name: String, phase: ConnectionPhase, onClick: (() -> Unit)?) {
+    val scheme = MaterialTheme.colorScheme
+    val dot = when (phase) {
+        ConnectionPhase.CONNECTED -> scheme.primary
+        ConnectionPhase.CONNECTING, ConnectionPhase.RECONNECTING -> scheme.tertiary
+        ConnectionPhase.DISCONNECTED -> scheme.outline
+    }
+    val label = harnessPillLabel(name, phase)
+    val content: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier.padding(horizontal = HarnessPillPadding, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(HarnessPillGap),
+        ) {
+            Box(
+                Modifier
+                    .size(HarnessPillDot)
+                    .clip(CircleShape)
+                    .then(Modifier.background(dot)),
+            )
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge,
+                color = scheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (onClick != null) {
+                Icon(
+                    DsIcons.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = scheme.onSurfaceVariant,
+                    modifier = Modifier.size(HarnessPillCaret),
                 )
             }
         }
+    }
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            modifier = Modifier
+                .widthIn(max = HarnessPillMaxWidth)
+                .minimumInteractiveComponentSize(),
+            shape = CircleShape,
+            color = scheme.surfaceContainerHigh,
+            contentColor = scheme.onSurfaceVariant,
+        ) { content() }
+    } else {
+        Surface(
+            modifier = Modifier
+                .widthIn(max = HarnessPillMaxWidth)
+                .heightIn(min = 40.dp),
+            shape = CircleShape,
+            color = scheme.surfaceContainerHigh,
+            contentColor = scheme.onSurfaceVariant,
+        ) { content() }
     }
 }

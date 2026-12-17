@@ -25,6 +25,7 @@
     <string name="connect_auto_last">Se reconnecter au dernier harness utilisé</string>
     <string name="connect_auto_lan">Connexion automatique au harness découvert sur le Wi-Fi</string>
     <string name="connect_auto_loopback">Connexion automatique au harness de cet appareil</string>
+    <string name="connect_auto_relay">Se connecter automatiquement à un relais appairé en Wi-Fi</string>
     <string name="connect_harness_home">Dossier personnel %1$s</string>
     <string name="connect_protocol_baseline">Protocole %1$s</string>
     <string name="connect_sign_in">Se connecter</string>

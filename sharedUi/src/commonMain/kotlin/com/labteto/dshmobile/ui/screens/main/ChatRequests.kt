@@ -1,5 +1,10 @@
 package com.labteto.dshmobile.ui.screens.main
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -28,9 +33,11 @@ import com.labteto.dshmobile.ui.components.PlanReviewPanel
 import com.labteto.dshmobile.ui.components.QuestionsPanel
 import com.labteto.dshmobile.ui.components.fillTemplate
 import com.labteto.dshmobile.ui.components.planReviewOf
-import com.labteto.dshmobile.ui.theme.DsAnimations
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+
+private val RequestEnter = fadeIn(tween(200)) + slideInVertically(tween(220)) { it / 8 }
+private val RequestExit = fadeOut(tween(140)) + slideOutVertically(tween(160)) { it / 8 }
 
 /**
  * What the harness is waiting on the reader for, above the composer: the open session's approval, its question batch
@@ -67,7 +74,7 @@ fun ColumnScope.ChatRequests(gutter: Dp, toast: (String) -> Unit) {
     }
 
     val approval = pendingApproval?.takeIf { it.sessionId == currentSessionId }
-    AnimatedPresence(approval, enter = DsAnimations.cardEnter, exit = DsAnimations.cardExit) { approval ->
+    AnimatedPresence(approval, enter = RequestEnter, exit = RequestExit) { approval ->
         // A refusal is said out loud here rather than swallowed, for the reason [refusalOf]
         // gives: the host's wait — and the tool call behind it — stays open, and a panel
         // that reported nothing would read as two buttons that do nothing.
@@ -87,7 +94,7 @@ fun ColumnScope.ChatRequests(gutter: Dp, toast: (String) -> Unit) {
         )
     }
     val questions = pendingQuestions?.takeIf { it.sessionId == currentSessionId }
-    AnimatedPresence(questions, enter = DsAnimations.cardEnter, exit = DsAnimations.cardExit) { questions ->
+    AnimatedPresence(questions, enter = RequestEnter, exit = RequestExit) { questions ->
         var planBusy by remember(questions.rpcId) { mutableStateOf(false) }
         // A plan review rides the question channel but is a different decision, so it gets
         // the card built for it. The narrowing decides which — and hands back anything the

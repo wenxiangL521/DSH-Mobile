@@ -1,25 +1,24 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.labteto.dshmobile.ui.screens.main
 
 import android.annotation.SuppressLint
 import android.webkit.*
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import com.labteto.dshmobile.ui.components.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,22 +30,9 @@ import com.labteto.dshmobile.data.SessionStore
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonSize
-import com.labteto.dshmobile.ui.components.DsButtonVariant
-import com.labteto.dshmobile.ui.components.DsDialog
-import com.labteto.dshmobile.ui.components.inkFieldFrame
-import com.labteto.dshmobile.ui.components.DsIconButton
-import com.labteto.dshmobile.ui.components.DsPill
 import com.labteto.dshmobile.ui.components.EmptyHero
 import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSizes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsType
-import com.labteto.dshmobile.ui.theme.DsTheme
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.serialization.json.*
@@ -88,36 +74,40 @@ internal fun TerminalPanel(store: SessionStore, state: PanelState, modifier: Mod
         if (state.terminals.none { it.id == state.selectedTerminal }) state.selectedTerminal = state.terminals.firstOrNull()?.id
     }
     LaunchedEffect(key) { operation { refresh() } }
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     // The raw Material dropdown item has no haptic vocabulary of its own.
     val haptics = rememberDsHaptics()
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Shell strip: the shell the next terminal opens with, then its own actions.
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DsSpacing.xsmall)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Box {
-                DsPill(
-                    text = state.shells.firstOrNull { it.path == state.shellPath }?.name ?: stringResource(R.string.terminal_shell),
+                FilterChip(
                     selected = true,
-                    onClick = {
-                        if (!busy) {
-                            shellMenu = true
-                        }
+                    onClick = { if (!busy) shellMenu = true },
+                    label = {
+                        Text(
+                            state.shells.firstOrNull { it.path == state.shellPath }?.name ?: stringResource(R.string.terminal_shell),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     },
+                    enabled = !busy,
                 )
-                DropdownMenu(shellMenu, { shellMenu = false }) {
+                DropdownMenu(expanded = shellMenu, onDismissRequest = { shellMenu = false }) {
                     state.shells.forEach { shell ->
-                        DropdownMenuItem(text = { Text(shell.name, color = colors.labelPrimary) }, onClick = {
-                            haptics.selection()
-                            state.shellPath = shell.path
-                            shellMenu = false
-                        })
+                        DropdownMenuItem(
+                            text = { Text(shell.name, style = MaterialTheme.typography.bodyMedium) },
+                            onClick = {
+                                haptics.selection()
+                                state.shellPath = shell.path
+                                shellMenu = false
+                            },
+                        )
                     }
                 }
             }
             Spacer(Modifier.weight(1f))
-            DsIconButton(
-                icon = Icons.Filled.Add,
-                contentDescription = stringResource(R.string.terminal_new),
+            IconButton(
                 onClick = {
                     operation {
                         val api = store.apiForHost(key.host) ?: error(context.getString(R.string.common_offline))
@@ -127,52 +117,47 @@ internal fun TerminalPanel(store: SessionStore, state: PanelState, modifier: Mod
                     }
                 },
                 enabled = !busy,
-                tint = colors.accent,
-            )
-            DsIconButton(
-                icon = FeatherIcons.RefreshCw,
-                contentDescription = stringResource(R.string.common_retry),
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.terminal_new), tint = scheme.primary)
+            }
+            IconButton(
                 onClick = { operation { refresh() } },
                 enabled = !busy,
-                iconSize = 18.dp,
-            )
+            ) {
+                Icon(FeatherIcons.RefreshCw, contentDescription = stringResource(R.string.common_retry), modifier = Modifier.size(20.dp))
+            }
         }
-        // Open terminals as pills; the live one is selected.
+        // Open terminals as filter chips; the live one is selected.
         if (state.terminals.isNotEmpty()) {
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 state.terminals.forEach { terminal ->
-                    DsPill(
-                        text = terminal.title,
+                    FilterChip(
                         selected = terminal.id == state.selectedTerminal,
-                        onClick = {
-                            state.selectedTerminal = terminal.id
-                        },
+                        onClick = { state.selectedTerminal = terminal.id },
+                        label = { Text(terminal.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )
                 }
             }
         }
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = colors.accent, trackColor = colors.borderL1)
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         error?.let { message ->
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(DsShapes.code)
-                    .background(colors.errorTertiary)
-                    .border(1.dp, colors.errorBorder, DsShapes.code)
-                    .padding(DsSpacing.medium),
-                verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.small,
+                color = scheme.errorContainer,
             ) {
-                Text(message, style = DsType.small13, color = colors.error, softWrap = true)
-                DsButton(
-                    text = stringResource(R.string.common_retry),
-                    onClick = { operation { refresh() } },
-                    enabled = !busy,
-                    variant = DsButtonVariant.Outline,
-                    size = DsButtonSize.Small,
-                )
+                Column(
+                    Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(message, style = MaterialTheme.typography.bodySmall, color = scheme.onErrorContainer, softWrap = true)
+                    OutlinedButton(onClick = { operation { refresh() } }, enabled = !busy) {
+                        Text(stringResource(R.string.common_retry))
+                    }
+                }
             }
         }
         val terminal = state.terminals.firstOrNull { it.id == state.selectedTerminal }
@@ -182,22 +167,16 @@ internal fun TerminalPanel(store: SessionStore, state: PanelState, modifier: Mod
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     terminal.title,
-                    style = DsType.rowTitle,
-                    color = colors.labelPrimary,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = scheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                DsIconButton(
-                    icon = FeatherIcons.Edit3,
-                    contentDescription = stringResource(R.string.common_rename),
-                    onClick = { rename = terminal.title },
-                    iconSize = 18.dp,
-                )
-                DsIconButton(
-                    icon = Icons.Filled.Close,
-                    contentDescription = stringResource(R.string.common_close),
-                    enabled = !busy,
+                IconButton(onClick = { rename = terminal.title }) {
+                    Icon(FeatherIcons.Edit3, contentDescription = stringResource(R.string.common_rename), modifier = Modifier.size(20.dp))
+                }
+                IconButton(
                     onClick = {
                         operation {
                             store.apiForHost(key.host)?.terminalClose(key.sessionId, terminal.id)?.requireValue()
@@ -205,43 +184,45 @@ internal fun TerminalPanel(store: SessionStore, state: PanelState, modifier: Mod
                             refresh()
                         }
                     },
-                    iconSize = 18.dp,
-                )
+                    enabled = !busy,
+                ) {
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.common_close), modifier = Modifier.size(20.dp))
+                }
             }
             key(terminal.id) { TerminalScreen(store, key, terminal, Modifier.weight(1f)) }
             rename?.let { title ->
-                DsDialog(stringResource(R.string.common_rename), { if (!busy) rename = null }) {
-                    TextField(
-                        value = title,
-                        onValueChange = { rename = it },
-                        modifier = Modifier.fillMaxWidth().inkFieldFrame(),
-                        singleLine = true,
-                        label = { Text(stringResource(R.string.common_rename), style = DsType.caption11) },
-                        textStyle = DsType.mono13,
-                        colors = dialogTextFieldColors(),
-                        shape = DsShapes.control,
-                    )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
-                        DsButton(
-                            text = stringResource(R.string.common_save),
+                AlertDialog(
+                    onDismissRequest = { if (!busy) rename = null },
+                    title = { Text(stringResource(R.string.common_rename), style = MaterialTheme.typography.titleLarge) },
+                    text = {
+                        OutlinedTextField(
+                            value = title,
+                            onValueChange = { rename = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.common_rename)) },
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                            shape = MaterialTheme.shapes.small,
+                        )
+                    },
+                    confirmButton = {
+                        Button(
                             onClick = {
-                                    operation {
+                                operation {
                                     store.apiForHost(key.host)?.terminalRename(key.sessionId, terminal.id, title)?.requireValue()
                                         ?: error(context.getString(R.string.common_offline))
                                     rename = null; refresh()
                                 }
                             },
                             enabled = title.isNotBlank() && title.length <= 120 && !busy,
-                            variant = DsButtonVariant.Primary,
-                        )
-                        DsButton(
-                            text = stringResource(R.string.common_cancel),
-                            onClick = { rename = null },
-                            enabled = !busy,
-                            variant = DsButtonVariant.Outline,
-                        )
-                    }
-                }
+                        ) { Text(stringResource(R.string.common_save)) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { rename = null }, enabled = !busy) {
+                            Text(stringResource(R.string.common_cancel))
+                        }
+                    },
+                )
             }
         }
     }
@@ -266,11 +247,11 @@ private fun TerminalScreen(store: SessionStore, key: ComposerKey, initial: WebTe
     var environment by remember { mutableStateOf<TerminalEnvironment?>(null) }
     val attachmentId = remember(reconnect) { UUID.randomUUID().toString() }
     val input = remember { Channel<String>(64) }
-    val colors = DsTheme.colors
-    // The xterm palette follows the Ink tokens: the mouse surface is the code-block colour, text is
-    // the primary label. The same values are pushed into the page's setTheme() as it changes.
-    val background = "#%06x".format(colors.codeBlockBg.toArgb() and 0xffffff)
-    val foreground = "#%06x".format(colors.labelPrimary.toArgb() and 0xffffff)
+    val scheme = MaterialTheme.colorScheme
+    // The xterm palette follows the Material colour roles: the surface is the lowest container,
+    // text is onSurface. The same values are pushed into the page's setTheme() as it changes.
+    val background = "#%06x".format(scheme.surfaceContainerLowest.toArgb() and 0xffffff)
+    val foreground = "#%06x".format(scheme.onSurface.toArgb() and 0xffffff)
     val view = remember {
         WebView.setWebContentsDebuggingEnabled(com.labteto.dshmobile.BuildConfig.DEBUG)
         WebView(context).apply {
@@ -385,44 +366,41 @@ private fun TerminalScreen(store: SessionStore, key: ComposerKey, initial: WebTe
         catch (_: Exception) { /* No retention service composed, or the terminal is already gone. */ }
     }
 
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (!connected || !writable) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(DsShapes.code)
-                    .background(colors.bgLayer2)
-                    .border(1.dp, colors.borderL1, DsShapes.code)
-                    .padding(start = DsSpacing.medium, end = DsSpacing.small, top = DsSpacing.tiny, bottom = DsSpacing.tiny),
-                verticalAlignment = Alignment.CenterVertically,
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.small,
+                color = scheme.surfaceContainer,
             ) {
-                Text(
-                    if (connected) stringResource(R.string.terminal_readonly) else stringResource(R.string.common_offline),
-                    style = DsType.small13,
-                    color = colors.labelSecondary,
-                    modifier = Modifier.weight(1f),
-                )
-                DsButton(
-                    text = stringResource(if (connected) R.string.terminal_control else R.string.common_retry),
-                    onClick = { reconnect++ },
-                    variant = DsButtonVariant.Outline,
-                    size = DsButtonSize.Small,
-                )
+                Row(
+                    Modifier.padding(start = 12.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        if (connected) stringResource(R.string.terminal_readonly) else stringResource(R.string.common_offline),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedButton(onClick = { reconnect++ }) {
+                        Text(stringResource(if (connected) R.string.terminal_control else R.string.common_retry))
+                    }
+                }
             }
         }
         if (info.state != "running") {
             val label = stringResource(if (info.state == "failed") R.string.common_error else R.string.chat_stopped) +
                 (info.exitCode?.let { " ($it)" } ?: "")
-            Text(label, style = DsType.small13, color = colors.labelSecondary, softWrap = true)
+            Text(label, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, softWrap = true)
         }
-        error?.let { Text(it, style = DsType.small13, color = colors.error, softWrap = true) }
+        error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.error, softWrap = true) }
         Box(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .clip(DsShapes.code)
-                .background(colors.codeBlockBg)
-                .border(1.dp, colors.borderL1, DsShapes.code),
+                .clip(MaterialTheme.shapes.small)
+                .background(scheme.surfaceContainerLowest),
         ) {
             AndroidView(factory = { view }, modifier = Modifier.fillMaxSize())
         }
@@ -439,14 +417,13 @@ private fun TerminalScreen(store: SessionStore, key: ComposerKey, initial: WebTe
 /** The keys a phone keyboard does not have; each writes an ordinary escape sequence. */
 @Composable
 private fun TerminalKeyRow(enabled: Boolean, onSend: (String) -> Unit) {
-    val colors = DsTheme.colors
     val haptics = rememberDsHaptics()
     Row(
         Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(bottom = DsSpacing.tiny),
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
+            .padding(bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TerminalKey(stringResource(R.string.ink_files_key_tab), enabled) { haptics.tap(); onSend("\t") }
@@ -461,33 +438,30 @@ private fun TerminalKeyRow(enabled: Boolean, onSend: (String) -> Unit) {
 
 @Composable
 private fun TerminalKey(label: String, enabled: Boolean, primary: Boolean = false, onClick: () -> Unit) {
-    val colors = DsTheme.colors
-    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed && enabled) DsAnimations.Scale.pressed else DsAnimations.Scale.normal,
-        animationSpec = DsAnimations.pressScale,
-        label = "keyScale",
-    )
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier
-            .heightIn(min = DsSizes.chip)
-            .alpha(if (enabled) 1f else 0.45f)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            },
-        shape = DsShapes.pillFull,
-        color = if (primary) colors.brandPrimary else colors.bgLayer3,
-        contentColor = if (primary) colors.onBrandPrimary else colors.labelSecondary,
-        border = if (primary) null else androidx.compose.foundation.BorderStroke(1.dp, colors.borderL2),
-        interactionSource = interaction,
-    ) {
-        Box(Modifier.padding(horizontal = DsSpacing.medium), contentAlignment = Alignment.Center) {
-            Text(label, style = DsType.mono12, maxLines = 1)
-        }
+    val scheme = MaterialTheme.colorScheme
+    val text: @Composable () -> Unit = {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge.copy(fontFamily = FontFamily.Monospace),
+            maxLines = 1,
+        )
+    }
+    if (primary) {
+        Button(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = Modifier.heightIn(min = 40.dp),
+            shape = CircleShape,
+            contentPadding = PaddingValues(horizontal = 16.dp),
+        ) { text() }
+    } else {
+        FilledTonalButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = Modifier.heightIn(min = 40.dp),
+            shape = CircleShape,
+            contentPadding = PaddingValues(horizontal = 16.dp),
+        ) { text() }
     }
 }
 

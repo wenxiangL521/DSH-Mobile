@@ -1,6 +1,7 @@
 package com.labteto.dshmobile.ui.screens.main
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -21,14 +22,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.labteto.dshmobile.ui.components.DsHaptics
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
@@ -309,7 +309,7 @@ class ReorderState(
     private fun settle(from: Float) {
         settleValue = from
         scope.launch {
-            Animatable(from).animateTo(0f, tween(SETTLE_MS, easing = DsAnimations.inkDecelerate)) {
+            Animatable(from).animateTo(0f, tween(SETTLE_MS, easing = FastOutSlowInEasing)) {
                 settleValue = value
             }
             clear()
@@ -394,7 +394,7 @@ internal fun Modifier.reorderPresentation(
     state: ReorderState,
     unitId: String?,
     blockKey: String?,
-    shape: Shape = DsShapes.row,
+    shape: Shape = MaterialTheme.shapes.medium,
     liftElevation: Dp = 10.dp,
 ): Modifier {
     val lifted = unitId != null && state.draggedId == unitId

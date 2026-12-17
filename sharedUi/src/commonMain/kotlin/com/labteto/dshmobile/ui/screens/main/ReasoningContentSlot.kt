@@ -3,12 +3,11 @@ package com.labteto.dshmobile.ui.screens.main
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
+import androidx.compose.ui.unit.dp
 
 /**
  * The body of an open reasoning block in the transcript: `(text, complete, blockId)`, where
@@ -27,9 +26,9 @@ val LocalReasoningContent = staticCompositionLocalOf<@Composable (text: String, 
 }
 
 private val PlainReasoningContent: @Composable (String, Boolean, String) -> Unit = { text, _, _ ->
-    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny)) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         SelectionContainer {
-            Text(text.trimEnd(), style = DsType.small13, color = DsTheme.colors.labelTertiary, softWrap = true)
+            Text(text.trimEnd(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, softWrap = true)
         }
     }
 }

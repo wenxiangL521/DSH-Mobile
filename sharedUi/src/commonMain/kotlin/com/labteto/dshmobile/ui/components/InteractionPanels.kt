@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,10 +29,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import com.labteto.dshmobile.shared.resources.Res
 import com.labteto.dshmobile.shared.resources.approval_allow_once
 import com.labteto.dshmobile.shared.resources.approval_command_title
@@ -82,7 +79,7 @@ fun ApprovalPanel(
     requestKey: String = "",
     waitingAfter: Int = 0,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     // The turn is blocked on this card, so its arrival is felt as well as seen.
     androidx.compose.runtime.LaunchedEffect(requestKey) { haptics.attention() }
@@ -95,35 +92,35 @@ fun ApprovalPanel(
     }
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = DsShapes.approvalCard,
-        color = colors.bgLayer1,
-        border = BorderStroke(1.dp, colors.warnBorder),
+        shape = MaterialTheme.shapes.medium,
+        color = colors.surfaceContainerLow,
+        border = BorderStroke(1.dp, colors.outlineVariant),
         shadowElevation = 2.dp,
     ) {
         Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(colors.warnTertiary)
+                    .background(colors.tertiaryContainer)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     DsIcons.WarningAmber,
                     contentDescription = null,
-                    tint = colors.warn,
+                    tint = colors.onTertiaryContainer,
                     modifier = Modifier.size(16.dp),
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     stringResource(Res.string.approval_title),
-                    style = DsType.small13Strong,
-                    color = colors.warnText,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.onTertiaryContainer,
                 )
             }
             Column(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 // The reason is the command, and a heredoc or a long commit message runs to dozens
                 // of lines. It scrolls inside a capped region and takes only the height the buttons
@@ -138,21 +135,21 @@ fun ApprovalPanel(
                 ) {
                     Text(
                         stringResource(Res.string.approval_reason, prompt.text ?: toolName),
-                        style = DsType.std14,
-                        color = colors.labelSecondary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
                     )
                 }
                 if (waitingAfter > 0) WaitingLine(waitingAfter)
                 // Full-size buttons: the one decision the turn is waiting on gets the biggest
                 // targets on the card, with Reject away from the thumb's rest position.
-                Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     DsButton(
                         text = stringResource(Res.string.approval_allow_once),
                         onClick = { haptics.confirm(); onAllow() },
                         variant = DsButtonVariant.Attention,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         DsButton(
                             text = stringResource(Res.string.approval_reject),
                             onClick = { haptics.reject(); onReject() },
@@ -184,7 +181,7 @@ private fun CommandApprovalPanel(
     onReject: () -> Unit,
     modifier: Modifier,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     var showAll by rememberSaveable(requestKey) { mutableStateOf(false) }
     val scroll = rememberScrollState()
@@ -195,37 +192,37 @@ private fun CommandApprovalPanel(
     val question = approvalQuestion(prompt)
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = DsShapes.approvalCard,
-        color = colors.bgLayer1,
-        border = BorderStroke(1.dp, colors.warnBorder),
+        shape = MaterialTheme.shapes.medium,
+        color = colors.surfaceContainerLow,
+        border = BorderStroke(1.dp, colors.outlineVariant),
         shadowElevation = 2.dp,
     ) {
         Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(colors.warnTertiary)
+                    .background(colors.tertiaryContainer)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(DsIcons.WarningAmber, contentDescription = null, tint = colors.warn, modifier = Modifier.size(16.dp))
+                Icon(DsIcons.WarningAmber, contentDescription = null, tint = colors.onTertiaryContainer, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
                     question,
-                    style = DsType.small13Strong,
-                    color = colors.warnText,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.onTertiaryContainer,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
             }
             Column(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 CommandText(prompt.detail.orEmpty(), Modifier.heightIn(max = cap), scroll)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         if (prompt.shortened) {
-                            Text(stringResource(Res.string.approval_shortened), style = DsType.caption11, color = colors.warnLabel)
+                            Text(stringResource(Res.string.approval_shortened), style = MaterialTheme.typography.labelSmall, color = colors.onTertiaryContainer)
                         }
                         if (waitingAfter > 0) WaitingLine(waitingAfter)
                     }
@@ -249,15 +246,15 @@ private fun CommandApprovalPanel(
     if (showAll) {
         DsBottomSheet(title = question, onDismiss = { showAll = false }) {
             val hide = LocalDsSheetHide.current
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 CommandText(prompt.detail.orEmpty(), Modifier.weight(1f, fill = false), rememberScrollState())
                 if (prompt.shortened) {
-                    Text(stringResource(Res.string.approval_shortened), style = DsType.caption11, color = colors.warnLabel)
+                    Text(stringResource(Res.string.approval_shortened), style = MaterialTheme.typography.labelSmall, color = colors.onTertiaryContainer)
                 }
                 ApprovalAnswers(
                     onAllow = { hide { showAll = false; onAllow() } },
                     onReject = { hide { showAll = false; onReject() } },
-                    modifier = Modifier.padding(bottom = DsSpacing.small),
+                    modifier = Modifier.padding(bottom = 8.dp),
                 )
             }
         }
@@ -276,12 +273,12 @@ private fun approvalQuestion(prompt: com.labteto.dshmobile.core.permission.Appro
 /** The command in monospace, left to right, wrapping, selectable, scrolling inside [modifier]'s bounds. */
 @Composable
 private fun CommandText(text: String, modifier: Modifier, scroll: androidx.compose.foundation.ScrollState) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth().then(modifier),
-        shape = DsShapes.code,
-        color = colors.bgLayer2,
-        border = BorderStroke(1.dp, colors.borderL1),
+        shape = MaterialTheme.shapes.medium,
+        color = colors.surfaceContainer,
+        border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
@@ -289,8 +286,11 @@ private fun CommandText(text: String, modifier: Modifier, scroll: androidx.compo
             androidx.compose.foundation.text.selection.SelectionContainer(Modifier.fillMaxWidth().verticalScroll(scroll)) {
                 Text(
                     text,
-                    style = DsType.mono13.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr),
-                    color = colors.labelPrimary,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        textDirection = androidx.compose.ui.text.style.TextDirection.Ltr,
+                    ),
+                    color = colors.onSurface,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                 )
             }
@@ -302,7 +302,7 @@ private fun CommandText(text: String, modifier: Modifier, scroll: androidx.compo
 @Composable
 private fun ApprovalAnswers(onAllow: () -> Unit, onReject: () -> Unit, modifier: Modifier = Modifier) {
     val haptics = rememberDsHaptics()
-    Row(modifier.fillMaxWidth().padding(top = DsSpacing.xsmall), horizontalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+    Row(modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         DsButton(
             text = stringResource(Res.string.approval_reject),
             onClick = { haptics.reject(); onReject() },
@@ -325,8 +325,8 @@ private fun ApprovalAnswers(onAllow: () -> Unit, onReject: () -> Unit, modifier:
 private fun WaitingLine(count: Int) {
     Text(
         org.jetbrains.compose.resources.pluralStringResource(Res.plurals.approval_more_waiting, count, localizedCount(count)),
-        style = DsType.caption11,
-        color = DsTheme.colors.labelTertiary,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
@@ -347,20 +347,20 @@ fun PlanReviewPanel(
     onDiscuss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = DsShapes.approvalCard,
-        color = colors.bgLayer1,
-        border = BorderStroke(1.dp, colors.accentBorder),
+        shape = MaterialTheme.shapes.medium,
+        color = colors.surfaceContainerLow,
+        border = BorderStroke(1.dp, colors.outlineVariant),
         shadowElevation = 2.dp,
     ) {
         Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(colors.accentTertiary)
+                    .background(colors.primaryContainer)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -369,14 +369,14 @@ fun PlanReviewPanel(
                 Column {
                     Text(
                         stringResource(Res.string.plan_review_title),
-                        style = DsType.small13Strong,
-                        color = colors.accent,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.primary,
                     )
                 }
             }
             Column(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Column(
                     modifier = Modifier
@@ -393,7 +393,7 @@ fun PlanReviewPanel(
                     variant = DsButtonVariant.Info,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     // "Chat about it" dismisses the request rather than answering it with the
                     // refusal, which is what the harness's own card does — declining picks a stated
                     // option, whereas wanting to talk first is not one of the choices on offer.

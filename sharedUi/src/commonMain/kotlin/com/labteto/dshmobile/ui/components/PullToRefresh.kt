@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.pullToRefresh
@@ -47,8 +48,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsTheme
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -97,7 +96,7 @@ class PullToRefresh internal constructor(
 )
 
 /**
- * Pull-to-refresh for a scrolling surface, in the Ink kit's own language rather than Material's.
+ * Pull-to-refresh for a scrolling surface: Material 3's pull state with the app's indicator.
  *
  * A downward drag at the top of the scrollable fills a small ring; past the latch the ring closes,
  * haptics tick, and the release starts a read. While the read runs the ring becomes a spinner. When
@@ -201,25 +200,25 @@ private fun RefreshPill(
     phase: PullRefreshPhase,
     modifier: Modifier = Modifier,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     // M3 lets the fraction run past 1 while the finger keeps going; the drawing never should.
     val fraction = state.distanceFraction.coerceIn(0f, 1f)
     val latched = fraction >= 1f
 
     val glyphColor by animateColorAsState(
         targetValue = when {
-            phase == PullRefreshPhase.Done -> colors.success
+            phase == PullRefreshPhase.Done -> colors.primary
             phase == PullRefreshPhase.Failed -> colors.error
-            else -> colors.accent
+            else -> colors.primary
         },
-        animationSpec = tween(160, easing = DsAnimations.inkStandard),
+        animationSpec = tween(160),
         label = "pullRefreshGlyphColor",
     )
     // The ring is in the accent throughout, so a pull reads as something that can act from the
     // first few pixels. Its border brightens at the latch, which is the visual half of the tick.
     val pillBorder by animateColorAsState(
-        targetValue = if (latched || phase != PullRefreshPhase.Idle) colors.accentBorder else colors.borderL3,
-        animationSpec = tween(160, easing = DsAnimations.inkStandard),
+        targetValue = if (latched || phase != PullRefreshPhase.Idle) colors.primary else colors.outlineVariant,
+        animationSpec = tween(160),
         label = "pullRefreshBorder",
     )
 
@@ -236,7 +235,7 @@ private fun RefreshPill(
                 launch {
                     pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium))
                 }
-                launch { write.animateTo(1f, tween(260, easing = DsAnimations.inkStandard)) }
+                launch { write.animateTo(1f, tween(260)) }
             }
             else -> {
                 pop.snapTo(1f)
@@ -267,7 +266,7 @@ private fun RefreshPill(
             Modifier
                 .size(IndicatorSize)
                 .shadow(8.dp, CircleShape)
-                .background(colors.bgLayer3, CircleShape)
+                .background(colors.surfaceContainerHigh, CircleShape)
                 .border(1.dp, pillBorder, CircleShape),
             contentAlignment = Alignment.Center,
         ) {

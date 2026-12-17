@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.labteto.dshmobile.ui.screens.main
 
 import androidx.compose.foundation.background
@@ -19,7 +21,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
@@ -55,18 +62,12 @@ import com.labteto.dshmobile.core.session.isToolAbortError
 import com.labteto.dshmobile.core.session.lineDiff
 import com.labteto.dshmobile.core.wire.dto.SessionStatsView
 import com.labteto.dshmobile.core.wire.dto.TokenUsageView
-import com.labteto.dshmobile.ui.components.DisclosureRow
-import com.labteto.dshmobile.ui.components.DsCard
 import com.labteto.dshmobile.ui.components.EmptyHero
 import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.components.ToolCardView
 import com.labteto.dshmobile.ui.components.formatDurationMs
 import com.labteto.dshmobile.ui.components.formatTokens
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -99,7 +100,7 @@ internal fun TrajectoryTab(
     loadOlderFailed: Boolean = false,
     onLoadOlder: () -> Unit = {},
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val journal = conversation?.journal.orEmpty()
     val nodes = remember(conversation?.journal, conversation?.nodes) {
@@ -148,14 +149,14 @@ internal fun TrajectoryTab(
         // missing here until Chat had been scrolled back far enough. This row asks for them.
         if (conversation?.hasMore == true) {
             item(key = "load-older") {
-                Box(Modifier.padding(bottom = DsSpacing.small)) {
+                Box(Modifier.padding(bottom = 8.dp)) {
                     LoadOlderRow(loading = loadingOlder, failed = loadOlderFailed, offerManual = true, onRetry = onLoadOlder)
                 }
             }
         }
         if (groups.isEmpty()) {
             item(key = "empty") {
-                Box(Modifier.fillMaxWidth().padding(top = DsSpacing.xxlarge)) {
+                Box(Modifier.fillMaxWidth().padding(top = 32.dp)) {
                     EmptyHero(
                         headline = stringResource(R.string.trajectory_empty),
                         subtitle = stringResource(R.string.ink_panel_trajectory_empty_hint),
@@ -216,17 +217,36 @@ internal fun TrajectoryTab(
         // ledger above seemed to turn into a debug dump halfway down.
         if (journal.isNotEmpty()) {
             item(key = "raw-header") {
-                DisclosureRow(
-                    title = stringResource(R.string.trajectory_tab_raw),
-                    summary = journal.size.toString(),
-                    icon = FeatherIcons.List,
-                    expanded = rawOpen,
-                    onToggle = {
+                Surface(
+                    onClick = {
                         haptics.tap()
                         rawOpen = !rawOpen
                     },
-                    modifier = Modifier.padding(top = DsSpacing.medium),
-                )
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                ) {
+                    Row(
+                        Modifier.heightIn(min = 48.dp).padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(FeatherIcons.List, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            stringResource(R.string.trajectory_tab_raw),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(journal.size.toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp).rotate(if (rawOpen) 90f else 0f),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
             if (rawOpen) {
                 journal.forEach { event ->
@@ -319,7 +339,7 @@ private fun isHarnessContext(node: ChatNode): Boolean =
  */
 @Composable
 private fun TurnHeader(turn: LedgerTurn, timing: TurnTiming?, onOpen: () -> Unit) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val steps = turn.nodes.count { it is ToolCallNode }
     // The turn's own start-to-end time when the harness recorded both, else the span of its events.
@@ -332,8 +352,8 @@ private fun TurnHeader(turn: LedgerTurn, timing: TurnTiming?, onOpen: () -> Unit
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = DsSpacing.small, bottom = DsSpacing.xsmall)
-            .clip(DsShapes.row)
+            .padding(top = 8.dp, bottom = 6.dp)
+            .clip(MaterialTheme.shapes.small)
             .then(
                 if (timing != null) {
                     Modifier.clickable(onClickLabel = openLabel, role = Role.Button) {
@@ -344,32 +364,32 @@ private fun TurnHeader(turn: LedgerTurn, timing: TurnTiming?, onOpen: () -> Unit
                     Modifier
                 },
             )
-            .heightIn(min = DsSpacing.touchTarget)
-            .padding(vertical = DsSpacing.xsmall),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
+            .heightIn(min = 48.dp)
+            .padding(vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.trajectory_turn, turn.turn),
-                style = DsType.rowTitle,
-                color = colors.labelPrimary,
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             Text(
                 meta,
-                style = DsType.mono12,
-                color = colors.accent,
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                color = colors.primary,
                 maxLines = 1,
             )
             if (timing != null) {
-                Spacer(Modifier.width(DsSpacing.xsmall))
+                Spacer(Modifier.width(6.dp))
                 Icon(
                     Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
-                    tint = colors.labelCaption,
+                    tint = colors.onSurfaceVariant,
                 )
             }
         }
@@ -412,31 +432,31 @@ private fun StepGlyph(
     error: Boolean = false,
     stopped: Boolean = false,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val fill = when {
-        error -> colors.errorTertiary
-        stopped -> colors.warnTertiary
-        running -> colors.accentTertiary
-        else -> colors.bgLayer3
+        error -> colors.errorContainer
+        stopped -> colors.tertiaryContainer
+        running -> colors.primaryContainer
+        else -> colors.surfaceContainerHigh
     }
     val stroke = when {
-        error -> colors.errorBorder
-        stopped -> colors.warnBorder
-        running -> colors.accentBorder
-        else -> colors.borderL3
+        error -> colors.outlineVariant
+        stopped -> colors.outlineVariant
+        running -> colors.primary
+        else -> colors.outlineVariant
     }
     val tint = when {
         error -> colors.error
-        stopped -> colors.warnText
-        running -> colors.accent
-        else -> colors.labelSecondary
+        stopped -> colors.tertiary
+        running -> colors.primary
+        else -> colors.onSurfaceVariant
     }
     Box(
         modifier = Modifier
             .size(28.dp)
-            .clip(DsShapes.chip)
+            .clip(MaterialTheme.shapes.extraSmall)
             .background(fill)
-            .border(1.dp, stroke, DsShapes.chip),
+            .border(1.dp, stroke, MaterialTheme.shapes.extraSmall),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(15.dp), tint = tint)
@@ -451,17 +471,17 @@ private fun StaticRow(
     last: Boolean,
     text: @Composable () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 44.dp)
-            .timelineRail(first, last, colors.borderL2),
+            .timelineRail(first, last, colors.outlineVariant),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         GlyphColumn { StepGlyph(icon) }
-        Spacer(Modifier.width(DsSpacing.small))
-        Box(Modifier.weight(1f).padding(vertical = DsSpacing.xsmall)) { text() }
+        Spacer(Modifier.width(8.dp))
+        Box(Modifier.weight(1f).padding(vertical = 6.dp)) { text() }
     }
 }
 
@@ -480,7 +500,7 @@ private fun TrajectoryRow(
     first: Boolean,
     last: Boolean,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     when (node) {
         is UserMessageNode -> {
             val preview = node.previewText.trim()
@@ -488,8 +508,8 @@ private fun TrajectoryRow(
                 StaticRow(icon = FeatherIcons.MessageSquare, first = first, last = last) {
                     Text(
                         preview,
-                        style = DsType.small13,
-                        color = colors.labelSecondary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -535,7 +555,7 @@ private fun ModelStepRow(
     first: Boolean,
     last: Boolean,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val turn = node.turn
     val step = node.step
@@ -550,7 +570,7 @@ private fun ModelStepRow(
                 .then(
                     if (record != null) {
                         Modifier
-                            .clip(DsShapes.row)
+                            .clip(MaterialTheme.shapes.small)
                             .clickable(role = Role.Button) {
                                 haptics.tap()
                                 onOpenRecord(record.key)
@@ -559,27 +579,27 @@ private fun ModelStepRow(
                         Modifier
                     },
                 )
-                .heightIn(min = DsSpacing.touchTarget),
+                .heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
                 snippet.ifEmpty { stringResource(R.string.traj_insp_kind_model) },
-                style = DsType.small13,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             if (duration != null) {
-                Text(formatDurationMs(duration), style = DsType.mono12, color = colors.labelTertiary, maxLines = 1)
+                Text(formatDurationMs(duration), style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace), color = colors.onSurfaceVariant, maxLines = 1)
             }
             if (record != null) {
                 Icon(
                     Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
-                    tint = colors.labelCaption,
+                    tint = colors.onSurfaceVariant,
                 )
             }
         }
@@ -588,7 +608,7 @@ private fun ModelStepRow(
 
 @Composable
 private fun ContextLedgerRow(nodes: List<ChatNode>, cwd: String?, first: Boolean, last: Boolean) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     StaticRow(icon = FeatherIcons.Layers, first = first, last = last) {
         ContextGroupRow(
             nodes,
@@ -619,7 +639,7 @@ private fun ToolLedgerRow(
     first: Boolean,
     last: Boolean,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val row = remember(call.callId, cwd) { toolRowModel(call.name, call.arguments, cwd) }
     val running = result == null
@@ -642,7 +662,7 @@ private fun ToolLedgerRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 44.dp)
-            .timelineRail(first, last, colors.borderL2),
+            .timelineRail(first, last, colors.outlineVariant),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         GlyphColumn {
@@ -653,11 +673,11 @@ private fun ToolLedgerRow(
                 stopped = stopped,
             )
         }
-        Spacer(Modifier.width(DsSpacing.small))
+        Spacer(Modifier.width(8.dp))
         Row(
             modifier = Modifier
                 .weight(1f)
-                .clip(DsShapes.row)
+                .clip(MaterialTheme.shapes.small)
                 .then(
                     if (record != null) {
                         Modifier.clickable(role = Role.Button) {
@@ -668,25 +688,25 @@ private fun ToolLedgerRow(
                         Modifier
                     },
                 )
-                .heightIn(min = DsSpacing.touchTarget)
-                .padding(vertical = DsSpacing.small, horizontal = DsSpacing.tiny),
+                .heightIn(min = 48.dp)
+                .padding(vertical = 8.dp, horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // The verb, then its argument in monospace: the design's whole reading line.
             Text(
                 shellToolTitle(call.name) ?: row.title,
-                style = DsType.std14Strong,
-                color = if (failed) colors.error else colors.labelPrimary,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
+                color = if (failed) colors.error else colors.onSurface,
                 maxLines = 1,
             )
             // A local: a smart cast does not cross into the module the row model lives in.
             val summary = row.summary
             if (summary != null) {
-                Spacer(Modifier.width(DsSpacing.xsmall))
+                Spacer(Modifier.width(6.dp))
                 Text(
                     summary,
-                    style = DsType.mono13,
-                    color = colors.labelTertiary,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                    color = colors.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
@@ -700,15 +720,15 @@ private fun ToolLedgerRow(
                 diff != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "+${diff.first}",
-                        style = DsType.mono12,
-                        color = colors.success,
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                        color = colors.primary,
                         maxLines = 1,
                     )
                     if (diff.second > 0) {
-                        Spacer(Modifier.width(DsSpacing.xsmall))
+                        Spacer(Modifier.width(6.dp))
                         Text(
                             "\u2212${diff.second}",
-                            style = DsType.mono12,
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
                             color = colors.error,
                             maxLines = 1,
                         )
@@ -716,24 +736,24 @@ private fun ToolLedgerRow(
                 }
                 running -> Text(
                     stringResource(R.string.jobs_running),
-                    style = DsType.mono12,
-                    color = colors.accent,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                    color = colors.primary,
                     maxLines = 1,
                 )
                 elapsed != null -> Text(
                     elapsed,
-                    style = DsType.mono12,
-                    color = colors.labelTertiary,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                    color = colors.onSurfaceVariant,
                     maxLines = 1,
                 )
             }
             if (record != null) {
-                Spacer(Modifier.width(DsSpacing.xsmall))
+                Spacer(Modifier.width(6.dp))
                 Icon(
                     Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
-                    tint = colors.labelCaption,
+                    tint = colors.onSurfaceVariant,
                 )
             }
         }
@@ -754,22 +774,24 @@ private fun diffStats(diffs: List<com.labteto.dshmobile.ui.components.DiffHunk>)
 
 @Composable
 private fun TrajectoryTotals(stats: SessionStatsView?, usage: TokenUsageView?) {
-    val colors = DsTheme.colors
-    DsCard(
-        modifier = Modifier.padding(top = DsSpacing.large),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
+    val colors = MaterialTheme.colorScheme
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+        shape = MaterialTheme.shapes.medium,
     ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             stringResource(R.string.trajectory_tab_usage).uppercase(),
-            style = DsType.label12,
-            color = colors.labelTertiary,
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.onSurfaceVariant,
         )
         stats?.let {
             Text(
                 pluralStringResource(R.plurals.chat_stats_turn_count, it.turns, it.turns) + " · " +
                     pluralStringResource(R.plurals.trajectory_step_count, it.steps, it.steps),
-                style = DsType.mono12,
-                color = colors.labelSecondary,
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                color = colors.onSurfaceVariant,
             )
             Text(
                 stringResource(
@@ -777,8 +799,8 @@ private fun TrajectoryTotals(stats: SessionStatsView?, usage: TokenUsageView?) {
                     formatDurationMs(it.llmMs),
                     formatDurationMs(it.toolMs),
                 ),
-                style = DsType.mono12,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                color = colors.onSurfaceVariant,
             )
             // Both numbers come from the first steps of a run; until they exist the line is left out.
             val ttftMs = it.meanTtftMs
@@ -790,8 +812,8 @@ private fun TrajectoryTotals(stats: SessionStatsView?, usage: TokenUsageView?) {
                         formatDurationMs(ttftMs),
                         String.format(java.util.Locale.US, "%.0f", rate),
                     ),
-                    style = DsType.mono12,
-                    color = colors.labelTertiary,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                    color = colors.onSurfaceVariant,
                 )
             }
         }
@@ -804,9 +826,10 @@ private fun TrajectoryTotals(stats: SessionStatsView?, usage: TokenUsageView?) {
                     formatTokens(it.cacheReadTokens),
                     formatTokens(it.cacheWriteTokens),
                 ),
-                style = DsType.mono12,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                color = colors.onSurfaceVariant,
             )
         }
     }
+        }
 }

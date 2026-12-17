@@ -12,20 +12,28 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.StopCircle
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.R
@@ -33,13 +41,8 @@ import com.labteto.dshmobile.core.session.RecordUsage
 import com.labteto.dshmobile.core.session.TimeKind
 import com.labteto.dshmobile.core.session.TimeSlice
 import com.labteto.dshmobile.core.session.TimelineTotals
-import com.labteto.dshmobile.ui.components.DsCard
 import com.labteto.dshmobile.ui.components.formatDurationMs
 import com.labteto.dshmobile.ui.components.formatTokens
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 
 /** The words for a kind of time: the legend's label, which is what a person without colour reads. */
 @Composable
@@ -64,14 +67,14 @@ internal fun timeKindLabel(kind: TimeKind): String = stringResource(
  */
 @Composable
 internal fun TimingBar(slices: List<TimeSlice>, modifier: Modifier = Modifier) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     if (slices.sumOf { it.ms } <= 0L) return
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(12.dp)
-            .clip(DsShapes.chip)
-            .border(1.dp, colors.borderL2, DsShapes.chip)
+            .clip(MaterialTheme.shapes.small)
+            .border(1.dp, scheme.outlineVariant, MaterialTheme.shapes.small)
             .clearAndSetSemantics {},
         horizontalArrangement = Arrangement.spacedBy(1.dp),
     ) {
@@ -81,7 +84,7 @@ internal fun TimingBar(slices: List<TimeSlice>, modifier: Modifier = Modifier) {
                     .weight(slice.ms.toFloat())
                     .widthIn(min = 2.dp)
                     .fillMaxHeight()
-                    .background(timingFill(slice.kind, colors)),
+                    .background(timingFill(slice.kind, scheme)),
             )
         }
     }
@@ -91,24 +94,24 @@ internal fun TimingBar(slices: List<TimeSlice>, modifier: Modifier = Modifier) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TimingLegend(slices: List<TimeSlice>, modifier: Modifier = Modifier) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val total = slices.sumOf { it.ms }
     if (total <= 0L) return
     FlowRow(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         slices.forEach { slice ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier
                         .size(10.dp)
-                        .clip(DsShapes.chip)
-                        .background(timingFill(slice.kind, colors))
-                        .border(1.dp, colors.borderL3, DsShapes.chip),
+                        .clip(CircleShape)
+                        .background(timingFill(slice.kind, scheme))
+                        .border(1.dp, scheme.outline, CircleShape),
                 )
-                Spacer(Modifier.width(DsSpacing.xsmall))
+                Spacer(Modifier.width(6.dp))
                 Text(
                     stringResource(
                         R.string.traj_legend_item,
@@ -116,8 +119,8 @@ internal fun TimingLegend(slices: List<TimeSlice>, modifier: Modifier = Modifier
                         formatDurationMs(slice.ms),
                         timingPercent(slice.ms, total),
                     ),
-                    style = DsType.xsmall12,
-                    color = colors.labelSecondary,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant,
                 )
             }
         }
@@ -127,20 +130,20 @@ internal fun TimingLegend(slices: List<TimeSlice>, modifier: Modifier = Modifier
 /** One "label … value" line that wraps instead of clipping, and reads as one item to a screen reader. */
 @Composable
 internal fun FactRow(label: String, value: String) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 28.dp)
             .semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Text(label, style = DsType.small13, color = colors.labelTertiary, modifier = Modifier.weight(1f))
+        Text(label, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f))
         Text(
             value,
-            style = DsType.small13Strong,
-            color = colors.labelPrimary,
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
+            color = scheme.onSurface,
             textAlign = TextAlign.End,
             modifier = Modifier.weight(1f, fill = false),
         )
@@ -153,32 +156,38 @@ internal fun FactRow(label: String, value: String) {
  * the word and the icon say it.
  */
 @Composable
-internal fun StoppedLabel(modifier: Modifier = Modifier, style: androidx.compose.ui.text.TextStyle = DsType.caption11Strong) {
-    val colors = DsTheme.colors
+internal fun StoppedLabel(
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.labelSmall,
+) {
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.tiny),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Icon(Icons.Outlined.StopCircle, contentDescription = null, modifier = Modifier.size(14.dp), tint = colors.warnText)
-        Text(stringResource(R.string.chat_stopped), style = style, color = colors.warnText, maxLines = 1)
+        Icon(Icons.Outlined.StopCircle, contentDescription = null, modifier = Modifier.size(14.dp), tint = scheme.tertiary)
+        Text(stringResource(R.string.chat_stopped), style = style, color = scheme.tertiary, maxLines = 1)
     }
 }
 
 /** The status line of an inspected record that was stopped: [FactRow]'s layout with the word and its icon as the value. */
 @Composable
 internal fun StoppedStatusRow(label: String) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 28.dp)
             .semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Text(label, style = DsType.small13, color = colors.labelTertiary, modifier = Modifier.weight(1f))
-        StoppedLabel(style = DsType.small13Strong, modifier = Modifier.weight(1f, fill = false))
+        Text(label, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        StoppedLabel(
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
+            modifier = Modifier.weight(1f, fill = false),
+        )
     }
 }
 
@@ -218,27 +227,36 @@ internal fun CountFacts(modelSteps: Int, toolCalls: Int, failedToolCalls: Int, s
  */
 @Composable
 internal fun SessionTimingCard(totals: TimelineTotals, partial: Boolean, modifier: Modifier = Modifier) {
-    val colors = DsTheme.colors
-    DsCard(modifier = modifier, verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
-        Text(
-            stringResource(R.string.traj_overview_title).uppercase(),
-            style = DsType.label12,
-            color = colors.labelTertiary,
-        )
-        if (totals.slices.isNotEmpty()) {
-            TimingBar(totals.slices)
-            TimingLegend(totals.slices)
-        }
-        totals.wallMs?.let { FactRow(stringResource(R.string.traj_sum_time), formatDurationMs(it)) }
-        FactRow(stringResource(R.string.traj_sum_turns), totals.turns.toString())
-        CountFacts(totals.modelSteps, totals.toolCalls, totals.failedToolCalls, totals.stoppedToolCalls)
-        UsageFacts(totals.usage)
-        if (partial) {
+    val scheme = MaterialTheme.colorScheme
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLow),
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        androidx.compose.foundation.layout.Column(
+            Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(
-                stringResource(R.string.traj_overview_partial),
-                style = DsType.caption11,
-                color = colors.labelCaption,
+                stringResource(R.string.traj_overview_title).uppercase(),
+                style = MaterialTheme.typography.labelMedium,
+                color = scheme.onSurfaceVariant,
             )
+            if (totals.slices.isNotEmpty()) {
+                TimingBar(totals.slices)
+                TimingLegend(totals.slices)
+            }
+            totals.wallMs?.let { FactRow(stringResource(R.string.traj_sum_time), formatDurationMs(it)) }
+            FactRow(stringResource(R.string.traj_sum_turns), totals.turns.toString())
+            CountFacts(totals.modelSteps, totals.toolCalls, totals.failedToolCalls, totals.stoppedToolCalls)
+            UsageFacts(totals.usage)
+            if (partial) {
+                Text(
+                    stringResource(R.string.traj_overview_partial),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

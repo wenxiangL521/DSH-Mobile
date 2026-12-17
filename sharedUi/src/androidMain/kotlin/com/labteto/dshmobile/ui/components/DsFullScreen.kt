@@ -8,6 +8,8 @@ import android.view.Window
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Column
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -32,6 +35,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntRect
@@ -42,9 +46,6 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.isDsDark
 import kotlinx.coroutines.delay
 import kotlin.math.max
 
@@ -69,9 +70,9 @@ import kotlin.math.max
  * caller that animates the page in starts its transition from here rather than from composition.
  */
 @Composable
-fun DsFullScreenDialog(
+fun FullScreenDialog(
     onDismissRequest: () -> Unit,
-    containerColor: Color = DsTheme.colors.bgBase,
+    containerColor: Color = MaterialTheme.colorScheme.background,
     visibleState: MutableTransitionState<Boolean>? = null,
     onWindowReady: (() -> Unit)? = null,
     hideSystemBars: Boolean = false,
@@ -120,15 +121,15 @@ fun DsFullScreenDialog(
             AnimatedVisibility(
                 visibleState = visibleState,
                 modifier = Modifier.fillMaxSize(),
-                enter = DsAnimations.pageEnter,
-                exit = DsAnimations.pageExit,
+                enter = fadeIn(),
+                exit = fadeOut(),
             ) { page() }
         }
     }
 }
 
 /**
- * The one place the app creates a dialog window. [DsFullScreenDialog] and [DsDialog] both go
+ * The one place the app creates a dialog window. [FullScreenDialog] and [DsDialog] both go
  * through it, and a unit test (`WindowRulesTest`) fails the build if any other file creates a
  * Compose `Dialog` or touches `decorFitsSystemWindows`.
  *
@@ -285,7 +286,7 @@ private fun TrackPlacement(relative: HostRelative, windowView: View, hostView: V
  */
 @Composable
 private fun EdgeToEdgeWindow(view: View, dimBehind: Boolean) {
-    val dark = isDsDark(DsTheme.appearance)
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val window = remember(view) { view.dialogWindow() }
     DisposableEffect(window, dimBehind, dark) {
         window?.let { runCatching { it.coverDisplay(dimBehind, dark) } }

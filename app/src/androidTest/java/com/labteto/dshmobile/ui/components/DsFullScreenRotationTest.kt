@@ -81,7 +81,7 @@ class DsFullScreenRotationTest {
                     val overlay = ComposeView(activity).apply {
                         setContent {
                             DshTheme {
-                                DsFullScreenDialog(onDismissRequest = {}) {
+                                FullScreenDialog(onDismissRequest = {}) {
                                     val window: View = LocalView.current
                                     Box(Modifier.fillMaxWidth().height(56.dp)) {
                                         Text(

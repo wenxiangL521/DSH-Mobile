@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.Composable
 
 /**
- * The one place a dialog window is created: [DsDialog] and, on Android, `DsFullScreenDialog` open theirs
+ * The one place a dialog window is created: [DsDialog] and, on Android, `FullScreenDialog` open theirs
  * through it, and `WindowRulesTest` fails the build if any other file creates a Compose `Dialog`.
  *
  * [content] fills the whole window and receives the insets to pad with (system bars, cutout and the keyboard).

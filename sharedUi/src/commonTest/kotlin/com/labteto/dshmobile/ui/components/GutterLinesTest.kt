@@ -1,7 +1,7 @@
 package com.labteto.dshmobile.ui.components
 
+import androidx.compose.material3.darkColorScheme
 import com.labteto.dshmobile.core.markdown.isHighlighted
-import com.labteto.dshmobile.ui.theme.DsThemeTokens
 import com.labteto.dshmobile.testing.assertEquals
 import com.labteto.dshmobile.testing.assertFalse
 import com.labteto.dshmobile.testing.assertTrue
@@ -17,11 +17,11 @@ import kotlin.test.Test
  * (trailing break, CRLF, huge lines) is [LineIndex]'s, with its own tests.
  */
 class GutterLinesTest {
-    private val colors = DsThemeTokens.dark
+    private val scheme = darkColorScheme()
 
     private fun read(vararg texts: String, from: Int = 1) = texts.mapIndexed { i, text -> ReadLine(from + i, text) }
 
-    private fun model(lines: List<ReadLine>, lang: String? = null) = readGutterLines(lines, lang, colors)
+    private fun model(lines: List<ReadLine>, lang: String? = null) = readGutterLines(lines, lang, scheme)
 
     private fun List<GutterLine>.texts() = map { it.text.text }
 
@@ -101,7 +101,7 @@ class GutterLinesTest {
     @Test
     fun `an empty read has no rows`() {
         assertTrue(model(emptyList()).isEmpty())
-        assertTrue(highlightedLines(emptyList(), "kotlin", colors).isEmpty())
+        assertTrue(highlightedLines(emptyList(), "kotlin", scheme).isEmpty())
     }
 
     @Test

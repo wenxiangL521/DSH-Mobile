@@ -1,22 +1,18 @@
 package com.labteto.dshmobile.ui.screens.main
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.core.session.OtherNode
 import com.labteto.dshmobile.ui.components.CodeText
 import com.labteto.dshmobile.ui.components.DisclosureRow
 import com.labteto.dshmobile.ui.components.OutputViewerDialog
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.serialization.json.*
 
 /** Whether any nested call names [parent] as its parent, i.e. whether [PtcChildren] would draw a row. */
@@ -51,7 +47,7 @@ internal fun PtcChildren(
     presentation: WorkStepPresentation = WorkStepPresentation.Default,
 ) {
     if (parent in ancestors || ancestors.size >= 12) return
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val children = remember(events, parent) {
         events.filter { it.type in setOf("tool/ptc-dispatch-start", "tool/ptc-dispatch") }
             .mapNotNull { it.data as? JsonObject }
@@ -78,22 +74,28 @@ internal fun PtcChildren(
             expanded = expanded,
             onToggle = nested.toggle,
         ) {
-            Column(Modifier.padding(start = DsSpacing.medium), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(DsSpacing.xsmall)) {
+            Column(Modifier.padding(start = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
                 record["arguments"]?.let { args ->
                     val code = (args as? JsonObject)?.get("code") as? JsonPrimitive
                     if (code != null) {
                         // Bounded however it was opened: the start of the code, then "Show all".
                         val shown = remember(code.content) { clipPreview(code.content) }
                         var viewer by remember(id) { mutableStateOf(false) }
-                        androidx.compose.foundation.layout.Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .clip(DsShapes.chip)
-                                .background(colors.codeBlockBg)
-                                .border(1.dp, colors.borderL1, DsShapes.chip)
-                                .padding(DsSpacing.small),
+                        androidx.compose.material3.Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.medium,
+                            color = scheme.surfaceContainerHighest,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, scheme.outlineVariant),
                         ) {
-                            CodeText(shown, blockId = "ptc:$id:code", fadeColor = colors.codeBlockBg, style = DsType.mono12, color = colors.labelSecondary)
+                            androidx.compose.foundation.layout.Box(Modifier.padding(8.dp)) {
+                                CodeText(
+                                    shown,
+                                    blockId = "ptc:$id:code",
+                                    fadeColor = scheme.surfaceContainerHighest,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                    color = scheme.onSurfaceVariant,
+                                )
+                            }
                         }
                         if (shown.length != code.content.length) ClippedNote { viewer = true }
                         if (viewer) OutputViewerDialog(title = name, contentKey = id, onDismiss = { viewer = false }, load = { code.content })

@@ -5,12 +5,12 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 
 @Composable
-internal actual fun DsFullScreenPage(
+internal actual fun FullScreenPage(
     onDismissRequest: () -> Unit,
     visibleState: MutableTransitionState<Boolean>?,
     onWindowReady: (() -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
-) = DsFullScreenDialog(
+) = FullScreenDialog(
     onDismissRequest = onDismissRequest,
     visibleState = visibleState,
     onWindowReady = onWindowReady,

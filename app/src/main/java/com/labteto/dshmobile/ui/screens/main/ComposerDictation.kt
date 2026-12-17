@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -30,16 +31,25 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -64,8 +74,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
@@ -80,20 +90,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
 import com.labteto.dshmobile.R
-import com.labteto.dshmobile.ui.components.DsBottomSheet
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonVariant
-import com.labteto.dshmobile.ui.components.DsDialog
-import com.labteto.dshmobile.ui.components.HoverTooltip
-import com.labteto.dshmobile.ui.components.clickable
 import com.labteto.dshmobile.ui.components.clickableWithHold
 import com.labteto.dshmobile.ui.components.pressScale
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
 import com.labteto.dshmobile.ui.screens.settings.LanguageOptions
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import com.labteto.dshmobile.ui.voice.AndroidSpeechEngine
 import com.labteto.dshmobile.ui.voice.DictationController
 import com.labteto.dshmobile.ui.voice.DictationHost
@@ -121,7 +121,7 @@ import kotlinx.coroutines.flow.first
  */
 @Immutable
 internal class DictationConfig(
-    /** The stored language choice (see `DictationLanguageChoice`): null follows the app. */
+    /** The stored language choice (see DictationLanguageChoice): null follows the app. */
     val languageChoice: String?,
     /** The per-app language override, null for the system's. */
     val appLanguage: String?,
@@ -136,11 +136,11 @@ internal class DictationConfig(
     /** Replaces the phone's recogniser: tests bring a scripted one. */
     val engineFactory: ((Context) -> SpeechEngine)? = null,
 ) : ComposerVoiceSource {
-    /** The shared composer's view of [rememberComposerDictation]: the same controls, behind its slots. */
+    /** The shared composer's view of rememberComposerDictation: the same controls, behind its slots. */
     @Composable
     override fun rememberVoice(enabled: Boolean, onInsert: (spoken: String) -> Unit): ComposerVoice? {
         val dictation = rememberComposerDictation(this, enabled, onInsert) ?: return null
-        val style = pendingDictationStyle(DsTheme.colors.accent)
+        val style = pendingDictationStyle(MaterialTheme.colorScheme.primary)
         return ComposerVoice(
             cancel = dictation.cancel,
             pending = { base, draft, cursor -> pendingDictationTransformation(base, dictation.state, draft, cursor, style) },
@@ -176,7 +176,7 @@ private class PermissionAnswer(val granted: Boolean, val blocked: Boolean)
  * It owns the pieces that only a screen can: the system's microphone dialog, the lifecycle and the
  * window focus (a take ends when the app leaves the foreground or another window covers this one,
  * and nothing starts from a screen that is not in front), the session key and the hapticks. It also
- * draws the two dialogs dictation has: the one-time note and the language sheet.
+ * draws the two Material 3 dialogs dictation has: the one-time note and the language sheet.
  *
  * @param enabled false while the composer cannot send (no session); a running take is discarded.
  * @param onInsert puts the recognised text into the draft at its caret. The only way text arrives.
@@ -312,24 +312,37 @@ internal fun rememberComposerDictation(
     }
 
     if (noteOpen && config != null) {
-        DsDialog(
-            title = stringResource(R.string.voice_notice_title),
-            onDismiss = { noteOpen = false },
-            body = { Text(stringResource(R.string.voice_notice_body), style = DsType.std14, color = DsTheme.colors.labelSecondary) },
-            actions = {
-                DsButton(
-                    text = stringResource(R.string.common_cancel),
-                    onClick = { noteOpen = false },
-                    variant = DsButtonVariant.Ghost,
+        AlertDialog(
+            onDismissRequest = { noteOpen = false },
+            title = {
+                Text(
+                    stringResource(R.string.voice_notice_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
-                DsButton(
-                    text = stringResource(R.string.voice_notice_continue),
+            },
+            text = {
+                Text(
+                    stringResource(R.string.voice_notice_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            confirmButton = {
+                TextButton(
                     onClick = {
                         noteOpen = false
                         config.onNoticeSeen()
                         startRequested = true
                     },
-                )
+                ) {
+                    Text(stringResource(R.string.voice_notice_continue))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { noteOpen = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
             },
         )
     }
@@ -374,10 +387,9 @@ internal val DictationButtonSize = 48.dp
 /**
  * The microphone, and the only control dictation adds to the composer's own row of controls.
  *
- * It lives in the message field's trailing slot rather than in the row of `+`, `@`, the permission
- * chip and send: at 360dp that row leaves the chip 144dp for "Workspace Write", and a fifth 48dp
- * button would take it to 88dp (see ComposerNarrowLayoutTest). The slot is what the field already
- * gives a button.
+ * It lives in the message field's trailing slot rather than in the row of +, @, the permission
+ * chip and send: at 360dp that row leaves the chip its label, and a fifth 48dp button would take
+ * it away. The slot is what the field already gives a button.
  *
  * What it is saying is never in colour alone: idle is an outlined microphone, listening is a stop
  * square on a filled disc with a ring that breathes with the voice, working is a spinner, and the
@@ -385,7 +397,7 @@ internal val DictationButtonSize = 48.dp
  */
 @Composable
 internal fun DictationMicButton(dictation: ComposerDictation, modifier: Modifier = Modifier) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val state = dictation.state
     val listening = state is DictationState.Listening
@@ -398,7 +410,7 @@ internal fun DictationMicButton(dictation: ComposerDictation, modifier: Modifier
         },
     )
     val level by animateFloatAsState((state as? DictationState.Listening)?.level ?: 0f, tween(90), label = "micLevel")
-    val ring = colors.buttonInfoFill.copy(alpha = 0.28f)
+    val ring = scheme.primary.copy(alpha = 0.28f)
     Box(
         modifier = modifier
             .size(DictationButtonSize)
@@ -414,30 +426,30 @@ internal fun DictationMicButton(dictation: ComposerDictation, modifier: Modifier
             ),
         contentAlignment = Alignment.Center,
     ) {
-        HoverTooltip(description, interaction) {
-            Box(
-                Modifier
-                    .pressScale(interaction, 0.9f)
-                    .size(40.dp)
-                    .drawBehind {
-                        if (listening) {
-                            // The ring grows from just outside the disc to the button's own edge
-                            // (24dp), with the voice.
-                            drawCircle(ring, radius = size.minDimension * 0.5f + 1.dp.toPx() + 3.dp.toPx() * level)
-                        }
+        Surface(
+            modifier = Modifier
+                .pressScale(interaction, 0.9f)
+                .size(40.dp)
+                .drawBehind {
+                    if (listening) {
+                        // The ring grows from just outside the disc to the button's own edge
+                        // (24dp), with the voice.
+                        drawCircle(ring, radius = size.minDimension * 0.5f + 1.dp.toPx() + 3.dp.toPx() * level)
                     }
-                    .clip(CircleShape)
-                    .background(if (listening) colors.buttonInfoFill else Color.Transparent),
-                contentAlignment = Alignment.Center,
-            ) {
+                },
+            shape = CircleShape,
+            color = if (listening) scheme.primary else Color.Transparent,
+            contentColor = if (listening) scheme.onPrimary else scheme.onSurfaceVariant,
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 when {
                     working -> CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
-                        color = colors.labelSecondary,
+                        color = scheme.onSurfaceVariant,
                         strokeWidth = 2.dp,
                     )
-                    listening -> Icon(Icons.Filled.Stop, null, Modifier.size(20.dp), tint = colors.onAccent)
-                    else -> Icon(Icons.Outlined.Mic, null, Modifier.size(20.dp), tint = colors.labelSecondary)
+                    listening -> Icon(Icons.Filled.Stop, null, Modifier.size(20.dp), tint = scheme.onPrimary)
+                    else -> Icon(Icons.Outlined.Mic, null, Modifier.size(20.dp), tint = scheme.onSurfaceVariant)
                 }
             }
         }
@@ -458,25 +470,24 @@ internal fun ComposerDictation.stripVisible(): Boolean =
  * never only a colour), the Cancel that discards the take, and, for a permission that can only be
  * given back in the system settings, the way there.
  *
- * Live-region semantics make a screen reader say "Listening…" when it appears and the message
- * when one does, without taking focus.
+ * Live-region semantics make a screen reader say the state when it appears without taking focus.
  */
 @Composable
 internal fun DictationStrip(dictation: ComposerDictation, modifier: Modifier = Modifier) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val state = dictation.state
     val notice = dictation.notice
     Row(
         modifier = modifier.fillMaxWidth().heightIn(min = DictationButtonSize),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (state is DictationState.Starting || state is DictationState.Listening || state is DictationState.Finishing) {
             val level = (state as? DictationState.Listening)?.level ?: 0f
             if (state is DictationState.Finishing) {
-                CircularProgressIndicator(Modifier.size(18.dp), color = colors.accent, strokeWidth = 2.dp)
+                CircularProgressIndicator(Modifier.size(18.dp), color = scheme.primary, strokeWidth = 2.dp)
             } else {
-                LevelBars(level, colors.accent)
+                LevelBars(level, scheme.primary)
             }
             Text(
                 stringResource(
@@ -486,22 +497,26 @@ internal fun DictationStrip(dictation: ComposerDictation, modifier: Modifier = M
                         else -> R.string.voice_starting
                     },
                 ),
-                style = DsType.small13,
-                color = colors.labelPrimary,
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurface,
                 modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
             )
-            StripAction(stringResource(R.string.common_cancel), dictation.cancel)
+            TextButton(onClick = dictation.cancel) {
+                Text(stringResource(R.string.common_cancel))
+            }
         } else if (notice != null) {
             Text(
                 stringResource(noticeText(notice.problem)),
-                style = DsType.small13,
-                color = colors.warnText,
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.error,
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(vertical = DsSpacing.small).semantics { liveRegion = LiveRegionMode.Polite },
+                modifier = Modifier.weight(1f).padding(vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
             )
             if (notice.problem.offersSettings) {
-                StripAction(stringResource(R.string.voice_open_settings), dictation.openAppSettings)
+                TextButton(onClick = dictation.openAppSettings) {
+                    Text(stringResource(R.string.voice_open_settings))
+                }
             }
         }
     }
@@ -519,22 +534,6 @@ private fun noticeText(problem: DictationProblem): Int = when (problem) {
     DictationProblem.Interrupted -> R.string.voice_err_interrupted
     DictationProblem.PermissionDenied -> R.string.voice_perm_denied
     DictationProblem.PermissionBlocked -> R.string.voice_perm_blocked
-}
-
-/** A text action in the strip: a 48dp-tall target around its label, which is the state, not a colour. */
-@Composable
-private fun StripAction(label: String, onClick: () -> Unit) {
-    val colors = DsTheme.colors
-    Box(
-        Modifier
-            .heightIn(min = DictationButtonSize)
-            .clip(DsShapes.control)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = DsSpacing.medium),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label, style = DsType.small13, color = colors.accent, textDecoration = TextDecoration.Underline)
-    }
 }
 
 /** Five bars that follow the voice. Decoration: the words next to them say what they show. */
@@ -647,39 +646,55 @@ internal val DictationChoices: List<String?> =
     }
 
 /**
- * The sheet a hold on the microphone opens: where dictation listens for, remembered.
+ * The Material 3 bottom sheet a hold on the microphone opens: where dictation listens for, remembered.
  *
  * The same choice is in Settings (Chat), which is the way to it for a keyboard.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DictationLanguageSheet(current: String?, onPick: (String?) -> Unit, onDismiss: () -> Unit) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
-    DsBottomSheet(title = stringResource(R.string.voice_language_title), onDismiss = onDismiss) {
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+    ) {
+        Text(
+            stringResource(R.string.voice_language_title),
+            style = MaterialTheme.typography.titleLarge,
+            color = scheme.onSurface,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        ) {
             DictationChoices.forEach { choice ->
                 val selected = choice == current
-                Row(
+                ListItem(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = DsSpacing.touchTarget)
-                        .clip(DsShapes.row)
-                        .selectable(selected = selected, role = Role.RadioButton) {
-                            haptics.selection()
-                            onPick(choice)
-                            onDismiss()
-                        }
-                        .padding(horizontal = DsSpacing.small),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        dictationLanguageLabel(choice),
-                        style = DsType.rowTitle,
-                        color = colors.labelPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (selected) Icon(Icons.Filled.Check, null, tint = colors.accent, modifier = Modifier.size(20.dp))
-                }
+                        .selectable(
+                            selected = selected,
+                            role = Role.RadioButton,
+                            onClick = {
+                                haptics.selection()
+                                onPick(choice)
+                                onDismiss()
+                            },
+                        ),
+                    headlineContent = {
+                        Text(
+                            dictationLanguageLabel(choice),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = scheme.onSurface,
+                        )
+                    },
+                    trailingContent = {
+                        RadioButton(selected = selected, onClick = null)
+                    },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                )
             }
         }
     }

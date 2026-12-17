@@ -1,13 +1,17 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.labteto.dshmobile.ui.screens.main
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,15 +24,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,7 +55,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -73,46 +81,11 @@ import com.labteto.dshmobile.core.team.teamTaskSectionStartsCollapsed
 import com.labteto.dshmobile.core.team.teamTaskWaitingOn
 import com.labteto.dshmobile.core.team.teamWriteOverlapTaskId
 import com.labteto.dshmobile.core.wire.dto.SubagentListEntry
-import com.labteto.dshmobile.ui.components.DsBottomSheet
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonSize
-import com.labteto.dshmobile.ui.components.DsButtonVariant
-import com.labteto.dshmobile.ui.components.DsPill
-import com.labteto.dshmobile.ui.components.DsSegment
-import com.labteto.dshmobile.ui.components.DsSegmented
 import com.labteto.dshmobile.ui.components.EmptyHero
 import com.labteto.dshmobile.ui.components.StateDot
 import com.labteto.dshmobile.ui.components.StateDotState
-import com.labteto.dshmobile.ui.components.clickable
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 
-/*
- * Agent Teams (experimental), the phone version of the official web panel
- * (`packages/experimental/client-ui-agent-team` in harness 0.2.1-rc.2, `packages/client/ui-agent-team`
- * from 0.2.2-rc.2).
- *
- * What this reads is the Lead session's `agentTeam` projection, and the web panel is read-only too.
- * So this is an observer: the roster, the shared task board, and a way into each teammate's
- * conversation. A teammate is a continuable child of the Lead, listed in its `subagentCatalog`, so
- * its conversation opens in the Subagents sheet exactly as any other child does, follow-up composer
- * and Stop included. From harness 0.2.2-rc.2 that catalog is the roster itself.
- */
-
-/**
- * The open session's team, or null when there is none to show: the host has no Agent Teams (no
- * `agentTeam` key), the session's team mode is off (harness 0.2.2-rc.2), or the open session is
- * itself a child. A teammate's own projection describes a team it leads, which is empty and would
- * be misleading; the web panel reads the Lead's instead, which this app does not hold while a
- * child is open.
- *
- * [leadId] is the open session and [subagents] its children, which a newer harness's roster is
- * read from.
- */
 @Composable
 internal fun rememberAgentTeam(
     conversation: ConversationSnapshot?,
@@ -126,7 +99,6 @@ internal fun rememberAgentTeam(
     }
 }
 
-/** Roster rows for the Lead [leadId], with activity and job descriptions from its subagent catalog. */
 @Composable
 internal fun rememberTeamRows(
     team: AgentTeam,
@@ -147,11 +119,7 @@ internal fun rememberTeamRows(
 private const val TAB_MEMBERS = "members"
 private const val TAB_TASKS = "tasks"
 
-/**
- * The team sheet: members and the shared task board, one at a time under a segmented control.
- *
- * @param onOpenTeammate opens a teammate's conversation; the caller hands it to the Subagents sheet.
- */
+/** The team sheet: members and the shared task board, one at a time under a segmented control. */
 @Composable
 internal fun AgentTeamSheet(
     team: AgentTeam,
@@ -159,45 +127,55 @@ internal fun AgentTeamSheet(
     onOpenTeammate: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val haptics = rememberDsHaptics()
-    // Open on the board when there is one: on a phone it is the part that changes.
+    val scheme = MaterialTheme.colorScheme
     var tab by rememberSaveable { mutableStateOf(if (team.tasks.isNotEmpty()) TAB_TASKS else TAB_MEMBERS) }
-    DsBottomSheet(
+    MainModalSheet(
         title = stringResource(R.string.team_title),
-        onDismiss = {
-            haptics.tap()
-            onDismiss()
+        onDismiss = onDismiss,
+        trailing = {
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = scheme.primaryContainer,
+            ) {
+                Text(
+                    stringResource(R.string.team_beta_badge),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onPrimaryContainer,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+            }
         },
-        trailing = { DsPill(text = stringResource(R.string.team_beta_badge), selected = true) },
     ) {
         Column(
             modifier = Modifier
                 .heightIn(max = 560.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             team.failure?.let { TeamFailureNote(it) }
-            DsSegmented(
-                segments = listOf(
-                    DsSegment(TAB_MEMBERS, stringResource(R.string.team_tab_members, team.members.size)),
-                    DsSegment(TAB_TASKS, stringResource(R.string.team_tab_tasks, team.tasks.size)),
-                ),
-                selectedKey = tab,
-                onSelect = { tab = it },
-                role = Role.Tab,
-                stretch = true,
-                maxLabelLines = 2,
-                modifier = Modifier.fillMaxWidth(),
+            val tabs = listOf(
+                TAB_MEMBERS to stringResource(R.string.team_tab_members, team.members.size),
+                TAB_TASKS to stringResource(R.string.team_tab_tasks, team.tasks.size),
             )
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                tabs.forEachIndexed { index, (key, label) ->
+                    SegmentedButton(
+                        selected = tab == key,
+                        onClick = { tab = key },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = tabs.size),
+                        label = { Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                    )
+                }
+            }
             when (tab) {
                 TAB_MEMBERS -> MembersTab(team, rows, onOpenTeammate)
                 else -> TasksTab(team, rows, onOpenTeammate)
             }
             Text(
                 stringResource(R.string.team_read_only_note),
-                style = DsType.caption11,
-                color = DsTheme.colors.labelTertiary,
-                modifier = Modifier.padding(top = DsSpacing.tiny),
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
             )
         }
     }
@@ -206,26 +184,24 @@ internal fun AgentTeamSheet(
 /** A rejected persisted Team record: the host keeps showing the last valid roster and tasks. */
 @Composable
 private fun TeamFailureNote(message: String) {
-    val colors = DsTheme.colors
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(DsShapes.block)
-            .background(colors.errorTertiary)
-            .padding(DsSpacing.medium),
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = scheme.errorContainer,
     ) {
-        Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = colors.error, modifier = Modifier.size(18.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.team_failure), style = DsType.small13, color = colors.labelPrimary)
-            Text(technicalDisplay(message), style = DsType.caption11, color = colors.labelSecondary)
+        Row(
+            modifier = Modifier.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = scheme.error, modifier = Modifier.size(18.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.team_failure), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
+                Text(technicalDisplay(message), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+            }
         }
     }
 }
-
-// ---------------------------------------------------------------------------------------------
-// Members
-// ---------------------------------------------------------------------------------------------
 
 @Composable
 private fun MembersTab(team: AgentTeam, rows: List<TeamMemberRow>, onOpenTeammate: (String) -> Unit) {
@@ -244,16 +220,15 @@ private fun MembersTab(team: AgentTeam, rows: List<TeamMemberRow>, onOpenTeammat
     }
 }
 
-/** The state of a member in words, and an icon that does not depend on colour to read. */
 @Composable
 private fun MemberStatusIcon(status: TeamMemberStatus) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
         when (status) {
             TeamMemberStatus.RUNNING -> StateDot(StateDotState.Running, size = 12.dp)
-            TeamMemberStatus.INACTIVE -> Icon(Icons.Outlined.Person, null, tint = colors.labelTertiary, modifier = Modifier.size(20.dp))
-            TeamMemberStatus.PROVISIONING -> Icon(Icons.Outlined.HourglassEmpty, null, tint = colors.labelSecondary, modifier = Modifier.size(20.dp))
-            TeamMemberStatus.FAILED -> Icon(Icons.Outlined.ErrorOutline, null, tint = colors.error, modifier = Modifier.size(20.dp))
+            TeamMemberStatus.INACTIVE -> Icon(Icons.Outlined.Person, null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            TeamMemberStatus.PROVISIONING -> Icon(Icons.Outlined.HourglassEmpty, null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            TeamMemberStatus.FAILED -> Icon(Icons.Outlined.ErrorOutline, null, tint = scheme.error, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -268,71 +243,78 @@ private fun memberStatusLabel(status: TeamMemberStatus): String = stringResource
     },
 )
 
-/** The Lead's roster name is always `lead`; it reads better in the reader's language. */
 @Composable
 private fun memberName(row: TeamMemberRow): String =
     if (row.member.role == TeamRole.LEAD) stringResource(R.string.team_lead) else technicalDisplay(row.member.name)
 
 @Composable
 private fun MemberCard(row: TeamMemberRow, onOpen: () -> Unit) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val openLabel = stringResource(R.string.team_open_chat)
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = DsShapes.block,
-        color = colors.bgModulePlatform,
-        border = BorderStroke(1.dp, colors.borderL1),
+        shape = MaterialTheme.shapes.medium,
+        color = scheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(enabled = row.openable, role = Role.Button, onClickLabel = openLabel, onClick = onOpen)
                 .heightIn(min = 64.dp)
-                .padding(horizontal = DsSpacing.medium, vertical = DsSpacing.small),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             MemberStatusIcon(row.status)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         memberName(row),
-                        style = DsType.rowTitle,
-                        color = colors.labelPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = scheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    if (row.isCurrent) DsPill(text = stringResource(R.string.team_this_chat))
+                    if (row.isCurrent) {
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = scheme.secondaryContainer,
+                        ) {
+                            Text(
+                                stringResource(R.string.team_this_chat),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = scheme.onSecondaryContainer,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
                 }
                 val status = memberStatusLabel(row.status)
                 Text(
                     if (row.openTasks > 0) stringResource(R.string.team_member_status_tasks, status, row.openTasks) else status,
-                    style = DsType.small13,
-                    color = if (row.status == TeamMemberStatus.RUNNING) colors.accent else colors.labelTertiary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (row.status == TeamMemberStatus.RUNNING) scheme.primary else scheme.onSurfaceVariant,
                 )
                 row.description?.let {
-                    Text(it, style = DsType.small13, color = colors.labelSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
                 row.member.error?.let {
-                    Text(technicalDisplay(it), style = DsType.caption11, color = colors.error, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                    Text(technicalDisplay(it), style = MaterialTheme.typography.labelSmall, color = scheme.error, maxLines = 4, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (row.openable) {
                 Icon(
                     Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = colors.labelTertiary,
+                    tint = scheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
                 )
             }
         }
     }
 }
-
-// ---------------------------------------------------------------------------------------------
-// Tasks
-// ---------------------------------------------------------------------------------------------
 
 @Composable
 private fun TasksTab(team: AgentTeam, rows: List<TeamMemberRow>, onOpenTeammate: (String) -> Unit) {
@@ -343,8 +325,6 @@ private fun TasksTab(team: AgentTeam, rows: List<TeamMemberRow>, onOpenTeammate:
         )
         return
     }
-    // Which sections the reader folded, and which task is open; both by key so a live update that
-    // moves a task to another section keeps what the reader chose.
     val collapsed = remember { mutableStateMapOf<TeamTaskGroup, Boolean>() }
     var openTask by rememberSaveable { mutableStateOf<String?>(null) }
     val haptics = rememberDsHaptics()
@@ -356,10 +336,10 @@ private fun TasksTab(team: AgentTeam, rows: List<TeamMemberRow>, onOpenTeammate:
         }
         AnimatedVisibility(
             visible = !isCollapsed,
-            enter = expandVertically(DsAnimations.expand) + fadeIn(DsAnimations.fade),
-            exit = shrinkVertically(DsAnimations.expand) + fadeOut(DsAnimations.fade),
+            enter = expandVertically(tween(220)) + fadeIn(tween(180)),
+            exit = shrinkVertically(tween(220)) + fadeOut(tween(120)),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 section.tasks.forEach { task ->
                     TaskCard(
                         task = task,
@@ -389,15 +369,14 @@ private fun taskGroupLabel(group: TeamTaskGroup): String = stringResource(
     },
 )
 
-/** A task's state as an icon; the section header and the card's state line say it in words. */
 @Composable
 private fun TaskStateIcon(group: TeamTaskGroup, size: androidx.compose.ui.unit.Dp = 20.dp) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
         when (group) {
             TeamTaskGroup.IN_PROGRESS -> StateDot(StateDotState.Running, size = 12.dp)
             else -> {
-                val (icon, tint) = taskIcon(group, colors.labelTertiary, colors.warnLabel, colors.success)
+                val (icon, tint) = taskIcon(group, scheme.onSurfaceVariant, scheme.tertiary, scheme.primary)
                 Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size))
             }
         }
@@ -413,36 +392,46 @@ private fun taskIcon(group: TeamTaskGroup, idle: Color, warn: Color, done: Color
 
 @Composable
 private fun TaskSectionHeader(group: TeamTaskGroup, count: Int, expanded: Boolean, onToggle: () -> Unit) {
-    val colors = DsTheme.colors
-    val rotation by animateFloatAsState(if (expanded) 180f else 0f, DsAnimations.chevron, label = "teamSectionChevron")
+    val scheme = MaterialTheme.colorScheme
+    val rotation by animateFloatAsState(if (expanded) 180f else 0f, tween(200), label = "teamSectionChevron")
     val stateWord = stringResource(if (expanded) R.string.ux_b_expanded else R.string.ux_b_collapsed)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clip(DsShapes.control)
+            .clip(MaterialTheme.shapes.small)
             .clickable(role = Role.Button, onClick = onToggle)
             .semantics(mergeDescendants = true) {
                 heading()
                 stateDescription = stateWord
             }
-            .padding(horizontal = DsSpacing.tiny),
+            .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         TaskStateIcon(group, size = 18.dp)
         Text(
             taskGroupLabel(group),
-            style = DsType.small13Strong,
-            color = colors.labelSecondary,
+            style = MaterialTheme.typography.titleSmall,
+            color = scheme.onSurfaceVariant,
             modifier = Modifier.weight(1f, fill = false),
         )
-        DsPill(text = count.toString())
+        Surface(
+            shape = MaterialTheme.shapes.small,
+            color = scheme.surfaceContainerHighest,
+        ) {
+            Text(
+                count.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+            )
+        }
         Box(Modifier.weight(1f))
         Icon(
             Icons.Filled.KeyboardArrowDown,
             contentDescription = null,
-            tint = colors.labelTertiary,
+            tint = scheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = rotation },
         )
     }
@@ -457,18 +446,18 @@ private fun TaskCard(
     onToggle: () -> Unit,
     onOpenTeammate: (String) -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val group = teamTaskGroup(task)
     val owner = rows.firstOrNull { teamMemberOwns(it.member, task) }
     val ownerLabel = owner?.let { memberName(it) } ?: teamTaskOwnerFallback(task)?.let { technicalDisplay(it) }
     val waitingOn = teamTaskWaitingOn(task, team.tasks)
-    val rotation by animateFloatAsState(if (expanded) 180f else 0f, DsAnimations.chevron, label = "teamTaskChevron")
+    val rotation by animateFloatAsState(if (expanded) 180f else 0f, tween(200), label = "teamTaskChevron")
     val stateWord = stringResource(if (expanded) R.string.ux_b_expanded else R.string.ux_b_collapsed)
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = DsShapes.block,
-        color = colors.bgModulePlatform,
-        border = BorderStroke(1.dp, if (expanded) colors.accent else colors.borderL1),
+        shape = MaterialTheme.shapes.medium,
+        color = scheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, if (expanded) scheme.primary else scheme.outlineVariant),
     ) {
         Column {
             Row(
@@ -477,16 +466,16 @@ private fun TaskCard(
                     .clickable(role = Role.Button, onClick = onToggle)
                     .semantics { stateDescription = stateWord }
                     .heightIn(min = 56.dp)
-                    .padding(horizontal = DsSpacing.medium, vertical = DsSpacing.small),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 TaskStateIcon(group)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         task.subject.ifBlank { technicalDisplay(task.id) },
-                        style = DsType.rowTitle,
-                        color = colors.labelPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = scheme.onSurface,
                         maxLines = if (expanded) Int.MAX_VALUE else 3,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -496,8 +485,8 @@ private fun TaskCard(
                             taskGroupLabel(group),
                             ownerLabel ?: stringResource(R.string.team_task_unassigned),
                         ),
-                        style = DsType.small13,
-                        color = colors.labelTertiary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
                     )
                     if (waitingOn.isNotEmpty()) {
                         Text(
@@ -505,8 +494,8 @@ private fun TaskCard(
                                 R.string.team_task_waiting_on,
                                 waitingOn.joinToString(", ") { it.subject ?: technicalDisplay(it.id) },
                             ),
-                            style = DsType.small13,
-                            color = colors.warnLabel,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.tertiary,
                             maxLines = if (expanded) Int.MAX_VALUE else 2,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -515,14 +504,14 @@ private fun TaskCard(
                 Icon(
                     Icons.Filled.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = colors.labelTertiary,
+                    tint = scheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = rotation },
                 )
             }
             AnimatedVisibility(
                 visible = expanded,
-                enter = expandVertically(DsAnimations.expand) + fadeIn(DsAnimations.fade),
-                exit = shrinkVertically(DsAnimations.expand) + fadeOut(DsAnimations.fade),
+                enter = expandVertically(tween(220)) + fadeIn(tween(180)),
+                exit = shrinkVertically(tween(220)) + fadeOut(tween(120)),
             ) {
                 TaskDetail(task, team, owner, onOpenTeammate)
             }
@@ -530,30 +519,29 @@ private fun TaskCard(
     }
 }
 
-/** What the board knows about one task beyond its title: the brief, dependencies, files and owner. */
 @Composable
 private fun TaskDetail(task: TeamTask, team: AgentTeam, owner: TeamMemberRow?, onOpenTeammate: (String) -> Unit) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = DsSpacing.medium, end = DsSpacing.medium, bottom = DsSpacing.medium),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
             task.description.ifBlank { stringResource(R.string.team_task_no_details) },
-            style = DsType.std14,
-            color = if (task.description.isBlank()) colors.labelTertiary else colors.labelPrimary,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (task.description.isBlank()) scheme.onSurfaceVariant else scheme.onSurface,
         )
         val blockers = teamTaskBlockers(task, team.tasks)
         if (blockers.isNotEmpty()) {
             DetailLabel(stringResource(R.string.team_task_depends_on))
             blockers.forEach { blocker ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val (icon, tint) = taskIcon(
                         if (blocker.done) TeamTaskGroup.COMPLETED else TeamTaskGroup.BLOCKED,
-                        colors.labelTertiary, colors.warnLabel, colors.success,
+                        scheme.onSurfaceVariant, scheme.tertiary, scheme.primary,
                     )
                     Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
                     Text(
@@ -561,8 +549,8 @@ private fun TaskDetail(task: TeamTask, team: AgentTeam, owner: TeamMemberRow?, o
                             if (blocker.done) R.string.team_task_dependency_done else R.string.team_task_dependency_open,
                             blocker.subject ?: technicalDisplay(blocker.id),
                         ),
-                        style = DsType.small13,
-                        color = colors.labelSecondary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
                     )
                 }
             }
@@ -571,43 +559,42 @@ private fun TaskDetail(task: TeamTask, team: AgentTeam, owner: TeamMemberRow?, o
             DetailLabel(stringResource(R.string.team_task_files))
             Text(
                 task.writeScopes.joinToString("\n") { technicalDisplay(it) },
-                style = DsType.small13,
-                color = colors.labelSecondary,
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
             )
         }
         task.writeScopeWarnings.forEach { warning ->
-            Row(horizontalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
-                Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = colors.warnLabel, modifier = Modifier.size(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = scheme.tertiary, modifier = Modifier.size(16.dp))
                 val other = teamWriteOverlapTaskId(warning)
                 val otherLabel = other?.let { id -> team.tasks.firstOrNull { it.id == id }?.subject?.takeIf { it.isNotBlank() } ?: technicalDisplay(id) }
                 Text(
                     if (otherLabel != null) stringResource(R.string.team_task_overlap, otherLabel) else technicalDisplay(warning),
-                    style = DsType.small13,
-                    color = colors.warnLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.tertiary,
                 )
             }
         }
         Text(
             technicalDisplay(task.id),
-            style = DsType.caption11,
-            color = colors.labelTertiary,
+            style = MaterialTheme.typography.labelSmall,
+            color = scheme.onSurfaceVariant,
         )
         when {
             owner == null -> Unit
             owner.isCurrent -> Text(
                 stringResource(R.string.team_task_in_this_chat),
-                style = DsType.small13,
-                color = colors.labelSecondary,
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
             )
-            owner.openable -> DsButton(
-                text = stringResource(R.string.team_task_open_owner, memberName(owner)),
+            owner.openable -> OutlinedButton(
                 onClick = {
                     haptics.tap()
                     onOpenTeammate(owner.member.id)
                 },
-                variant = DsButtonVariant.Outline,
-                size = DsButtonSize.Small,
-            )
+            ) {
+                Text(stringResource(R.string.team_task_open_owner, memberName(owner)))
+            }
             else -> Unit
         }
     }
@@ -617,8 +604,8 @@ private fun TaskDetail(task: TeamTask, team: AgentTeam, owner: TeamMemberRow?, o
 private fun DetailLabel(text: String) {
     Text(
         text,
-        style = DsType.label12,
-        color = DsTheme.colors.labelTertiary,
-        modifier = Modifier.padding(top = DsSpacing.tiny),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 4.dp),
     )
 }

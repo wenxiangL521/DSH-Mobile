@@ -28,7 +28,7 @@ import org.junit.Test
  * to say, and view tabs that fold away on request.
  *
  * Heights are the evidence, so no test depends on a string: the bar without tabs and without status is
- * its one 52dp row plus the 1dp hairline, and each extra row makes it taller.
+ * the standard Material 3 64dp top app bar plus the 1dp hairline, and each extra row makes it taller.
  */
 class ChatTopBarTest {
     @get:Rule val compose = createComposeRule()
@@ -41,8 +41,8 @@ class ChatTopBarTest {
         ),
     )
 
-    /** The bar's own row and its hairline: what is left with no status row and no tabs. */
-    private val barOnly = 53.dp
+    /** The Material 3 top app bar and its hairline: what is left with no status row and no tabs. */
+    private val barOnly = 65.dp
 
     private fun bar(
         title: String = "Fix the login crash",

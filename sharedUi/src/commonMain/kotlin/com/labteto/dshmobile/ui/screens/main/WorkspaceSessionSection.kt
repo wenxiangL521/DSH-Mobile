@@ -1,26 +1,25 @@
 package com.labteto.dshmobile.ui.screens.main
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.data.SessionRow
 import com.labteto.dshmobile.shared.resources.Res
 import com.labteto.dshmobile.shared.resources.chatlist_sessions_collapse
 import com.labteto.dshmobile.shared.resources.chatlist_sessions_more
 import com.labteto.dshmobile.shared.resources.chatlist_sessions_reorder_hint
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonVariant
 import com.labteto.dshmobile.ui.components.localizedCount
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import org.jetbrains.compose.resources.stringResource
 
 /** Expansion is presentation only, independent of the harness's whole-project collapse preference. */
@@ -72,28 +71,30 @@ fun LazyListScope.workspaceSessionItems(
         item(key = workspaceControlsKey(key)) {
             Column {
                 if (window.remaining > 0) {
-                    DsButton(
-                        text = stringResource(Res.string.chatlist_sessions_more, localizedCount(window.remaining)),
+                    TextButton(
                         onClick = onMore,
-                        variant = DsButtonVariant.Ghost,
                         enabled = controlsEnabled,
                         modifier = Modifier.testTag("workspace-more-$key"),
-                    )
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    ) {
+                        Text(stringResource(Res.string.chatlist_sessions_more, localizedCount(window.remaining)))
+                    }
                     Text(
                         stringResource(Res.string.chatlist_sessions_reorder_hint),
-                        style = DsType.caption11,
-                        color = DsTheme.colors.labelCaption,
-                        modifier = Modifier.padding(horizontal = DsSpacing.small),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 12.dp),
                     )
                 }
                 if (window.canCollapse) {
-                    DsButton(
-                        text = stringResource(Res.string.chatlist_sessions_collapse),
+                    TextButton(
                         onClick = onCollapse,
-                        variant = DsButtonVariant.Ghost,
                         enabled = controlsEnabled,
                         modifier = Modifier.testTag("workspace-collapse-$key"),
-                    )
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    ) {
+                        Text(stringResource(Res.string.chatlist_sessions_collapse))
+                    }
                 }
             }
         }

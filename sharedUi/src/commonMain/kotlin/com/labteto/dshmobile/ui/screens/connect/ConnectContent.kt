@@ -1,76 +1,107 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.labteto.dshmobile.ui.screens.connect
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import com.labteto.dshmobile.ui.components.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.connection.ConnectMode
-import com.labteto.dshmobile.connection.ConnectStage
 import com.labteto.dshmobile.connection.DiscoveredHost
 import com.labteto.dshmobile.connection.HostConfig
-import com.labteto.dshmobile.connection.parseHostInput
+import com.labteto.dshmobile.runtime.BuiltInCard
+import com.labteto.dshmobile.runtime.BuiltInCardPhase
+import com.labteto.dshmobile.runtime.RuntimeAction
+import com.labteto.dshmobile.runtime.runtimeActionLabel
 import com.labteto.dshmobile.shared.resources.Res
 import com.labteto.dshmobile.shared.resources.common_cancel
+import com.labteto.dshmobile.shared.resources.common_close
 import com.labteto.dshmobile.shared.resources.connect_auto_lan
 import com.labteto.dshmobile.shared.resources.connect_auto_last
 import com.labteto.dshmobile.shared.resources.connect_auto_loopback
@@ -93,20 +124,13 @@ import com.labteto.dshmobile.shared.resources.connect_host_label
 import com.labteto.dshmobile.shared.resources.connect_lan_notice
 import com.labteto.dshmobile.shared.resources.connect_loopback_notice
 import com.labteto.dshmobile.shared.resources.connect_loopback_notice_builtin
-import com.labteto.dshmobile.shared.resources.runtime_button_starting
-import com.labteto.dshmobile.shared.resources.runtime_button_stopping
-import com.labteto.dshmobile.shared.resources.runtime_switch_auto_start
-import com.labteto.dshmobile.shared.resources.runtime_switch_auto_start_hint
-import com.labteto.dshmobile.runtime.BuiltInCard
-import com.labteto.dshmobile.runtime.BuiltInCardPhase
-import com.labteto.dshmobile.runtime.RuntimeAction
-import com.labteto.dshmobile.runtime.runtimeActionLabel
 import com.labteto.dshmobile.shared.resources.connect_loopback_start
 import com.labteto.dshmobile.shared.resources.connect_manual_paste_hint
 import com.labteto.dshmobile.shared.resources.connect_manual_title
 import com.labteto.dshmobile.shared.resources.connect_mode_lan
 import com.labteto.dshmobile.shared.resources.connect_mode_loopback
 import com.labteto.dshmobile.shared.resources.connect_mode_relay
+import com.labteto.dshmobile.shared.resources.connect_paste
 import com.labteto.dshmobile.shared.resources.connect_reachable
 import com.labteto.dshmobile.shared.resources.connect_relay_discovered_hint
 import com.labteto.dshmobile.shared.resources.connect_relay_encrypted
@@ -140,47 +164,31 @@ import com.labteto.dshmobile.shared.resources.connect_sign_in_token_hint
 import com.labteto.dshmobile.shared.resources.connect_sign_in_unreachable
 import com.labteto.dshmobile.shared.resources.connect_title
 import com.labteto.dshmobile.shared.resources.connect_unreachable
+import com.labteto.dshmobile.shared.resources.runtime_button_starting
+import com.labteto.dshmobile.shared.resources.runtime_button_stopping
+import com.labteto.dshmobile.shared.resources.runtime_switch_auto_start
+import com.labteto.dshmobile.shared.resources.runtime_switch_auto_start_hint
 import com.labteto.dshmobile.shared.resources.settings_title
-import com.labteto.dshmobile.ui.components.DsBottomSheet
-import com.labteto.dshmobile.ui.components.DsIconButton
 import com.labteto.dshmobile.ui.components.DsIcons
-import com.labteto.dshmobile.ui.components.localizedCount
-import com.labteto.dshmobile.ui.components.DsSegment
-import com.labteto.dshmobile.ui.components.DsSegmented
 import com.labteto.dshmobile.ui.components.FeatherIcons
-import com.labteto.dshmobile.ui.components.HoldAction
-import com.labteto.dshmobile.ui.components.HoldMenu
 import com.labteto.dshmobile.ui.components.MascotMark
 import com.labteto.dshmobile.ui.components.MascotState
-import com.labteto.dshmobile.ui.components.handCursor
-import com.labteto.dshmobile.ui.components.onSecondaryClick
 import com.labteto.dshmobile.ui.components.PlatformBackHandler
-import com.labteto.dshmobile.ui.components.StateDot
-import com.labteto.dshmobile.ui.components.StateDotState
+import com.labteto.dshmobile.ui.components.handCursor
+import com.labteto.dshmobile.ui.components.localizedCount
+import com.labteto.dshmobile.ui.components.onSecondaryClick
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.components.skeleton
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * Choose how to reach a harness, then reach one.
  *
  * The screen is one of three surfaces, picked from the connection state rather than from a local
- * flag, so the view model keeps owning the truth:
- *  - [ConnectSurface.Form] — the design's 02: mode switch, mode notice, Recent, Discovered, manual
- *    entry and a pinned primary action with the "reconnect to last used harness" switch.
- *  - [ConnectSurface.Connecting] — the design's 03: a real takeover with the stage checklist.
- *  - [ConnectSurface.Lost] — the design's 06: a warning card for the harness that stopped answering
- *    and a bottom plate offering Retry now / Choose another harness.
- *
- * One rule shapes the layout: at most one paragraph of prose before something you can act on. The
- * first cut of relay mode opened with six lines of explanation across two blocks, then three empty
- * sections each saying a version of "you have no relay", and only then the button that was the
- * entire point of the screen.
+ * flag, so the view model keeps owning the truth: the form, the connecting takeover and the
+ * connection-lost surface. The form lays out one decision at a time: mode segmented buttons,
+ * the path's notice and local card, remembered/discovered/manual endpoints, auto-connect, and one
+ * pinned primary action.
  */
 @Composable
 fun ConnectContent(
@@ -191,18 +199,10 @@ fun ConnectContent(
     onPair: (prefillUrl: String?) -> Unit,
     loopbackCard: @Composable (recordAttempt: (() -> Unit) -> Unit) -> Unit = {},
     initialHost: String = "",
-    /**
-     * Carry out a built-in harness action the pinned button offers (open the set-up page, free
-     * space...). Only called where [ConnectUiState.builtIn] is supported, so iOS never sees it.
-     */
     onBuiltInAction: (RuntimeAction) -> Unit = {},
 ) {
-    val colors = DsTheme.colors
     val haptics = rememberDsHaptics()
-    // Saveable: a rotation mid-connect used to wipe a hand-typed address.
     var host by rememberSaveable { mutableStateOf(initialHost) }
-    // Whatever was tapped last, so a failure can offer to do it again. A failure used to end in a
-    // block of advice and nothing to press; the only way to retry was to find the card again.
     var lastAttempt by remember { mutableStateOf<(() -> Unit)?>(null) }
     fun attempt(action: () -> Unit) {
         lastAttempt = action
@@ -213,14 +213,10 @@ fun ConnectContent(
     val loopbackMode = state.mode == ConnectMode.LOOPBACK
     val paired = state.visibleHosts
 
-    // Invalid input is a typo to fix in the field, not a connection status: it stays inline on the
-    // form. Everything else is a failed attempt and gets the full lost surface.
     val lostFailure = state.failure?.takeIf { it !is ConnectFailure.InvalidInput }
     var lastLostFailure by remember { mutableStateOf<ConnectFailure?>(null) }
     SideEffect { if (lostFailure != null) lastLostFailure = lostFailure }
 
-    // A repeat of the same action when the app can name one: the tap that was just made, or the
-    // remembered harness the failing attempt was pointed at (auto-connect makes no tap to repeat).
     val retryAction: (() -> Unit)? = state.failure?.takeIf { it.isRetryable() }?.let {
         lastAttempt ?: state.attempted?.let { attempted ->
             state.remembered.firstOrNull { it.authority == attempted }?.let { remembered ->
@@ -235,60 +231,57 @@ fun ConnectContent(
         else -> ConnectSurface.Form
     }
 
-    // Entering the lost state is a negative outcome, so it is felt before it is read.
     LaunchedEffect(surface) {
         if (surface == ConnectSurface.Lost) haptics.reject()
     }
-    // A typo's inline card should not be silent either, but it must not also replace the form.
     LaunchedEffect(state.failure) {
         if (state.failure is ConnectFailure.InvalidInput) haptics.reject()
     }
-    // Back from a takeover returns to the form rather than leaving the app; there is no route behind
-    // this screen to go back to.
     PlatformBackHandler(enabled = surface != ConnectSurface.Form) { controller.cancelConnect() }
 
     var forgetTarget by remember { mutableStateOf<HostConfig?>(null) }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = colors.bgBase) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .safeDrawingPadding(),
-        ) {
-            AnimatedContent(
-                targetState = surface,
-                transitionSpec = {
-                    DsAnimations.screenEnter togetherWith DsAnimations.screenExit
-                },
-                label = "connectSurface",
-            ) { current ->
-                when (current) {
-                    ConnectSurface.Form -> ConnectForm(
-                        state = state,
-                        host = host,
-                        onHostChange = { host = it },
-                        relayMode = relayMode,
-                        loopbackMode = loopbackMode,
-                        paired = paired,
-                        onOpenSettings = onOpenSettings,
-                        onPair = onPair,
-                        recordAttempt = ::attempt,
-                        controller = controller,
-                        features = features,
-                        loopbackCard = loopbackCard,
-                        onForgetRequest = { forgetTarget = it },
-                        onBuiltInAction = onBuiltInAction,
-                    )
-                    ConnectSurface.Connecting -> ConnectConnectingSurface(
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Box(Modifier.fillMaxSize()) {
+            when (surface) {
+                ConnectSurface.Form -> ConnectForm(
+                    state = state,
+                    host = host,
+                    onHostChange = { host = it },
+                    relayMode = relayMode,
+                    loopbackMode = loopbackMode,
+                    paired = paired,
+                    onOpenSettings = onOpenSettings,
+                    onPair = onPair,
+                    recordAttempt = ::attempt,
+                    controller = controller,
+                    features = features,
+                    loopbackCard = loopbackCard,
+                    onForgetRequest = { forgetTarget = it },
+                    onBuiltInAction = onBuiltInAction,
+                )
+                ConnectSurface.Connecting -> Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    containerColor = MaterialTheme.colorScheme.background,
+                    contentWindowInsets = WindowInsets.safeDrawing,
+                ) { padding ->
+                    ConnectConnectingSurface(
                         stage = state.stage,
                         attempted = state.attempted,
                         remembered = state.remembered,
                         onCancel = controller::cancelConnect,
                         onRetry = retryAction,
+                        modifier = Modifier.padding(padding),
                     )
-                    ConnectSurface.Lost -> {
-                        val failure = lostFailure ?: lastLostFailure
-                        if (failure != null) {
+                }
+                ConnectSurface.Lost -> {
+                    val failure = lostFailure ?: lastLostFailure
+                    if (failure != null) {
+                        Scaffold(
+                            modifier = Modifier.fillMaxSize(),
+                            containerColor = MaterialTheme.colorScheme.background,
+                            contentWindowInsets = WindowInsets.safeDrawing,
+                        ) { padding ->
                             ConnectLostSurface(
                                 failure = failure,
                                 attempted = state.attempted,
@@ -304,6 +297,7 @@ fun ConnectContent(
                                     controller.cancelConnect()
                                     forgetTarget = null
                                 },
+                                modifier = Modifier.padding(padding),
                             )
                         }
                     }
@@ -319,41 +313,43 @@ fun ConnectContent(
                     onSubmit = controller::signIn,
                 )
             }
-
-            forgetTarget?.let { target ->
-                val forget = stringResource(Res.string.connect_forget_harness)
-                HoldMenu(
-                    onDismiss = { forgetTarget = null },
-                    actions = listOf(
-                        HoldAction(
-                            label = forget,
-                            icon = DsIcons.Delete,
-                            danger = true,
-                            onClick = {
-                                controller.forget(target)
-                                forgetTarget = null
-                            },
-                        ),
-                    ),
-                    preview = listOf(target.name, target.displayAddress).joinToString("\n"),
-                    monospacePreview = true,
-                )
-            }
         }
+    }
+
+    forgetTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { forgetTarget = null },
+            title = { Text(stringResource(Res.string.connect_forget_harness)) },
+            text = {
+                Text(
+                    listOf(target.name, target.displayAddress).joinToString("\n"),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        controller.forget(target)
+                        forgetTarget = null
+                    },
+                ) {
+                    Text(stringResource(Res.string.connect_forget_harness), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { forgetTarget = null }) {
+                    Text(stringResource(Res.string.common_cancel))
+                }
+            },
+        )
     }
 }
 
-/** Which of the three surfaces above is showing. */
 private enum class ConnectSurface { Form, Connecting, Lost }
 
 /**
- * The design's 02: the connect form.
- *
- * The mode switch is the first control because the paths are not variations of one connection. This
- * phone talks to a harness running on the device itself and nothing leaves the phone; Local network
- * talks straight to a harness on the Wi-Fi with no encryption; Relay talks to `dsh-relay` with a
- * credential issued once and pinned. Nothing here, auto-connect included, ever connects the way
- * that was not picked.
+ * The connect form: top bar, mode segmented buttons, then the chosen path's cards and one pinned
+ * primary action.
  */
 @Composable
 private fun ConnectForm(
@@ -372,78 +368,83 @@ private fun ConnectForm(
     onForgetRequest: (HostConfig) -> Unit,
     onBuiltInAction: (RuntimeAction) -> Unit,
 ) {
-    val colors = DsTheme.colors
     val haptics = rememberDsHaptics()
     var autoExpanded by rememberSaveable { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize()) {
+    Scaffold(
+        modifier = Modifier.fillMaxSize().imePadding(),
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            ConnectTopBar(
+                mode = state.mode,
+                onOpenSettings = onOpenSettings.takeIf { features.settings },
+            )
+        },
+        bottomBar = {
+            ConnectBottomBar(
+                state = state,
+                mode = state.mode,
+                host = host,
+                paired = paired,
+                relayMode = relayMode,
+                loopbackMode = loopbackMode,
+                recordAttempt = recordAttempt,
+                onPair = onPair,
+                controller = controller,
+                onBuiltInAction = onBuiltInAction,
+            )
+        },
+    ) { padding ->
         Column(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
+                .fillMaxSize()
+                .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = DsSpacing.large)
-                .padding(top = DsSpacing.large, bottom = DsSpacing.large),
-            verticalArrangement = Arrangement.spacedBy(DsSpacing.large),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            ConnectHeader(mode = state.mode, onOpenSettings = onOpenSettings.takeIf { features.settings })
-
-            // A switch with one choice on it is not a switch: a platform that offers only the local
-            // network (iOS, for now) shows no control and no empty tabs.
             val segments = buildList {
-                if (features.thisPhone) add(DsSegment(ConnectMode.LOOPBACK, stringResource(Res.string.connect_mode_loopback)))
-                add(DsSegment(ConnectMode.LAN, stringResource(Res.string.connect_mode_lan)))
-                if (features.relay) add(DsSegment(ConnectMode.RELAY, stringResource(Res.string.connect_mode_relay)))
+                if (features.thisPhone) add(ConnectMode.LOOPBACK to stringResource(Res.string.connect_mode_loopback))
+                add(ConnectMode.LAN to stringResource(Res.string.connect_mode_lan))
+                if (features.relay) add(ConnectMode.RELAY to stringResource(Res.string.connect_mode_relay))
             }
             if (segments.size > 1) {
-                DsSegmented(
-                    segments = segments,
-                    selectedKey = state.mode,
-                    onSelect = controller::setMode,
-                    role = Role.Tab,
-                    // Three parts of one decision, so each gets a third of the track. Two label lines
-                    // at larger text sizes wrap rather than being clipped by an ellipsis.
-                    stretch = true,
-                    maxLabelLines = 2,
-                    minSegmentHeight = 40.dp,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    segments.forEachIndexed { index, (key, label) ->
+                        SegmentedButton(
+                            selected = state.mode == key,
+                            onClick = {
+                                haptics.tap()
+                                controller.setMode(key)
+                            },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = segments.size),
+                            label = {
+                                Text(
+                                    label,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
+                                )
+                            },
+                        )
+                    }
+                }
             }
 
-            // The sections below belong to the chosen mode. They cross-fade with a short slide in the
-            // direction of the tab that was picked, so switching reads as moving along the segmented
-            // control above rather than as the page being rebuilt under the thumb.
             AnimatedContent(
                 targetState = state.mode,
-                transitionSpec = {
-                    val order = listOf(ConnectMode.LOOPBACK, ConnectMode.LAN, ConnectMode.RELAY)
-                    val forward = order.indexOf(targetState) >= order.indexOf(initialState)
-                    (
-                        fadeIn(tween(220, delayMillis = 40)) +
-                            slideInHorizontally(tween(260, easing = DsAnimations.inkDecelerate)) { w ->
-                                if (forward) w / 8 else -w / 8
-                            }
-                        ).togetherWith(
-                        fadeOut(tween(120)) +
-                            slideOutHorizontally(tween(200, easing = DsAnimations.emphasizedAccelerate)) { w ->
-                                if (forward) -w / 8 else w / 8
-                            },
-                    ).using(SizeTransform(clip = false))
-                },
+                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
                 label = "connectMode",
             ) { mode ->
                 val modeRelay = mode == ConnectMode.RELAY
                 val modeLoopback = mode == ConnectMode.LOOPBACK
-                Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.large)) {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     ModeNotice(mode = mode, onPair = onPair, builtIn = state.builtIn.supported)
 
                     if (modeLoopback) {
                         loopbackCard(recordAttempt)
                     }
 
-                    // Hidden entirely when empty in relay mode: the pairing notice above already says
-                    // there is nothing here, and saying it twice is what made the screen read as
-                    // three dead ends. This phone has exactly one endpoint and the card above is it.
                     if (!modeLoopback && (paired.isNotEmpty() || !modeRelay)) {
                         RecentSection(
                             relayMode = modeRelay,
@@ -454,9 +455,6 @@ private fun ConnectForm(
                         )
                     }
 
-                    // The subnet sweep needs the device's own addresses and, on iOS, the Local Network
-                    // permission and a way to enumerate interfaces; until a platform has them the section
-                    // is not shown at all rather than shown broken.
                     if (!modeLoopback && features.discovery) {
                         DiscoveredSection(
                             relayMode = modeRelay,
@@ -477,9 +475,6 @@ private fun ConnectForm(
                         )
                     }
 
-                    // Every option in this section needs something a platform may not have: LAN
-                    // auto-connect needs the sweep, relay auto-connect needs relays, and the loopback ones
-                    // need a harness on the device. With none of them the section would open to nothing.
                     val hasAutoOptions = when (mode) {
                         ConnectMode.RELAY -> features.relay
                         ConnectMode.LOOPBACK -> features.thisPhone
@@ -507,86 +502,72 @@ private fun ConnectForm(
                 }
             }
         }
-
-        ConnectBottomBar(
-            state = state,
-            mode = state.mode,
-            host = host,
-            paired = paired,
-            relayMode = relayMode,
-            loopbackMode = loopbackMode,
-            recordAttempt = recordAttempt,
-            onPair = onPair,
-            controller = controller,
-            onBuiltInAction = onBuiltInAction,
-        )
     }
 }
 
-/**
- * The screen's own masthead: mascot, name, one line of what this screen is for.
- *
- * The settings button is the one thing the design does not draw; it stays because Settings is the
- * only way to change appearance and language before a harness is connected, and the drawer that
- * also reaches it does not exist yet at that point.
- */
 @Composable
-private fun ConnectHeader(mode: String, onOpenSettings: (() -> Unit)?) {
-    val colors = DsTheme.colors
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
-    ) {
-        MascotMark(Modifier.size(48.dp), state = MascotState.Idle)
-        Column(Modifier.weight(1f)) {
-            Text(
-                stringResource(Res.string.connect_title),
-                style = DsType.large20,
-                color = colors.labelPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            // One line for what this mode is for: "your computer" is wrong for the harness on the phone.
-            AnimatedContent(
-                targetState = mode,
-                transitionSpec = { fadeIn(DsAnimations.fade) togetherWith fadeOut(DsAnimations.fade) using SizeTransform(clip = false) },
-                label = "connectSubtitle",
-            ) { shown ->
-                Text(
-                    stringResource(
-                        when (shown) {
-                            ConnectMode.LOOPBACK -> Res.string.connect_hero_subtitle_phone
-                            ConnectMode.RELAY -> Res.string.connect_hero_subtitle_relay
-                            else -> Res.string.connect_hero_subtitle
-                        },
-                    ),
-                    style = DsType.small13,
-                    color = colors.labelTertiary,
-                )
+private fun ConnectTopBar(mode: String, onOpenSettings: (() -> Unit)?) {
+    val scheme = MaterialTheme.colorScheme
+    TopAppBar(
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                MascotMark(Modifier.size(36.dp), state = MascotState.Idle)
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(Res.string.connect_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = scheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    AnimatedContent(
+                        targetState = mode,
+                        transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(100)) },
+                        label = "connectSubtitle",
+                    ) { shown ->
+                        Text(
+                            stringResource(
+                                when (shown) {
+                                    ConnectMode.LOOPBACK -> Res.string.connect_hero_subtitle_phone
+                                    ConnectMode.RELAY -> Res.string.connect_hero_subtitle_relay
+                                    else -> Res.string.connect_hero_subtitle
+                                },
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
-        }
-        if (onOpenSettings != null) {
-            DsIconButton(
-                icon = DsIcons.Settings,
-                contentDescription = stringResource(Res.string.settings_title),
-                onClick = onOpenSettings,
-                tint = colors.labelTertiary,
-            )
-        }
-    }
+        },
+        actions = {
+            if (onOpenSettings != null) {
+                IconButton(onClick = onOpenSettings) {
+                    Icon(
+                        DsIcons.Settings,
+                        contentDescription = stringResource(Res.string.settings_title),
+                        tint = scheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = scheme.background,
+            titleContentColor = scheme.onSurface,
+            actionIconContentColor = scheme.onSurfaceVariant,
+        ),
+    )
 }
 
-/**
- * The one notice under the mode switch: what this mode is and what it costs, in the design's three
- * tones — amber for the unencrypted LAN, accent for the relay (which is also the way into pairing),
- * neutral for the harness on this phone.
- */
 @Composable
-private fun ModeNotice(mode: String, onPair: (String?) -> Unit, builtIn: Boolean = false) {
-    val colors = DsTheme.colors
+private fun ModeNotice(mode: String, onPair: (String?) -> Unit, builtIn: Boolean) {
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
-    val shape = DsShapes.buttonLarge
     when (mode) {
         ConnectMode.RELAY -> Surface(
             onClick = {
@@ -594,59 +575,50 @@ private fun ModeNotice(mode: String, onPair: (String?) -> Unit, builtIn: Boolean
                 onPair(null)
             },
             modifier = Modifier.fillMaxWidth(),
-            shape = shape,
-            color = colors.accentTertiary,
-            border = BorderStroke(1.dp, colors.accentBorder),
+            shape = MaterialTheme.shapes.medium,
+            color = scheme.primaryContainer,
+            contentColor = scheme.onPrimaryContainer,
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = DsSpacing.medium),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(
-                    DsIcons.QrCodeScanner,
-                    contentDescription = null,
-                    tint = colors.accent,
-                    modifier = Modifier.size(18.dp),
-                )
+                Icon(DsIcons.QrCodeScanner, contentDescription = null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(18.dp))
                 Text(
                     stringResource(Res.string.connect_relay_notice),
-                    style = DsType.small13,
-                    color = colors.accent,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onPrimaryContainer,
                     modifier = Modifier.weight(1f),
                 )
-                Icon(
-                    DsIcons.ChevronRight,
-                    contentDescription = null,
-                    tint = colors.accent,
-                    modifier = Modifier.size(18.dp),
-                )
+                Icon(DsIcons.ChevronRight, contentDescription = null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(18.dp))
             }
         }
         ConnectMode.LOOPBACK -> Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = shape,
-            color = colors.bgLayer1,
-            border = BorderStroke(1.dp, colors.borderL2),
+            shape = MaterialTheme.shapes.medium,
+            color = scheme.surfaceContainerLow,
+            contentColor = scheme.onSurface,
+            border = BorderStroke(1.dp, scheme.outlineVariant),
         ) {
             NoticeRow(
                 icon = null,
-                // With the built-in harness, Termux is the second way and not what the mode is.
                 text = stringResource(if (builtIn) Res.string.connect_loopback_notice_builtin else Res.string.connect_loopback_notice),
-                textColor = colors.labelSecondary,
+                textColor = scheme.onSurfaceVariant,
             )
         }
         else -> Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = shape,
-            color = colors.warnTertiary,
-            border = BorderStroke(1.dp, colors.warnBorder),
+            shape = MaterialTheme.shapes.medium,
+            color = scheme.tertiaryContainer,
+            contentColor = scheme.onTertiaryContainer,
+            border = BorderStroke(1.dp, scheme.outlineVariant),
         ) {
             NoticeRow(
                 icon = DsIcons.Shield,
                 text = stringResource(Res.string.connect_lan_notice),
-                textColor = colors.warnText,
-                iconTint = colors.warnLabel,
+                textColor = scheme.onTertiaryContainer,
+                iconTint = scheme.onTertiaryContainer,
             )
         }
     }
@@ -660,32 +632,22 @@ private fun NoticeRow(
     iconTint: Color? = null,
 ) {
     Row(
-        modifier = Modifier.padding(horizontal = 14.dp, vertical = DsSpacing.medium),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (icon != null) {
             Icon(
                 icon,
                 contentDescription = null,
                 tint = iconTint ?: textColor,
-                modifier = Modifier
-                    .padding(top = 1.dp)
-                    .size(18.dp),
+                modifier = Modifier.padding(top = 1.dp).size(18.dp),
             )
         }
-        Text(text, style = DsType.small13, color = textColor)
+        Text(text, style = MaterialTheme.typography.bodySmall, color = textColor)
     }
 }
 
-/**
- * Remembered harnesses, as the design's Recent card: status dot, name, one line of monospace
- * metadata and a status tag that never wraps.
- *
- * The design mock wraps "4 sessions" onto a second line under the tag. That is a defect, not a
- * composition: the meta is a single ellipsized line here and the tag gets its own row slot on the
- * title line, with the overflow affordance beside it.
- */
 @Composable
 private fun RecentSection(
     relayMode: Boolean,
@@ -694,8 +656,7 @@ private fun RecentSection(
     onConnect: (HostConfig) -> Unit,
     onForgetRequest: (HostConfig) -> Unit,
 ) {
-    val colors = DsTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ConnectSectionLabel(
             stringResource(if (relayMode) Res.string.connect_relay_remembered else Res.string.connect_remembered),
         )
@@ -704,8 +665,8 @@ private fun RecentSection(
                 stringResource(
                     if (relayMode) Res.string.connect_relay_remembered_empty else Res.string.connect_remembered_empty,
                 ),
-                style = DsType.small13,
-                color = colors.labelCaption,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
             hosts.forEach { host ->
@@ -728,7 +689,7 @@ private fun RecentHarnessCard(
     onConnect: () -> Unit,
     onMore: () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val reachable = probe as? HostProbe.Reachable
     val title = if (host.isLoopback) stringResource(Res.string.connect_same_device) else host.name
@@ -745,18 +706,20 @@ private fun RecentHarnessCard(
         home?.let { basename(it) },
     ).joinToString(" · ")
     val interaction = remember { MutableInteractionSource() }
-    Column(
+    val dotColor = when (probe) {
+        is HostProbe.Reachable -> scheme.primary
+        HostProbe.Probing -> scheme.tertiary
+        HostProbe.Unreachable -> scheme.error
+        null -> scheme.outline
+    }
+    OutlinedCard(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(DsShapes.block)
-            .background(colors.bgLayer1)
-            .border(1.dp, colors.borderL2, DsShapes.block)
-            // Right click opens the same menu a long press does, for a mouse.
             .onSecondaryClick { onMore() }
             .handCursor()
             .combinedClickable(
                 interactionSource = interaction,
-                indication = androidx.compose.foundation.LocalIndication.current,
+                indication = LocalIndication.current,
                 role = Role.Button,
                 onLongClickLabel = stringResource(Res.string.connect_forget_harness),
                 onLongClick = {
@@ -764,53 +727,54 @@ private fun RecentHarnessCard(
                     onMore()
                 },
                 onClick = onConnect,
-            )
-            .padding(horizontal = DsSpacing.medium, vertical = DsSpacing.small),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny),
+            ),
+        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
-        ) {
-            StateDot(
-                when (probe) {
-                    is HostProbe.Reachable -> StateDotState.Done
-                    HostProbe.Probing -> StateDotState.Running
-                    HostProbe.Unreachable -> StateDotState.Warning
-                    null -> StateDotState.Idle
-                },
-                size = 8.dp,
-            )
-            Text(
-                title,
-                style = DsType.rowTitle,
-                color = colors.labelPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            RecentStatusTag(probe)
-            DsIconButton(
-                icon = DsIcons.MoreVert,
-                contentDescription = stringResource(Res.string.connect_harness_actions),
-                onClick = onMore,
-                tint = colors.labelTertiary,
-                iconSize = 18.dp,
-            )
-        }
-        Text(
-            meta,
-            style = DsType.mono12,
-            color = colors.labelTertiary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = DsSpacing.large),
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            leadingContent = {
+                Box(
+                    Modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(dotColor),
+                )
+            },
+            headlineContent = {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            supportingContent = {
+                Text(
+                    meta,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            trailingContent = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RecentStatusTag(probe)
+                    IconButton(onClick = onMore) {
+                        Icon(
+                            DsIcons.MoreVert,
+                            contentDescription = stringResource(Res.string.connect_harness_actions),
+                            tint = scheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            },
         )
     }
 }
 
-/** The reachability verdict on a Recent card; "checking" is the honest reading of `null`. */
 @Composable
 private fun RecentStatusTag(probe: HostProbe?) {
     when (probe) {
@@ -820,10 +784,6 @@ private fun RecentStatusTag(probe: HostProbe?) {
     }
 }
 
-/**
- * The discovery section: the design's progress readout and a scanning placeholder that is clearly a
- * placeholder, not an empty result. Results stream in below it as the sweep finds them.
- */
 @Composable
 private fun DiscoveredSection(
     relayMode: Boolean,
@@ -833,10 +793,10 @@ private fun DiscoveredSection(
     onConnect: (DiscoveredHost) -> Unit,
     onPair: (String?) -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val found = state.unknownDiscovered
-    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ConnectSectionLabel(
             text = stringResource(
                 if (relayMode) Res.string.connect_section_discovered_relay else Res.string.connect_section_discovered,
@@ -845,39 +805,35 @@ private fun DiscoveredSection(
                 if (state.scanning) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(14.dp),
-                            color = colors.accent,
+                            color = scheme.primary,
                             strokeWidth = 2.dp,
                         )
                         Text(
                             state.scanProgress?.let {
                                 stringResource(Res.string.connect_scan_progress_short, localizedCount(it.probed), localizedCount(it.total))
                             } ?: stringResource(Res.string.connect_scanning),
-                            style = DsType.small13Strong,
-                            color = colors.accent,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = scheme.primary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
                 } else {
-                    Text(
-                        stringResource(if (relayMode) Res.string.connect_relay_scan else Res.string.connect_scan),
-                        style = DsType.small13Strong,
-                        color = colors.accent,
-                        maxLines = 1,
-                        modifier = Modifier
-                            .clip(DsShapes.pillFull)
-                            .clickable {
-                                haptics.tap()
-                                onScan()
-                            }
-                            .heightIn(min = 36.dp)
-                            .wrapContentHeight(Alignment.CenterVertically)
-                            .padding(horizontal = 12.dp),
-                    )
+                    TextButton(
+                        onClick = {
+                            haptics.tap()
+                            onScan()
+                        },
+                    ) {
+                        Text(
+                            stringResource(if (relayMode) Res.string.connect_relay_scan else Res.string.connect_scan),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
                 }
             },
         )
@@ -886,65 +842,54 @@ private fun DiscoveredSection(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Box(
                         Modifier
                             .size(8.dp)
-                            .skeleton(
-                                base = colors.bgLayer3,
-                                highlight = colors.hoverSolid,
-                                shape = CircleShape,
-                            ),
+                            .clip(CircleShape)
+                            .background(scheme.surfaceContainerHighest),
                     )
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Box(
                             Modifier
                                 .fillMaxWidth(0.46f)
                                 .height(12.dp)
-                                .skeleton(
-                                    base = colors.bgLayer3,
-                                    highlight = colors.hoverSolid,
-                                    shape = DsShapes.chip,
-                                ),
+                                .clip(MaterialTheme.shapes.small)
+                                .background(scheme.surfaceContainerHighest),
                         )
                         Box(
                             Modifier
                                 .fillMaxWidth(0.70f)
                                 .height(10.dp)
-                                .skeleton(
-                                    base = colors.bgLayer3,
-                                    highlight = colors.hoverSolid,
-                                    shape = DsShapes.chip,
-                                ),
+                                .clip(MaterialTheme.shapes.small)
+                                .background(scheme.surfaceContainerHigh),
                         )
                     }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                DsConnectButton(
-                    text = stringResource(Res.string.common_cancel),
-                    onClick = onCancelScan,
-                    variant = ConnectButtonVariant.Ghost,
-                )
+                TextButton(onClick = onCancelScan) {
+                    Text(stringResource(Res.string.common_cancel))
+                }
             }
         }
         if (found.isEmpty()) {
             if (!state.scanning && !relayMode) {
                 Text(
                     stringResource(Res.string.connect_discovered_hint),
-                    style = DsType.small13,
-                    color = colors.labelCaption,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
                 )
             }
             if (!state.scanning && relayMode && state.visibleHosts.isEmpty()) {
                 Text(
                     stringResource(Res.string.connect_relay_discovered_hint),
-                    style = DsType.small13,
-                    color = colors.labelCaption,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
                 )
             }
         } else {
@@ -980,7 +925,6 @@ private fun DiscoveredSection(
     }
 }
 
-/** One line describing a discovered endpoint, honest about what it did or did not say. */
 @Composable
 private fun hostDetail(host: DiscoveredHost): String {
     val description = host.description
@@ -1001,11 +945,6 @@ private fun hostDetail(host: DiscoveredHost): String {
     }
 }
 
-/**
- * One sweep result. A harness whose trust fence refused us is still shown: it is the single most
- * recoverable outcome the scan can produce and reporting it as "nothing found" sends people looking
- * for a fault that is not there.
- */
 @Composable
 private fun FoundHarnessCard(
     authority: String,
@@ -1015,58 +954,58 @@ private fun FoundHarnessCard(
     tagText: String,
     onAction: () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
-    Row(
+    OutlinedCard(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(DsShapes.block)
-            .background(colors.bgLayer1)
-            .border(1.dp, colors.borderL2, DsShapes.block)
-            .clickable(enabled = actionLabel != null) {
+            .clickable(enabled = actionLabel != null, role = Role.Button) {
                 haptics.tap()
                 onAction()
-            }
-            .padding(horizontal = DsSpacing.medium, vertical = DsSpacing.small),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+            },
+        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
     ) {
-        Icon(
-            FeatherIcons.Globe,
-            contentDescription = null,
-            tint = if (warn) colors.warn else colors.accent,
-            modifier = Modifier.size(18.dp),
-        )
-        Column(Modifier.weight(1f)) {
-            Text(
-                authority,
-                style = DsType.rowTitle,
-                color = colors.labelPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                FeatherIcons.Globe,
+                contentDescription = null,
+                tint = if (warn) scheme.tertiary else scheme.primary,
+                modifier = Modifier.size(18.dp),
             )
-            Text(
-                detail,
-                style = DsType.xsmall12,
-                color = if (warn) colors.warnLabel else colors.labelTertiary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (actionLabel != null) {
-            Text(
-                actionLabel,
-                style = DsType.small13Strong,
-                color = colors.accent,
-                maxLines = 1,
-            )
-        } else {
-            ConnectStatusTag(tagText, TagTone.Warn)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    authority,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (warn) scheme.onSurfaceVariant else scheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (actionLabel != null) {
+                Text(
+                    actionLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = scheme.primary,
+                    maxLines = 1,
+                )
+            } else {
+                ConnectStatusTag(tagText, TagTone.Warn)
+            }
         }
     }
 }
 
-/** The design's manual entry: one monospace address field and the paste affordance beside it. */
 @Composable
 private fun ManualSection(
     host: String,
@@ -1074,50 +1013,75 @@ private fun ManualSection(
     onConnect: () -> Unit,
     connecting: Boolean,
 ) {
-    val colors = DsTheme.colors
     val probe = LocalAddressFieldProbe.current
-    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+    val hostLabel = stringResource(Res.string.connect_host_label)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ConnectSectionLabel(stringResource(Res.string.connect_manual_title))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            InkTextField(
+            OutlinedTextField(
                 value = host,
                 onValueChange = onHostChange,
-                modifier = Modifier.weight(1f).then(
-                    if (probe != null) Modifier.onGloballyPositioned { probe.onBounds(it.boundsInWindow()) } else Modifier,
-                ),
-                focusRequester = probe?.focusRequester,
-                placeholder = stringResource(Res.string.connect_host_hint),
-                contentDescription = stringResource(Res.string.connect_host_label),
-                mono = true,
+                modifier = Modifier
+                    .weight(1f)
+                    .then(
+                        if (probe != null) {
+                            Modifier
+                                .focusRequester(probe.focusRequester)
+                                .onGloballyPositioned { probe.onBounds(it.boundsInWindow()) }
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .semantics { contentDescription = hostLabel },
                 enabled = !connecting,
-                // An address keyboard without autocorrect: "192.168.1.20" corrected to
-                // "192.168.1.20." or capitalised was a failure people blamed on the network.
+                singleLine = true,
+                placeholder = { Text(stringResource(Res.string.connect_host_hint)) },
+                textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Uri,
                     autoCorrectEnabled = false,
                     imeAction = ImeAction.Go,
                 ),
                 keyboardActions = KeyboardActions(onGo = { if (host.isNotBlank() && !connecting) onConnect() }),
+                trailingIcon = { PasteIconButton(onPaste = onHostChange) },
             )
-            InkPasteButton(onPaste = onHostChange)
         }
         Text(
             stringResource(Res.string.connect_manual_paste_hint),
-            style = DsType.xsmall12,
-            color = colors.labelTertiary,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
 
-/**
- * The auto-connect switches other than "reconnect to last used harness" (which lives in the pinned
- * bar). Collapsed by default: the design's screen ends at the manual field, and these are settings
- * inside a flow, not part of it. Collapsing rather than removing keeps every existing option.
- */
+@Composable
+private fun PasteIconButton(onPaste: (String) -> Unit) {
+    val haptics = rememberDsHaptics()
+    val clipboard = LocalClipboardManager.current
+    val description = stringResource(Res.string.connect_paste)
+    IconButton(
+        onClick = {
+            val text = clipboard.getText()?.text?.trim().orEmpty()
+            if (text.isEmpty()) {
+                haptics.reject()
+            } else {
+                onPaste(text)
+                haptics.confirm()
+            }
+        },
+    ) {
+        Icon(
+            imageVector = DsIcons.ContentPaste,
+            contentDescription = description,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 @Composable
 private fun AutoConnectSection(
     mode: String,
@@ -1126,27 +1090,26 @@ private fun AutoConnectSection(
     onToggleExpanded: () -> Unit,
     onAutoChange: (String, Boolean) -> Unit,
 ) {
-    val colors = DsTheme.colors
     Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(DsShapes.row)
+                .clip(MaterialTheme.shapes.small)
                 .clickable(onClick = onToggleExpanded)
-                .heightIn(min = DsSpacing.touchTarget)
-                .padding(horizontal = DsSpacing.small),
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 stringResource(Res.string.connect_auto_title),
-                style = DsType.std14,
-                color = colors.labelSecondary,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
             Icon(
                 DsIcons.ExpandMore,
                 contentDescription = null,
-                tint = colors.labelTertiary,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .size(20.dp)
                     .rotate(if (expanded) 180f else 0f),
@@ -1154,7 +1117,7 @@ private fun AutoConnectSection(
         }
         AnimatedVisibility(
             visible = expanded,
-            enter = fadeIn(tween(160)) + expandVertically(DsAnimations.expand),
+            enter = fadeIn(tween(160)) + expandVertically(),
             exit = fadeOut(tween(120)),
         ) {
             Column {
@@ -1195,25 +1158,27 @@ private fun AutoConnectSection(
 
 @Composable
 private fun AutoToggle(label: String, checked: Boolean, hint: String? = null, onChange: () -> Unit) {
-    com.labteto.dshmobile.ui.components.ToggleRow(
-        label = label,
-        checked = checked,
-        hint = hint,
-        onChange = onChange,
+    val haptics = rememberDsHaptics()
+    ListItem(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = {
+                    haptics.toggle(it)
+                    onChange()
+                },
+            ),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = { Text(label, style = MaterialTheme.typography.bodyLarge) },
+        supportingContent = hint?.let { { Text(it, style = MaterialTheme.typography.bodySmall) } },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
     )
 }
 
-/** The port `connectManual` fallback uses when the typed/pasted address carries none. */
 private const val DEFAULT_PORT = "3080"
 
-/**
- * The pinned bottom bar: the "reconnect to last used harness" switch and the one primary action.
- *
- * The primary action is derived from what the selected mode can actually do right now — ready
- * harness on this phone, a typed address, the most recent remembered harness, or the pairing flow in
- * relay mode with nothing paired — so the button is never a dead end and never pretends a target
- * exists when it does not.
- */
 @Composable
 private fun ConnectBottomBar(
     state: ConnectUiState,
@@ -1227,7 +1192,6 @@ private fun ConnectBottomBar(
     controller: ConnectController,
     onBuiltInAction: (RuntimeAction) -> Unit,
 ) {
-    val colors = DsTheme.colors
     val haptics = rememberDsHaptics()
     val builtIn = state.builtInCard
     val primary = when {
@@ -1245,7 +1209,6 @@ private fun ConnectBottomBar(
             val status = state.loopback
             when {
                 state.harnessControl.busy -> PrimaryAction(stringResource(Res.string.connect_button), false) {}
-                // The built-in harness is up but the app is not signed in to it: only a restart helps.
                 builtIn?.primary == RuntimeAction.Restart -> PrimaryAction(runtimeActionLabel(RuntimeAction.Restart), true) {
                     recordAttempt(controller::restartBuiltIn)
                 }
@@ -1255,8 +1218,6 @@ private fun ConnectBottomBar(
                 status is LoopbackStatus.NeedsSignIn -> PrimaryAction(stringResource(Res.string.connect_sign_in), true) {
                     controller.openLoopbackSignIn()
                 }
-                // Someone who already runs the harness in Termux and has not set up the built-in one
-                // keeps the button they had.
                 status is LoopbackStatus.Down && state.termuxInstalled && state.termuxPermission &&
                     (builtIn == null || builtIn.phase == BuiltInCardPhase.NotSetUp) ->
                     PrimaryAction(stringResource(Res.string.connect_loopback_start), true) {
@@ -1280,58 +1241,54 @@ private fun ConnectBottomBar(
         }
     }
 
-    Column(Modifier.fillMaxWidth().background(colors.bgBase)) {
-        Row(
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 3.dp,
+    ) {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = DsSpacing.large)
-                .clip(DsShapes.row)
-                .clickable(role = Role.Switch) {
-                    haptics.toggle(!state.autoConnectLast)
-                    controller.setAuto("last", !state.autoConnectLast)
-                }
-                .heightIn(min = DsSpacing.touchTarget)
-                .padding(vertical = DsSpacing.small),
-            verticalAlignment = Alignment.CenterVertically,
+                .navigationBarsPadding()
+                .padding(top = 4.dp),
         ) {
-            Text(
-                stringResource(Res.string.connect_auto_last),
-                style = DsType.std14,
-                color = colors.labelPrimary,
-                modifier = Modifier.weight(1f),
+            ListItem(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = state.autoConnectLast,
+                        role = Role.Switch,
+                        onValueChange = {
+                            haptics.toggle(it)
+                            controller.setAuto("last", it)
+                        },
+                    ),
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                headlineContent = { Text(stringResource(Res.string.connect_auto_last), style = MaterialTheme.typography.bodyLarge) },
+                trailingContent = { Switch(checked = state.autoConnectLast, onCheckedChange = null) },
             )
-            Switch(
-                checked = state.autoConnectLast,
-                onCheckedChange = null,
-                colors = SwitchDefaults.colors(
-                    checkedTrackColor = colors.accent,
-                    checkedThumbColor = colors.onAccent,
-                    uncheckedTrackColor = colors.bgLayer2,
-                    uncheckedBorderColor = colors.borderL2,
-                ),
-            )
+            Button(
+                onClick = primary.run,
+                enabled = primary.enabled && !state.connecting,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 16.dp)
+                    .heightIn(min = 56.dp),
+            ) {
+                Text(
+                    primary.label,
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
-        DsConnectButton(
-            text = primary.label,
-            onClick = primary.run,
-            enabled = primary.enabled && !state.connecting,
-            variant = ConnectButtonVariant.Primary,
-            large = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = DsSpacing.large)
-                .padding(bottom = DsSpacing.comfortable),
-        )
     }
 }
 
-/** What the pinned primary will do; a plain holder so the decision stays in one `when`. */
 private class PrimaryAction(val label: String, val enabled: Boolean, val run: () -> Unit)
 
-/**
- * The pinned button for the built-in harness: the card's own action, so the two never disagree.
- * A live state with nothing to press says what is happening on a disabled button.
- */
 @Composable
 private fun builtInPrimary(
     card: BuiltInCard,
@@ -1355,14 +1312,6 @@ private fun builtInPrimary(
     }
 }
 
-/**
- * The sign-in step (design 04), as a bottom sheet over the connect form.
- *
- * Harness 0.1.2 signs a browser in by exchanging a token it prints once per process, and accepts
- * that token only on its index route — so there is no way for a connection attempt to do this on
- * its own and no way to skip it. The field takes the whole startup line as readily as the bare
- * token, because that is what people actually copy; the paste button is the design's placement.
- */
 @Composable
 private fun SignInSheet(
     signingIn: Boolean,
@@ -1371,9 +1320,11 @@ private fun SignInSheet(
     onDismiss: () -> Unit,
     onSubmit: (String) -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     var input by remember { mutableStateOf("") }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
     LaunchedEffect(error) {
         if (error != null) haptics.reject()
     }
@@ -1383,116 +1334,122 @@ private fun SignInSheet(
         SignInError.NoHost -> stringResource(Res.string.connect_sign_in_no_host)
         null -> null
     }
-    DsBottomSheet(title = null, onDismiss = onDismiss) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = scheme.surfaceContainerLow,
+        dragHandle = { BottomSheetDefaults.DragHandle() },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .imePadding()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            MascotMark(size = 44.dp, state = MascotState.NeedsYou)
-            Column(Modifier.weight(1f)) {
-                Text(
-                    hostName?.let { stringResource(Res.string.connect_sign_in_to, it) }
-                        ?: stringResource(Res.string.connect_sign_in_title),
-                    style = DsType.large20,
-                    color = colors.labelPrimary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    stringResource(Res.string.connect_sign_in_subtitle),
-                    style = DsType.small13,
-                    color = colors.labelTertiary,
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                MascotMark(size = 44.dp, state = MascotState.NeedsYou)
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        hostName?.let { stringResource(Res.string.connect_sign_in_to, it) }
+                            ?: stringResource(Res.string.connect_sign_in_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = scheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        stringResource(Res.string.connect_sign_in_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(
+                    onClick = {
+                        scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+                    },
+                ) {
+                    Icon(DsIcons.Close, contentDescription = stringResource(Res.string.common_close))
+                }
             }
-        }
-        Text(
-            stringResource(Res.string.connect_sign_in_link_body),
-            style = DsType.std14,
-            color = colors.labelSecondary,
-        )
-        InkTextField(
-            value = input,
-            onValueChange = { input = it },
-            label = stringResource(Res.string.connect_sign_in_label),
-            mono = true,
-            singleLine = false,
-            maxLines = 3,
-            minHeight = 76.dp,
-            enabled = !signingIn,
-            trailing = { InkPasteButton(onPaste = { input = it }) },
-        )
-        Text(
-            stringResource(Res.string.connect_sign_in_token_hint),
-            style = DsType.xsmall12,
-            color = colors.labelTertiary,
-        )
-        if (message != null) {
-            Text(message, style = DsType.small13, color = colors.error)
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
-        ) {
-            DsConnectButton(
-                text = stringResource(Res.string.common_cancel),
-                onClick = onDismiss,
-                variant = ConnectButtonVariant.Outline,
+            Text(
+                stringResource(Res.string.connect_sign_in_link_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
             )
-            DsConnectButton(
-                text = stringResource(Res.string.connect_sign_in),
-                onClick = {
-                    haptics.confirm()
-                    onSubmit(input)
-                },
-                variant = ConnectButtonVariant.Primary,
-                enabled = !signingIn && input.isNotBlank(),
-                modifier = Modifier.weight(1f),
+            OutlinedTextField(
+                value = input,
+                onValueChange = { input = it },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 76.dp),
+                enabled = !signingIn,
+                label = { Text(stringResource(Res.string.connect_sign_in_label)) },
+                singleLine = false,
+                maxLines = 3,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+                trailingIcon = { PasteIconButton(onPaste = { input = it }) },
             )
+            Text(
+                stringResource(Res.string.connect_sign_in_token_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+            )
+            if (message != null) {
+                Text(message, style = MaterialTheme.typography.bodySmall, color = scheme.error)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(Res.string.common_cancel))
+                }
+                Button(
+                    onClick = {
+                        haptics.confirm()
+                        onSubmit(input)
+                    },
+                    enabled = !signingIn && input.isNotBlank(),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(Res.string.connect_sign_in))
+                }
+            }
         }
     }
 }
 
-/** The error card for a failure that belongs beside the field it came from (a typo). */
 @Composable
 private fun InlineFailureCard(body: String) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = DsShapes.buttonLarge,
-        color = colors.errorTertiary,
-        border = BorderStroke(1.dp, colors.errorBorder),
+        shape = MaterialTheme.shapes.medium,
+        color = scheme.errorContainer,
+        contentColor = scheme.onErrorContainer,
     ) {
         Row(
-            modifier = Modifier.padding(DsSpacing.medium),
+            modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(
                 DsIcons.Warning,
                 contentDescription = null,
-                tint = colors.error,
+                tint = scheme.onErrorContainer,
                 modifier = Modifier.size(16.dp),
             )
-            Text(body, style = DsType.small13, color = colors.error)
+            Text(body, style = MaterialTheme.typography.bodySmall, color = scheme.onErrorContainer)
         }
     }
-}
-
-/** The generic card shell (bgLayer1 + hairline + 18dp radius) used by the connect cards. */
-@Composable
-fun InkCard(content: @Composable ColumnScope.() -> Unit) {
-    val colors = DsTheme.colors
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(DsShapes.block)
-            .background(colors.bgLayer1)
-            .border(1.dp, colors.borderL2, DsShapes.block)
-            .padding(horizontal = DsSpacing.medium, vertical = DsSpacing.medium),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
-        content = content,
-    )
 }
 
 /** Last path segment of a host cwd, so a card can name the project rather than print a full path. */

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.shared.resources.Res
@@ -29,10 +32,6 @@ import com.labteto.dshmobile.ui.components.LeftToRight
 import com.labteto.dshmobile.ui.components.OutputViewerDialog
 import com.labteto.dshmobile.ui.components.rememberCopier
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.serialization.json.*
 
 /** JSON strings can contain embedded JSON; expand those without losing the original copy value. */
@@ -40,12 +39,12 @@ import kotlinx.serialization.json.*
 fun JsonDisclosure(title: String, value: JsonElement, depth: Int = 0) {
     var expanded by remember(value) { mutableStateOf(false) }
     val open = com.labteto.dshmobile.ui.components.LocalFileOpener.current
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val copy = rememberCopier()
     // Below the top level a title is a key or an index out of the data (`file_path`, `0`): isolated
     // left to right, like the values beneath it. The top one is a name in the reader's language.
     DisclosureRow(title = if (depth > 0) technicalDisplay(title) else title, expanded = expanded, onToggle = { expanded = !expanded }) {
-        Column(Modifier.padding(start = DsSpacing.medium), verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny)) {
+        Column(Modifier.padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (value is JsonObject) {
                 // Only a complete durable reference can be read back: the host verifies the
                 // supplied id, media type, byte length and dimensions against what it stored, so a
@@ -63,7 +62,7 @@ fun JsonDisclosure(title: String, value: JsonElement, depth: Int = 0) {
                     image(ref, ref.name)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (value is JsonPrimitive && value.isString && title in setOf("path", "absolutePath", "file_path", "filePath")) {
                     previewPath(value.content)?.let { path ->
                         JsonAction(stringResource(Res.string.panel_preview)) { open(path) }
@@ -86,21 +85,21 @@ fun JsonDisclosure(title: String, value: JsonElement, depth: Int = 0) {
     }
 }
 
-/** A compact text action in the Ink accent, for values inside a disclosure body. */
+/** A compact Material 3 text action for values inside a disclosure body. */
 @Composable
 internal fun JsonAction(label: String, onClick: () -> Unit) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     Text(
         label,
-        style = DsType.small13Strong,
-        color = colors.accent,
+        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+        color = scheme.primary,
         maxLines = 1,
         modifier = Modifier
-            .clip(DsShapes.pill)
+            .clip(MaterialTheme.shapes.small)
             .clickable(role = Role.Button) { haptics.tap(); onClick() }
             .heightIn(min = 32.dp)
-            .padding(horizontal = DsSpacing.small),
+            .padding(horizontal = 8.dp),
     )
 }
 
@@ -113,21 +112,21 @@ internal fun JsonAction(label: String, onClick: () -> Unit) {
  */
 @Composable
 internal fun JsonCode(text: String) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val shown = remember(text) { clipPreview(text) }
     var viewer by remember(text) { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny)) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         LeftToRight {
             SelectionContainer {
                 Text(
                     shown,
-                    style = DsType.mono12,
-                    color = colors.labelSecondary,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    color = scheme.onSurfaceVariant,
                     softWrap = true,
                     overflow = TextOverflow.Clip,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(DsShapes.chip)
+                        .clip(MaterialTheme.shapes.small)
                         .padding(vertical = 2.dp),
                 )
             }

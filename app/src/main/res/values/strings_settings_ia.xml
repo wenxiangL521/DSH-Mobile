@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings IA: the seven category titles, their section titles and the archived page title. -->
+<resources>
+
+    <string name="settings_category_connection">Connection and hosts</string>
+    <string name="settings_category_appearance">Appearance and interaction</string>
+    <string name="settings_category_models_voice">Models and voice</string>
+    <string name="settings_category_extensions">Extensions and tools</string>
+    <string name="settings_category_runtime">Built-in runtime</string>
+    <string name="settings_category_data_updates">Data and updates</string>
+    <string name="settings_category_about_support">About and support</string>
+
+    <string name="settings_section_current_host">Current host</string>
+    <string name="settings_section_auto_connect">Auto-connect</string>
+    <string name="settings_section_background">Background and notifications</string>
+
+    <string name="settings_section_harness_settings">Harness settings</string>
+    <string name="settings_section_theme">Theme and color</string>
+    <string name="settings_section_text_touch">Text and touch</string>
+    <string name="settings_section_language">Language</string>
+
+    <string name="settings_section_chat_display">Chat display</string>
+    <string name="settings_section_models_api_keys">Models and API keys</string>
+    <string name="settings_section_deepseek_account">DeepSeek account</string>
+    <string name="settings_section_balance">Balance display</string>
+
+    <string name="settings_section_translation_dictation">Translation and dictation</string>
+    <string name="settings_section_plugins_market">Plugins and market</string>
+    <string name="settings_section_addons">Add-ons</string>
+
+    <string name="settings_section_automations">Automations</string>
+    <string name="settings_section_builtin_runtime">Built-in harness</string>
+    <string name="settings_section_projects">Projects on this phone</string>
+    <string name="settings_section_desktop">Desktop</string>
+
+    <string name="settings_section_termux">Other ways to run (Termux)</string>
+    <string name="settings_section_session_data">Sessions and hosts</string>
+    <string name="settings_section_app_updates">App updates</string>
+    <string name="settings_section_about_version">About and version</string>
+
+    <string name="settings_section_support">Support</string>
+    <string name="settings_archived_page_title">Archived sessions</string>
+</resources>

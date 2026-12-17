@@ -1,8 +1,9 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.labteto.dshmobile.desktop
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -10,18 +11,37 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -39,7 +59,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onKeyEvent
@@ -60,16 +79,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.labteto.dshmobile.R
-import com.labteto.dshmobile.ui.components.DsFullScreenDialog
-import com.labteto.dshmobile.ui.components.DsIconButton
-import com.labteto.dshmobile.ui.components.DsIcons
+import com.labteto.dshmobile.ui.components.FullScreenDialog
 import com.labteto.dshmobile.ui.components.FeatherIcons
-import com.labteto.dshmobile.ui.screens.connect.ConnectButtonVariant
-import com.labteto.dshmobile.ui.screens.connect.DsConnectButton
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -110,14 +121,14 @@ object DesktopOverlayState {
 @Composable
 fun DesktopMonitorButton() {
     val running by DesktopOverlayState.running.collectAsStateWithLifecycle()
-    val colors = DsTheme.colors
-    DsIconButton(
-        icon = FeatherIcons.Monitor,
-        contentDescription = stringResource(R.string.desktop_title),
-        onClick = DesktopOverlayState::requestOpen,
-        tint = if (running) colors.accent else colors.labelSecondary,
-        iconSize = 18.dp,
-    )
+    val colors = MaterialTheme.colorScheme
+    IconButton(onClick = DesktopOverlayState::requestOpen) {
+        Icon(
+            FeatherIcons.Monitor,
+            contentDescription = stringResource(R.string.desktop_title),
+            tint = if (running) colors.primary else colors.onSurfaceVariant,
+        )
+    }
 }
 
 /** The full-screen desktop page; sitting beside the built-in runtime's overlays in AppRoot. */
@@ -142,7 +153,12 @@ fun DesktopOverlayHost() {
         manager.closeViewer()
         DesktopOverlayState.finishClose()
     }
-    DsFullScreenDialog(onDismissRequest = close, hideSystemBars = true) {
+    // Window/insets shell only; everything inside is Material 3.
+    FullScreenDialog(
+        onDismissRequest = close,
+        hideSystemBars = true,
+        containerColor = MaterialTheme.colorScheme.background,
+    ) {
         Box(Modifier.fillMaxSize()) {
             DesktopContent(manager, onClose = close)
         }
@@ -151,7 +167,7 @@ fun DesktopOverlayHost() {
 
 @Composable
 private fun DesktopContent(manager: DesktopManager, onClose: () -> Unit) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val state by manager.state.collectAsStateWithLifecycle()
     val log by manager.log.collectAsStateWithLifecycle()
     val legacyUpgradeAvailable by manager.legacyUpgradeAvailable.collectAsStateWithLifecycle()
@@ -161,28 +177,29 @@ private fun DesktopContent(manager: DesktopManager, onClose: () -> Unit) {
         DesktopViewer(manager, current.session, onStop = manager::stopDesktop)
         return
     }
-    Column(Modifier.fillMaxSize().background(colors.bgBase)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = DsSpacing.small, vertical = DsSpacing.xsmall),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DsIconButton(
-                icon = DsIcons.ArrowBack,
-                contentDescription = stringResource(R.string.common_back),
-                onClick = onClose,
-                tint = colors.labelPrimary,
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = colors.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.desktop_title),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onClose) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                    }
+                },
+                windowInsets = WindowInsets(0, 0, 0, 0),
             )
-            Spacer(Modifier.width(DsSpacing.small))
-            Text(
-                text = stringResource(R.string.desktop_title),
-                style = DsType.std14Strong,
-                color = colors.labelPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        },
+    ) { innerPadding ->
+        Box(Modifier.fillMaxSize().padding(innerPadding).fillMaxWidth()) {
             when (current) {
                 DesktopState.NoRuntime -> DesktopMessage(
                     title = stringResource(R.string.desktop_title),
@@ -230,33 +247,36 @@ private fun DesktopMessage(
     action: Pair<String, () -> Unit>? = null,
     footer: (@Composable () -> Unit)? = null,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     Column(
-        modifier = Modifier.fillMaxSize().padding(DsSpacing.large),
+        modifier = Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
             text = title,
-            style = DsType.std14Strong,
-            color = colors.labelPrimary,
-            modifier = Modifier.widthIn(max = 320.dp),
+            style = MaterialTheme.typography.titleLarge,
+            color = colors.onSurface,
+            modifier = Modifier.widthIn(max = 360.dp),
         )
         if (body.isNotBlank()) {
-            Spacer(Modifier.heightIn(min = DsSpacing.small))
+            Spacer(Modifier.heightIn(min = 8.dp))
             Text(
                 text = body,
-                style = DsType.small13,
-                color = colors.labelSecondary,
-                modifier = Modifier.widthIn(max = 320.dp).heightIn(max = 220.dp).verticalScroll(rememberScrollState()),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier
+                    .widthIn(max = 360.dp)
+                    .heightIn(max = 220.dp)
+                    .verticalScroll(rememberScrollState()),
             )
         }
         if (action != null) {
-            Spacer(Modifier.heightIn(min = DsSpacing.comfortable))
-            DsConnectButton(text = action.first, onClick = action.second)
+            Spacer(Modifier.heightIn(min = 20.dp))
+            Button(onClick = action.second) { Text(action.first) }
         }
         if (footer != null) {
-            Spacer(Modifier.heightIn(min = DsSpacing.comfortable))
+            Spacer(Modifier.heightIn(min = 20.dp))
             footer()
         }
     }
@@ -282,40 +302,39 @@ internal fun DesktopStoppedContent(
     )
 }
 
-/** A light card offering an upgrade of an old desktop install to the signed desktop feature. */
+/** A tonal Material 3 card offering an upgrade of an old desktop install to the signed desktop feature. */
 @Composable
 internal fun DesktopLegacyUpgradeBanner(
     onUpgrade: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = DsTheme.colors
-    Column(
+    val colors = MaterialTheme.colorScheme
+    OutlinedCard(
         modifier = modifier
             .widthIn(max = 340.dp)
             .fillMaxWidth()
-            .background(colors.bgLayer2, DsShapes.block)
-            .border(1.dp, colors.borderL1, DsShapes.block)
-            .padding(DsSpacing.comfortable)
             .testTag(DESKTOP_UPGRADE_BANNER_TAG),
     ) {
-        Text(
-            text = stringResource(R.string.desktop_upgrade_title),
-            style = DsType.std14Strong,
-            color = colors.labelPrimary,
-        )
-        Spacer(Modifier.heightIn(min = DsSpacing.tiny))
-        Text(
-            text = stringResource(R.string.desktop_upgrade_body),
-            style = DsType.small13,
-            color = colors.labelSecondary,
-        )
-        Spacer(Modifier.heightIn(min = DsSpacing.medium))
-        DsConnectButton(
-            text = stringResource(R.string.desktop_upgrade_action),
-            onClick = onUpgrade,
-            variant = ConnectButtonVariant.Outline,
-            modifier = Modifier.testTag(DESKTOP_UPGRADE_ACTION_TAG),
-        )
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                text = stringResource(R.string.desktop_upgrade_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurface,
+            )
+            Spacer(Modifier.heightIn(min = 4.dp))
+            Text(
+                text = stringResource(R.string.desktop_upgrade_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+            Spacer(Modifier.heightIn(min = 12.dp))
+            OutlinedButton(
+                onClick = onUpgrade,
+                modifier = Modifier.testTag(DESKTOP_UPGRADE_ACTION_TAG),
+            ) {
+                Text(stringResource(R.string.desktop_upgrade_action))
+            }
+        }
     }
 }
 
@@ -359,7 +378,7 @@ internal fun DesktopViewerContent(
     modifier: Modifier = Modifier,
     onRetry: () -> Unit = {},
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val focusRequester = remember { FocusRequester() }
     val hardwareKeys = remember(client) { VncHardwareKeyboard() }
     val clipboard = LocalClipboardManager.current
@@ -643,143 +662,159 @@ internal fun DesktopViewerContent(
             }
 
             if (resizeProblem != null) {
-                Text(
-                    text = stringResource(R.string.desktop_resize_failed),
-                    style = DsType.small13,
-                    color = Color.White,
+                Surface(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(top = DsSpacing.small)
-                        .background(Color.Black.copy(alpha = 0.65f), DsShapes.control)
-                        .padding(horizontal = DsSpacing.small, vertical = DsSpacing.xsmall)
+                        .padding(top = 8.dp)
                         .testTag(DESKTOP_RESIZE_PROBLEM_TAG),
-                )
+                    shape = MaterialTheme.shapes.small,
+                    color = Color.Black.copy(alpha = 0.65f),
+                    contentColor = Color.White,
+                ) {
+                    Text(
+                        text = stringResource(R.string.desktop_resize_failed),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                }
             }
 
             when (val s = vncState) {
-                VncState.Connecting -> Text(
-                    text = stringResource(R.string.desktop_connecting),
-                    style = DsType.small13,
-                    color = Color.White,
+                VncState.Connecting -> Surface(
                     modifier = Modifier.align(Alignment.Center),
-                )
-                is VncState.Failed -> Column(
-                    modifier = Modifier.align(Alignment.Center).padding(DsSpacing.large),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    shape = MaterialTheme.shapes.small,
+                    color = Color.Black.copy(alpha = 0.65f),
+                    contentColor = Color.White,
                 ) {
                     Text(
-                        text = s.message,
-                        style = DsType.small13,
-                        color = Color.White,
-                        modifier = Modifier.widthIn(max = 300.dp),
+                        text = stringResource(R.string.desktop_connecting),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                     )
-                    Spacer(Modifier.heightIn(min = DsSpacing.small))
-                    DsConnectButton(
-                        text = stringResource(R.string.desktop_retry),
-                        onClick = onRetry,
-                        variant = ConnectButtonVariant.Outline,
-                        modifier = Modifier.testTag(DESKTOP_RETRY_TAG),
-                    )
+                }
+                is VncState.Failed -> Card(
+                    modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = s.message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurface,
+                            modifier = Modifier.widthIn(max = 300.dp),
+                        )
+                        Spacer(Modifier.heightIn(min = 12.dp))
+                        Button(
+                            onClick = onRetry,
+                            modifier = Modifier.testTag(DESKTOP_RETRY_TAG),
+                        ) {
+                            Text(stringResource(R.string.desktop_retry))
+                        }
+                    }
                 }
                 else -> Unit
             }
         }
 
         if (keyboardOpen) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = DsSpacing.small, vertical = DsSpacing.xsmall),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
-            ) {
-                BasicTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    singleLine = true,
-                    textStyle = DsType.std14.copy(color = colors.labelPrimary),
-                    cursorBrush = SolidColor(colors.accent),
-                    modifier = Modifier
-                        .weight(1f)
-                        .background(colors.bgLayer2, DsShapes.control)
-                        .padding(horizontal = DsSpacing.small, vertical = DsSpacing.xsmall)
-                        .testTag(DESKTOP_TEXT_FIELD_TAG),
-                )
-                DsConnectButton(
-                    text = stringResource(R.string.desktop_send),
-                    onClick = {
-                        if (text.isNotEmpty()) {
-                            client.typeText(text)
-                            text = ""
-                        }
-                    },
-                    variant = ConnectButtonVariant.Outline,
-                    modifier = Modifier.testTag(DESKTOP_SEND_TAG),
-                )
+            Surface(color = colors.surfaceContainer) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedTextField(
+                        value = text,
+                        onValueChange = { text = it },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f).testTag(DESKTOP_TEXT_FIELD_TAG),
+                    )
+                    FilledTonalButton(
+                        onClick = {
+                            if (text.isNotEmpty()) {
+                                client.typeText(text)
+                                text = ""
+                            }
+                        },
+                        modifier = Modifier.testTag(DESKTOP_SEND_TAG),
+                    ) {
+                        Text(stringResource(R.string.desktop_send))
+                    }
+                }
             }
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(colors.bgBase)
-                .padding(horizontal = DsSpacing.small, vertical = DsSpacing.xsmall),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Surface(color = colors.surfaceContainer, tonalElevation = 2.dp) {
             Row(
-                modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(DsSpacing.tiny),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ToolbarButton("Esc") { client.tapKey(0xff1b) }
-                ToolbarButton("Tab") { client.tapKey(0xff09) }
-                ToolbarButton("Ctrl", selected = ctrlDown) {
-                    ctrlDown = !ctrlDown
-                    client.key(0xffe3, ctrlDown)
-                }
-                ToolbarButton("Alt", selected = altDown) {
-                    altDown = !altDown
-                    client.key(0xffe9, altDown)
-                }
-                ToolbarButton("Enter") { client.tapKey(0xff0d) }
-                ToolbarButton("Back") { client.tapKey(0xff08) }
-                ToolbarButton("←") { client.tapKey(0xff51) }
-                ToolbarButton("↑") { client.tapKey(0xff52) }
-                ToolbarButton("↓") { client.tapKey(0xff54) }
-                ToolbarButton("→") { client.tapKey(0xff53) }
-                ToolbarButton(
-                    stringResource(R.string.desktop_input),
-                    selected = keyboardOpen,
-                    modifier = Modifier.testTag(DESKTOP_INPUT_TAG),
+                Row(
+                    modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    keyboardOpen = !keyboardOpen
+                    ToolbarButton("Esc") { client.tapKey(0xff1b) }
+                    ToolbarButton("Tab") { client.tapKey(0xff09) }
+                    ToolbarButton("Ctrl", selected = ctrlDown) {
+                        ctrlDown = !ctrlDown
+                        client.key(0xffe3, ctrlDown)
+                    }
+                    ToolbarButton("Alt", selected = altDown) {
+                        altDown = !altDown
+                        client.key(0xffe9, altDown)
+                    }
+                    ToolbarButton("Enter") { client.tapKey(0xff0d) }
+                    ToolbarButton("Back") { client.tapKey(0xff08) }
+                    ToolbarButton("←") { client.tapKey(0xff51) }
+                    ToolbarButton("↑") { client.tapKey(0xff52) }
+                    ToolbarButton("↓") { client.tapKey(0xff54) }
+                    ToolbarButton("→") { client.tapKey(0xff53) }
+                    ToolbarButton(
+                        stringResource(R.string.desktop_input),
+                        selected = keyboardOpen,
+                        modifier = Modifier.testTag(DESKTOP_INPUT_TAG),
+                    ) {
+                        keyboardOpen = !keyboardOpen
+                    }
+                    ToolbarButton(
+                        stringResource(R.string.desktop_clipboard_copy),
+                        modifier = Modifier.testTag(DESKTOP_CLIPBOARD_COPY_TAG),
+                    ) {
+                        val remote = remoteClipboard
+                        if (remote != null) clipboard.setText(AnnotatedString(remote))
+                    }
+                    ToolbarButton(
+                        stringResource(R.string.desktop_clipboard_paste),
+                        modifier = Modifier.testTag(DESKTOP_CLIPBOARD_PASTE_TAG),
+                    ) {
+                        val local = clipboard.getText()?.text
+                        if (!local.isNullOrEmpty()) client.sendClipboard(local)
+                    }
+                    ToolbarButton(
+                        stringResource(R.string.desktop_right_click),
+                        selected = rightClick,
+                        modifier = Modifier.testTag(DESKTOP_RIGHT_CLICK_TAG),
+                    ) {
+                        rightClick = !rightClick
+                    }
                 }
-                ToolbarButton(
-                    stringResource(R.string.desktop_clipboard_copy),
-                    modifier = Modifier.testTag(DESKTOP_CLIPBOARD_COPY_TAG),
+                Spacer(Modifier.width(8.dp))
+                FilledTonalButton(
+                    onClick = onStop,
+                    modifier = Modifier.testTag(DESKTOP_STOP_TAG),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = colors.errorContainer,
+                        contentColor = colors.onErrorContainer,
+                    ),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 ) {
-                    val remote = remoteClipboard
-                    if (remote != null) clipboard.setText(AnnotatedString(remote))
-                }
-                ToolbarButton(
-                    stringResource(R.string.desktop_clipboard_paste),
-                    modifier = Modifier.testTag(DESKTOP_CLIPBOARD_PASTE_TAG),
-                ) {
-                    val local = clipboard.getText()?.text
-                    if (!local.isNullOrEmpty()) client.sendClipboard(local)
-                }
-                ToolbarButton(
-                    stringResource(R.string.desktop_right_click),
-                    selected = rightClick,
-                    modifier = Modifier.testTag(DESKTOP_RIGHT_CLICK_TAG),
-                ) {
-                    rightClick = !rightClick
+                    Text(stringResource(R.string.desktop_stop), maxLines = 1)
                 }
             }
-            Spacer(Modifier.width(DsSpacing.xsmall))
-            ToolbarButton(
-                stringResource(R.string.desktop_stop),
-                modifier = Modifier.testTag(DESKTOP_STOP_TAG),
-                onClick = onStop,
-            )
         }
     }
 }
@@ -791,12 +826,23 @@ private fun ToolbarButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    DsConnectButton(
-        text = label,
-        onClick = onClick,
-        modifier = modifier,
-        variant = if (selected) ConnectButtonVariant.Primary else ConnectButtonVariant.Ghost,
-    )
+    if (selected) {
+        FilledTonalButton(
+            onClick = onClick,
+            modifier = modifier,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            Text(label, maxLines = 1)
+        }
+    } else {
+        TextButton(
+            onClick = onClick,
+            modifier = modifier,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            Text(label, maxLines = 1)
+        }
+    }
 }
 
 internal const val DESKTOP_CANVAS_TAG = "desktop-canvas"

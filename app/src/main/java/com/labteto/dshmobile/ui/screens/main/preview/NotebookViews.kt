@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.labteto.dshmobile.ui.screens.main.preview
 
 import androidx.compose.foundation.Image
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,11 +34,6 @@ import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.ui.components.MarkdownText
 import com.labteto.dshmobile.ui.screens.main.PreviewTab
-import com.labteto.dshmobile.ui.theme.DsColors
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -68,8 +66,8 @@ internal fun NotebookSurface(
             LazyColumn(
                 Modifier.fillMaxSize(),
                 state = tab.listState("${surface.name}:notebook"),
-                contentPadding = PaddingValues(DsSpacing.medium),
-                verticalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+                contentPadding = PaddingValues(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(result.doc.cells) { cell -> NotebookCellView(cell, result.doc) }
             }
@@ -79,45 +77,45 @@ internal fun NotebookSurface(
 
 @Composable
 private fun NotebookCellView(cell: NotebookCell, doc: NotebookDoc) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     when (cell.kind) {
         NotebookCellKind.Markdown -> if (cell.source.isNotBlank()) MarkdownText(cell.source)
         NotebookCellKind.Raw -> if (cell.source.isNotBlank()) {
             SelectionContainer {
-                Text(cell.source, style = DsType.mono12, color = colors.labelSecondary)
+                Text(cell.source, style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace), color = colors.onSurfaceVariant)
             }
         }
-        NotebookCellKind.Code -> Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall)) {
+        NotebookCellKind.Code -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clip(DsShapes.code)
-                    .background(colors.codeBlockBg)
-                    .border(1.dp, colors.borderL1, DsShapes.code),
+                    .clip(MaterialTheme.shapes.small)
+                    .background(colors.surfaceContainerLowest)
+                    .border(1.dp, colors.outlineVariant, MaterialTheme.shapes.small),
             ) {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .background(colors.codeBlockBanner)
-                        .padding(horizontal = DsSpacing.medium, vertical = DsSpacing.xsmall),
+                        .background(colors.surfaceContainerHigh)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         "In [${cell.executionCount?.toString() ?: " "}]",
-                        style = DsType.mono12,
-                        color = colors.labelTertiary,
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                        color = colors.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
                     doc.languageName?.let {
-                        Text(it, style = DsType.caption11, color = colors.labelCaption, maxLines = 1)
+                        Text(it, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1)
                     }
                 }
                 SelectionContainer {
                     Text(
                         remember(cell.source, doc.languageKey, colors) { highlightedBlock(cell.source, doc.languageKey, colors) },
-                        style = DsType.mono12.copy(textDirection = TextDirection.Ltr),
-                        color = colors.labelPrimary,
-                        modifier = Modifier.padding(DsSpacing.medium),
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace).copy(textDirection = TextDirection.Ltr),
+                        color = colors.onSurface,
+                        modifier = Modifier.padding(12.dp),
                     )
                 }
             }
@@ -127,7 +125,7 @@ private fun NotebookCellView(cell: NotebookCell, doc: NotebookDoc) {
 }
 
 /** A block of code, coloured line by line. */
-internal fun highlightedBlock(source: String, language: String?, colors: DsColors): AnnotatedString {
+internal fun highlightedBlock(source: String, language: String?, colors: androidx.compose.material3.ColorScheme): AnnotatedString {
     val key = language ?: return AnnotatedString(source)
     val builder = AnnotatedString.Builder(source)
     var offset = 0
@@ -142,22 +140,22 @@ internal fun highlightedBlock(source: String, language: String?, colors: DsColor
 
 @Composable
 private fun NotebookOutputView(output: NotebookOutput) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     when (output) {
         is NotebookOutput.Text -> SelectionContainer {
             Text(
                 output.text,
-                style = DsType.mono12.copy(textDirection = TextDirection.Ltr),
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace).copy(textDirection = TextDirection.Ltr),
                 color = when {
                     output.error -> colors.error
-                    output.stderr -> colors.warnLabel
-                    else -> colors.labelSecondary
+                    output.stderr -> colors.onTertiaryContainer
+                    else -> colors.onSurfaceVariant
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(DsShapes.code)
-                    .background(if (output.error) colors.errorTertiary else colors.bgLayer2)
-                    .padding(DsSpacing.medium),
+                    .clip(MaterialTheme.shapes.small)
+                    .background(if (output.error) colors.errorContainer else colors.surfaceContainer)
+                    .padding(12.dp),
             )
         }
         is NotebookOutput.Image -> {
@@ -169,15 +167,15 @@ private fun NotebookOutputView(output: NotebookOutput) {
                 Image(
                     it,
                     contentDescription = null,
-                    modifier = Modifier.fillMaxWidth().clip(DsShapes.code),
+                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small),
                     contentScale = ContentScale.FillWidth,
                 )
             }
         }
         is NotebookOutput.Unsupported -> Text(
             stringResource(R.string.preview_output_hidden),
-            style = DsType.caption11,
-            color = colors.labelCaption,
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onSurfaceVariant,
         )
     }
 }

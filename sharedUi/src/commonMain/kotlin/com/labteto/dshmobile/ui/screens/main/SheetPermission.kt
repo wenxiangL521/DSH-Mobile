@@ -1,9 +1,9 @@
 package com.labteto.dshmobile.ui.screens.main
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import com.labteto.dshmobile.ui.components.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,21 +17,30 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -40,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.shared.resources.Res
 import com.labteto.dshmobile.shared.resources.common_cancel
+import com.labteto.dshmobile.shared.resources.common_close
 import com.labteto.dshmobile.shared.resources.common_ok
 import com.labteto.dshmobile.shared.resources.ink_panel_permission_full_desc
 import com.labteto.dshmobile.shared.resources.ink_panel_permission_readonly_desc
@@ -54,18 +64,10 @@ import com.labteto.dshmobile.ui.components.DsIcons
 import com.labteto.dshmobile.core.wire.dto.FULL_ACCESS_PRESET
 import com.labteto.dshmobile.core.wire.dto.PermissionSelect
 import com.labteto.dshmobile.core.wire.dto.PresetOption
-import com.labteto.dshmobile.ui.components.DsBottomSheet
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonVariant
-import com.labteto.dshmobile.ui.components.DsDialog
+import com.labteto.dshmobile.ui.components.DS_SHEET_CLOSE_TAG
 import com.labteto.dshmobile.ui.components.FeatherIcons
-import com.labteto.dshmobile.ui.components.LocalDsSheetHide
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
+import kotlinx.coroutines.launch
 
 /**
  * The permission-preset picker (design 14's permission block).
@@ -74,6 +76,7 @@ import com.labteto.dshmobile.ui.theme.DsType
  * one in force — the accent border and filled check. `custom` is a derived state, so it is never
  * offered as a target; the hint at the foot says why the current value matches no card.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PermissionMenu(
     select: PermissionSelect,
@@ -81,27 +84,54 @@ fun PermissionMenu(
     onDismiss: () -> Unit,
     onPick: (String) -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
-    DsBottomSheet(
-        title = stringResource(Res.string.permission_preset),
-        onDismiss = {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    // A pick slides the sheet away first and acts when it is gone, so the confirmation dialog or
+    // the switch never opens over a window that is still being torn down.
+    val hide = remember(sheetState, scope) {
+        var hiding = false
+        val request: (() -> Unit) -> Unit = { then ->
+            if (!hiding) {
+                hiding = true
+                scope.launch { sheetState.hide() }.invokeOnCompletion { then() }
+            }
+        }
+        request
+    }
+    ModalBottomSheet(
+        onDismissRequest = {
             haptics.tap()
             onDismiss()
         },
+        sheetState = sheetState,
+        containerColor = scheme.surfaceContainerLow,
     ) {
-        // A pick slides the sheet away first and acts when it is gone, so the confirmation dialog
-        // or the switch never opens over a window that is still being torn down.
-        val hide = LocalDsSheetHide.current
         Column(
             Modifier
                 .fillMaxWidth()
+                .padding(horizontal = 16.dp)
                 .verticalScroll(rememberScrollState()),
-            // The cards used to sit at zero offset from one another: three 24dp-radius plates butted
-            // together read as one cramped slab, and the selected card's accent border ran straight
-            // into its neighbours. A gap of its own gives each preset an edge to be seen against.
-            verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            Row(
+                Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(Res.string.permission_preset),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = scheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(
+                    onClick = { hide { onDismiss() } },
+                    modifier = Modifier.testTag(DS_SHEET_CLOSE_TAG),
+                ) {
+                    Icon(DsIcons.Close, contentDescription = stringResource(Res.string.common_close))
+                }
+            }
             select.selectable.forEach { option ->
                 PermissionCard(
                     option = option,
@@ -116,12 +146,13 @@ fun PermissionMenu(
             if (select.currentValue !in select.selectable.map { it.value }) {
                 Text(
                     stringResource(Res.string.permission_custom_hint),
-                    style = DsType.caption11,
-                    color = colors.warnLabel,
-                    modifier = Modifier.padding(top = DsSpacing.tiny),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.tertiary,
+                    modifier = Modifier.padding(top = 2.dp),
                 )
             }
         }
+        Box(Modifier.padding(bottom = 16.dp))
     }
 }
 
@@ -162,21 +193,21 @@ fun ChoiceCard(
     onSelect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val fullAccess = warn
     val fill by animateColorAsState(
-        targetValue = if (selected) colors.accentTertiary else colors.bgModulePlatform,
-        animationSpec = DsAnimations.tabSwapColor,
+        targetValue = if (selected) scheme.primaryContainer else scheme.surfaceContainerLow,
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
         label = "permissionCardFill",
     )
     val stroke by animateColorAsState(
-        targetValue = if (selected) colors.accent else colors.borderL1,
-        animationSpec = DsAnimations.tabSwapColor,
+        targetValue = if (selected) scheme.primary else scheme.outlineVariant,
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
         label = "permissionCardStroke",
     )
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = DsShapes.block,
+        shape = MaterialTheme.shapes.medium,
         color = fill,
         border = BorderStroke(1.dp, stroke),
     ) {
@@ -186,54 +217,38 @@ fun ChoiceCard(
                 .semantics { this.selected = selected }
                 .clickable(role = Role.RadioButton, onClick = onSelect)
                 .heightIn(min = 64.dp)
-                .padding(horizontal = DsSpacing.medium, vertical = DsSpacing.small),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Icon(
                 icon,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = when {
-                    fullAccess -> colors.warn
-                    selected -> colors.accent
-                    else -> colors.labelSecondary
+                    fullAccess -> scheme.tertiary
+                    selected -> scheme.primary
+                    else -> scheme.onSurfaceVariant
                 },
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     title,
-                    style = DsType.rowTitle,
-                    color = colors.labelPrimary,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = scheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     description,
-                    style = DsType.small13,
-                    color = if (fullAccess) colors.warnText else colors.labelTertiary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (fullAccess) scheme.tertiary else scheme.onSurfaceVariant,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(Modifier.width(DsSpacing.xsmall))
-            Box(
-                modifier = Modifier
-                    .size(22.dp)
-                    .clip(CircleShape)
-                    .background(if (selected) colors.accent else colors.bgLayer2)
-                    .border(1.dp, if (selected) colors.accent else colors.borderL3, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (selected) {
-                    Icon(
-                        DsIcons.Check,
-                        contentDescription = null,
-                        tint = colors.onAccent,
-                        modifier = Modifier.size(14.dp),
-                    )
-                }
-            }
+            Spacer(Modifier.width(4.dp))
+            RadioButton(selected = selected, onClick = null)
         }
     }
 }
@@ -262,70 +277,61 @@ internal fun permissionFallbackDescription(value: String): String = when (value)
  */
 @Composable
 fun FullAccessConfirmDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    val colors = DsTheme.colors
     val haptics = rememberDsHaptics()
     var acknowledged by remember { mutableStateOf(false) }
-    DsDialog(
-        title = stringResource(Res.string.permission_confirm_title),
-        onDismiss = {
+    AlertDialog(
+        onDismissRequest = {
             haptics.tap()
             onDismiss()
         },
-    ) {
-        Text(
-            stringResource(Res.string.permission_confirm_body),
-            style = DsType.std14,
-            color = colors.labelSecondary,
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(DsShapes.row)
-                .clickable { acknowledged = !acknowledged }
-                .padding(vertical = DsSpacing.tiny),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
-        ) {
-            Checkbox(
-                checked = acknowledged,
-                onCheckedChange = {
-                    haptics.toggle(it)
-                    acknowledged = it
-                },
-                colors = CheckboxDefaults.colors(
-                    checkedColor = colors.accent,
-                    uncheckedColor = colors.borderL3,
-                    checkmarkColor = colors.onAccent,
-                ),
-            )
-            Text(
-                stringResource(Res.string.permission_confirm_ack),
-                style = DsType.small13,
-                color = colors.labelPrimary,
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
-            DsButton(
-                text = stringResource(Res.string.common_ok),
+        title = { Text(stringResource(Res.string.permission_confirm_title), style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(Res.string.permission_confirm_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable { acknowledged = !acknowledged }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Checkbox(
+                        checked = acknowledged,
+                        onCheckedChange = {
+                            haptics.toggle(it)
+                            acknowledged = it
+                        },
+                    )
+                    Text(
+                        stringResource(Res.string.permission_confirm_ack),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
                 onClick = {
                     haptics.confirm()
                     onConfirm()
                 },
-                variant = DsButtonVariant.Danger,
                 enabled = acknowledged,
-                modifier = Modifier.weight(1f),
-            )
-            DsButton(
-                text = stringResource(Res.string.common_cancel),
+            ) { Text(stringResource(Res.string.common_ok)) }
+        },
+        dismissButton = {
+            TextButton(
                 onClick = {
                     haptics.reject()
                     onDismiss()
                 },
-                variant = DsButtonVariant.Ghost,
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
+            ) { Text(stringResource(Res.string.common_cancel)) }
+        },
+    )
 }
-
-

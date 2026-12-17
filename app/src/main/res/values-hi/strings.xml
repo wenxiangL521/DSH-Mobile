@@ -25,6 +25,7 @@
     <string name="connect_auto_last">पिछली बार वाले harness से फिर कनेक्ट करें</string>
     <string name="connect_auto_lan">Wi-Fi पर मिले harness से अपने आप कनेक्ट करें</string>
     <string name="connect_auto_loopback">इस डिवाइस के harness से अपने आप कनेक्ट करें</string>
+    <string name="connect_auto_relay">Wi-Fi पर पेयर किए गए रिले से अपने आप कनेक्ट करें</string>
     <string name="connect_harness_home">होम %1$s</string>
     <string name="connect_protocol_baseline">प्रोटोकॉल %1$s</string>
     <string name="connect_sign_in">साइन इन</string>

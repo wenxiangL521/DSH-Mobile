@@ -3,13 +3,13 @@ package com.labteto.dshmobile.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.labteto.dshmobile.ui.theme.DsTheme
 import org.jetbrains.compose.resources.stringResource
 import com.labteto.dshmobile.shared.resources.Res
 import com.labteto.dshmobile.shared.resources.chat_state_done
@@ -27,7 +27,7 @@ import com.labteto.dshmobile.shared.resources.chat_state_stopped
  */
 @Composable
 fun CallStateMark(state: DisclosureState, modifier: Modifier = Modifier) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val name = stringResource(
         when (state) {
             DisclosureState.Running -> Res.string.chat_state_running
@@ -42,9 +42,9 @@ fun CallStateMark(state: DisclosureState, modifier: Modifier = Modifier) {
     ) {
         when (state) {
             DisclosureState.Running -> StateDot(StateDotState.Running, size = 10.dp)
-            DisclosureState.Error -> Icon(DsIcons.ErrorOutline, contentDescription = null, tint = colors.error, modifier = Modifier.size(14.dp))
-            DisclosureState.Stopped -> Icon(DsIcons.Stop, contentDescription = null, tint = colors.warnLabel, modifier = Modifier.size(14.dp))
-            DisclosureState.Idle -> Icon(DsIcons.Check, contentDescription = null, tint = colors.labelTertiary, modifier = Modifier.size(14.dp))
+            DisclosureState.Error -> Icon(DsIcons.ErrorOutline, contentDescription = null, tint = scheme.error, modifier = Modifier.size(14.dp))
+            DisclosureState.Stopped -> Icon(DsIcons.Stop, contentDescription = null, tint = scheme.secondary, modifier = Modifier.size(14.dp))
+            DisclosureState.Idle -> Icon(DsIcons.Check, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
         }
     }
 }

@@ -4,13 +4,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,12 +28,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.shared.resources.Res
@@ -36,13 +50,11 @@ import com.labteto.dshmobile.shared.resources.output_viewer_next
 import com.labteto.dshmobile.shared.resources.output_viewer_no_matches
 import com.labteto.dshmobile.shared.resources.output_viewer_prev
 import com.labteto.dshmobile.shared.resources.output_viewer_search
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
 
 /** The text of a viewer and its line index, built together off the main thread. */
 private class ViewerText(val text: String, val index: LineIndex)
@@ -58,6 +70,7 @@ private class ViewerText(val text: String, val index: LineIndex)
  *
  * [contentKey] says when [load] would give a different text, so the page reloads only then.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OutputViewerDialog(
     title: String,
@@ -75,25 +88,42 @@ fun OutputViewerDialog(
     val copy = rememberCopier()
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
-    DsFullScreenPage(onDismissRequest = onDismiss) {
-        DsTopBar(
-            title = title,
-            leading = { DsIconButton(DsIcons.Close, stringResource(Res.string.common_close), onDismiss) },
-            trailing = {
-                DsIconButton(
-                    DsIcons.Search, stringResource(Res.string.output_viewer_search), { searching = !searching },
-                    selected = searching,
-                )
-                DsIconButton(
-                    DsIcons.ContentCopy, stringResource(Res.string.hold_copy_all), { loaded?.let { copy(it.text) } },
-                    enabled = loaded != null,
+    FullScreenPage(onDismissRequest = onDismiss) {
+        TopAppBar(
+            title = {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             },
+            navigationIcon = {
+                IconButton(onClick = onDismiss) {
+                    Icon(DsIcons.Close, contentDescription = stringResource(Res.string.common_close))
+                }
+            },
+            actions = {
+                IconButton(onClick = { searching = !searching }) {
+                    Icon(
+                        DsIcons.Search,
+                        contentDescription = stringResource(Res.string.output_viewer_search),
+                        tint = if (searching) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(
+                    onClick = { loaded?.let { copy(it.text) } },
+                    enabled = loaded != null,
+                ) {
+                    Icon(DsIcons.ContentCopy, contentDescription = stringResource(Res.string.hold_copy_all))
+                }
+            },
+            windowInsets = WindowInsets(0, 0, 0, 0),
         )
         val ready = loaded
         if (ready == null) {
-            DsProgress(Modifier.padding(horizontal = DsSpacing.comfortable))
-            return@DsFullScreenPage
+            LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+            return@FullScreenPage
         }
         ViewerBody(ready, searching, query, onQuery = { query = it })
     }
@@ -101,7 +131,7 @@ fun OutputViewerDialog(
 
 @Composable
 private fun ColumnScope.ViewerBody(ready: ViewerText, searching: Boolean, query: String, onQuery: (String) -> Unit) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val needle = if (searching) query.trim() else ""
@@ -126,33 +156,46 @@ private fun ColumnScope.ViewerBody(ready: ViewerText, searching: Boolean, query:
         scope.launch { listState.animateScrollToItem(matches[current]) }
     }
     if (searching) {
+        val focusRequester = remember { FocusRequester() }
+        val searchPlaceholder = stringResource(Res.string.output_viewer_search)
+        LaunchedEffect(Unit) {
+            withFrameNanos { }
+            runCatching { focusRequester.requestFocus() }
+        }
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = DsSpacing.comfortable),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.tiny),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            DsSearchField(
+            OutlinedTextField(
                 value = query,
                 onValueChange = onQuery,
-                placeholder = stringResource(Res.string.output_viewer_search),
-                modifier = Modifier.weight(1f),
-                autoFocus = true,
+                placeholder = { Text(searchPlaceholder) },
+                singleLine = true,
+                modifier = Modifier
+                    .weight(1f)
+                    .focusRequester(focusRequester)
+                    .semantics { contentDescription = searchPlaceholder },
             )
-            DsIconButton(DsIcons.KeyboardArrowUp, stringResource(Res.string.output_viewer_prev), { step(-1) }, enabled = matches.isNotEmpty())
-            DsIconButton(DsIcons.KeyboardArrowDown, stringResource(Res.string.output_viewer_next), { step(1) }, enabled = matches.isNotEmpty())
+            IconButton(onClick = { step(-1) }, enabled = matches.isNotEmpty()) {
+                Icon(DsIcons.KeyboardArrowUp, contentDescription = stringResource(Res.string.output_viewer_prev))
+            }
+            IconButton(onClick = { step(1) }, enabled = matches.isNotEmpty()) {
+                Icon(DsIcons.KeyboardArrowDown, contentDescription = stringResource(Res.string.output_viewer_next))
+            }
         }
         if (needle.isNotEmpty()) {
             val capped = matches.size >= LineIndex.DEFAULT_MATCH_LIMIT
             Text(
                 if (matches.isEmpty()) stringResource(Res.string.output_viewer_no_matches)
                 else stringResource(Res.string.output_viewer_matches, localizedCount(current + 1), if (capped) "${matches.size}+" else "${matches.size}"),
-                style = DsType.caption11,
-                color = colors.labelCaption,
-                modifier = Modifier.padding(horizontal = DsSpacing.comfortable, vertical = DsSpacing.tiny),
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
     }
-    val highlight = colors.accentTertiary
+    val highlight = scheme.primaryContainer
     val currentLine = matches.getOrNull(current)
     // Code and logs keep their order whatever the app's language is.
     LeftToRight {
@@ -160,14 +203,14 @@ private fun ColumnScope.ViewerBody(ready: ViewerText, searching: Boolean, query:
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = DsSpacing.comfortable, vertical = DsSpacing.small),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 items(ready.index.count) { i ->
                     val line = ready.index.line(i)
                     Text(
                         if (needle.isEmpty()) AnnotatedString(line.ifEmpty { " " }) else highlighted(line, needle, highlight, strong = i == currentLine),
-                        style = DsType.mdCode,
-                        color = colors.labelPrimary,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        color = scheme.onSurface,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings IA: the seven category titles, their section titles and the archived page title. -->
+<resources>
+
+    <string name="settings_category_connection">الاتصال والمضيفون</string>
+    <string name="settings_category_appearance">المظهر والتفاعل</string>
+    <string name="settings_category_models_voice">النماذج والصوت</string>
+    <string name="settings_category_extensions">الإضافات والأدوات</string>
+    <string name="settings_category_runtime">بيئة التشغيل المدمجة</string>
+    <string name="settings_category_data_updates">البيانات والتحديثات</string>
+    <string name="settings_category_about_support">حول والدعم</string>
+
+    <string name="settings_section_current_host">المضيف الحالي</string>
+    <string name="settings_section_auto_connect">الاتصال التلقائي</string>
+    <string name="settings_section_background">الخلفية والإشعارات</string>
+
+    <string name="settings_section_harness_settings">إعدادات الـ harness</string>
+    <string name="settings_section_theme">المظهر واللون</string>
+    <string name="settings_section_text_touch">النص واللمس</string>
+    <string name="settings_section_language">اللغة</string>
+
+    <string name="settings_section_chat_display">عرض الدردشة</string>
+    <string name="settings_section_models_api_keys">النماذج ومفاتيح API</string>
+    <string name="settings_section_deepseek_account">حساب DeepSeek</string>
+    <string name="settings_section_balance">عرض الرصيد</string>
+
+    <string name="settings_section_translation_dictation">الترجمة والإملاء</string>
+    <string name="settings_section_plugins_market">الإضافات والمتجر</string>
+    <string name="settings_section_addons">إضافات الواجهة</string>
+
+    <string name="settings_section_automations">المهام التلقائية</string>
+    <string name="settings_section_builtin_runtime">harness المدمج</string>
+    <string name="settings_section_projects">المشاريع على هذا الهاتف</string>
+    <string name="settings_section_desktop">Desktop</string>
+
+    <string name="settings_section_termux">طرق تشغيل أخرى (Termux)</string>
+    <string name="settings_section_session_data">الجلسات والمضيفون</string>
+    <string name="settings_section_app_updates">تحديثات التطبيق</string>
+    <string name="settings_section_about_version">حول والإصدار</string>
+
+    <string name="settings_section_support">الدعم</string>
+    <string name="settings_archived_page_title">الجلسات المؤرشفة</string>
+</resources>

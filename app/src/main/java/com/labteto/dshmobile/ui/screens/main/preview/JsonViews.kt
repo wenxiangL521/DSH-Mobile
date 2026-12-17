@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.labteto.dshmobile.ui.screens.main.preview
 
 import androidx.compose.foundation.background
@@ -19,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,10 +39,6 @@ import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
 import com.labteto.dshmobile.ui.screens.main.PreviewTab
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -63,7 +62,7 @@ internal fun JsonSurface(
     val parsed = computedOffMain(text, lineDelimited) { parseJsonText(text, lineDelimited) }
     when (val result = parsed) {
         null -> SourceSkeleton(modifier)
-        is JsonParse.Invalid -> Column(modifier, verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+        is JsonParse.Invalid -> Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (text.isBlank()) {
                 NoticeCard(
                     icon = PreviewIcons.File,
@@ -90,27 +89,27 @@ internal fun JsonSurface(
 /** Why a JSON file did not parse, in the parser's own words, with the place. */
 @Composable
 private fun JsonProblem(problem: JsonParse.Invalid) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(DsShapes.code)
-            .background(colors.errorTertiary)
-            .border(1.dp, colors.errorBorder, DsShapes.code)
-            .padding(DsSpacing.medium),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny),
+            .clip(MaterialTheme.shapes.small)
+            .background(colors.errorContainer)
+            .border(1.dp, colors.outlineVariant, MaterialTheme.shapes.small)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(stringResource(R.string.preview_json_invalid), style = DsType.std14Strong, color = colors.error)
+        Text(stringResource(R.string.preview_json_invalid), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = colors.error)
         val where = when {
             problem.line != null && problem.column != null ->
                 stringResource(R.string.preview_json_at, problem.line, problem.column)
             problem.line != null -> stringResource(R.string.preview_json_at_line, problem.line)
             else -> null
         }
-        where?.let { Text(it, style = DsType.mono12, color = colors.labelSecondary) }
+        where?.let { Text(it, style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace), color = colors.onSurfaceVariant) }
         if (problem.reason.isNotBlank()) {
             SelectionContainer {
-                Text(problem.reason, style = DsType.caption11, color = colors.labelTertiary)
+                Text(problem.reason, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             }
         }
     }
@@ -119,16 +118,16 @@ private fun JsonProblem(problem: JsonParse.Invalid) {
 /** The collapsible tree: a row per visible node, tapped to open or close a branch. */
 @Composable
 private fun JsonTree(valid: JsonParse.Valid, tab: PreviewTab, surface: PreviewSurface, modifier: Modifier) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val open = tab.jsonOpen
     val rows = remember(valid, open) { flattenJson(valid.root, open) }
-    val style = remember { DsType.mono12.copy(textDirection = TextDirection.Ltr) }
-    PreviewFrame(modifier, background = colors.codeBlockBg, framed = surface == PreviewSurface.Inline) {
+    val style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace).copy(textDirection = TextDirection.Ltr)
+    PreviewFrame(modifier, background = colors.surfaceContainerLowest, framed = surface == PreviewSurface.Inline) {
         LazyColumn(
             Modifier.fillMaxSize(),
             state = tab.listState("${surface.name}:json-tree"),
-            contentPadding = PaddingValues(horizontal = DsSpacing.small, vertical = DsSpacing.small),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
         ) {
             items(rows, key = { it.id }) { row ->
                 val toggle = if (row.expandable) {
@@ -141,7 +140,7 @@ private fun JsonTree(valid: JsonParse.Valid, tab: PreviewTab, surface: PreviewSu
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = 32.dp)
-                        .clip(DsShapes.chip)
+                        .clip(MaterialTheme.shapes.extraSmall)
                         .then(
                             if (toggle != null) {
                                 Modifier.clickable(
@@ -158,7 +157,7 @@ private fun JsonTree(valid: JsonParse.Valid, tab: PreviewTab, surface: PreviewSu
                         Icon(
                             PreviewIcons.ChevronRight,
                             contentDescription = null,
-                            tint = colors.labelTertiary,
+                            tint = colors.onSurfaceVariant,
                             modifier = Modifier
                                 .padding(top = 6.dp)
                                 .size(16.dp)
@@ -172,7 +171,7 @@ private fun JsonTree(valid: JsonParse.Valid, tab: PreviewTab, surface: PreviewSu
                         Text(
                             stringResource(R.string.preview_json_more, row.value),
                             style = style,
-                            color = colors.labelTertiary,
+                            color = colors.onSurfaceVariant,
                             modifier = Modifier.padding(vertical = 6.dp),
                         )
                     } else {
@@ -180,21 +179,21 @@ private fun JsonTree(valid: JsonParse.Valid, tab: PreviewTab, surface: PreviewSu
                             Text(
                                 row.label,
                                 style = style,
-                                color = colors.syntaxParameter,
+                                color = colors.secondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(vertical = 6.dp).widthIn(max = 160.dp),
                             )
-                            Text(": ", style = style, color = colors.labelTertiary, modifier = Modifier.padding(vertical = 6.dp))
+                            Text(": ", style = style, color = colors.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
                         }
                         Text(
                             row.value,
                             style = style,
                             color = when (row.kind) {
-                                JsonNodeKind.String -> colors.syntaxString
-                                JsonNodeKind.Number -> colors.syntaxConstant
-                                JsonNodeKind.Bool, JsonNodeKind.Null -> colors.syntaxKeyword
-                                else -> colors.labelTertiary
+                                JsonNodeKind.String -> colors.tertiary
+                                JsonNodeKind.Number -> colors.secondary
+                                JsonNodeKind.Bool, JsonNodeKind.Null -> colors.primary
+                                else -> colors.onSurfaceVariant
                             },
                             maxLines = 4,
                             overflow = TextOverflow.Ellipsis,

@@ -1,8 +1,7 @@
 package com.labteto.dshmobile.ui.screens.main
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
-import com.labteto.dshmobile.ui.components.clickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,9 +15,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,23 +39,12 @@ import com.labteto.dshmobile.core.wire.dto.AgentPresetEntry
 import com.labteto.dshmobile.core.wire.dto.AgentPresetListValue
 import com.labteto.dshmobile.core.wire.dto.AgentPresetTrust
 import com.labteto.dshmobile.data.SessionStore
-import com.labteto.dshmobile.ui.components.DsBottomSheet
-import com.labteto.dshmobile.ui.components.DsPill
-import com.labteto.dshmobile.ui.components.DsTextAction
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.launch
 
 /**
- * The agent-preset picker (design 14's "Agent preset" row, opened).
- *
- * A preset determines which tools an agent has, so the harness pins it for the life of a session
- * and refuses a change once work has started. Rather than surfacing that as a failure after the
- * fact, the rows go inert with an explanation whenever the session is no longer blank.
+ * The agent-preset picker. A preset determines which tools an agent has, so the harness pins it
+ * for the life of a session and refuses a change once work has started.
  */
 @Composable
 internal fun PresetsSheet(
@@ -63,53 +55,48 @@ internal fun PresetsSheet(
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
-    // Null until a read has shown whether this host answers `agentPresets/read`.
     val viewable by store.presetCompositionAvailable.collectAsStateWithLifecycle()
     var viewing by remember { mutableStateOf<AgentPresetEntry?>(null) }
-    viewing?.let { PresetCompositionPage(it, store, onClose = { viewing = null }) }
-    DsBottomSheet(
+    val current = viewing
+    if (current != null) {
+        PresetCompositionPage(current, store, onClose = { viewing = null })
+        return
+    }
+    MainModalSheet(
         title = stringResource(R.string.presets_title),
         subtitle = if (sessionBlank) null else stringResource(R.string.presets_locked),
-        onDismiss = {
-            haptics.tap()
-            onDismiss()
-        },
+        onDismiss = onDismiss,
     ) {
         val entries = presets?.presets.orEmpty()
         if (entries.isEmpty()) {
             Text(
                 stringResource(R.string.presets_empty),
-                style = DsType.small13,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
             )
-            return@DsBottomSheet
+            return@MainModalSheet
         }
         Column(
             modifier = Modifier
                 .heightIn(max = 420.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             entries.forEach { entry ->
                 val selected = entry.id == currentPreset
                 val selectable = sessionBlank && entry.broken == null
-                val fill by animateColorAsState(
-                    targetValue = if (selected) colors.accentTertiary else colors.bgModulePlatform,
-                    animationSpec = DsAnimations.tabSwapColor,
-                    label = "presetCardFill",
-                )
-                val stroke by animateColorAsState(
-                    targetValue = if (selected) colors.accent else colors.borderL1,
-                    animationSpec = DsAnimations.tabSwapColor,
-                    label = "presetCardStroke",
-                )
-                Surface(
+                Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = DsShapes.block,
-                    color = fill,
-                    border = BorderStroke(1.dp, stroke),
+                    shape = MaterialTheme.shapes.medium,
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (selected) scheme.secondaryContainer else scheme.surfaceContainerLow,
+                    ),
+                    border = BorderStroke(
+                        1.dp,
+                        if (selected) scheme.primary else scheme.outlineVariant,
+                    ),
                 ) {
                     Row(
                         modifier = Modifier
@@ -121,18 +108,18 @@ internal fun PresetsSheet(
                                 }
                             }
                             .heightIn(min = 60.dp)
-                            .padding(horizontal = DsSpacing.medium, vertical = DsSpacing.small),
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     entry.displayName(),
-                                    style = DsType.rowTitle,
+                                    style = MaterialTheme.typography.titleMedium,
                                     color = when {
-                                        selected -> colors.accent
-                                        selectable -> colors.labelPrimary
-                                        else -> colors.labelTertiary
+                                        selected -> scheme.primary
+                                        selectable -> scheme.onSurface
+                                        else -> scheme.onSurfaceVariant
                                     },
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -141,23 +128,21 @@ internal fun PresetsSheet(
                                 when (entry.trust) {
                                     AgentPresetTrust.SYSTEM -> R.string.presets_system
                                     AgentPresetTrust.USER -> R.string.presets_user
-                                    // A tier this build cannot name is better left unlabelled than
-                                    // mislabelled as something the person authored themselves.
                                     AgentPresetTrust.UNKNOWN -> null
                                 }?.let { trustLabel ->
-                                    Spacer(Modifier.width(DsSpacing.xsmall))
-                                    DsPill(text = stringResource(trustLabel))
+                                    Spacer(Modifier.width(8.dp))
+                                    PresetBadge(stringResource(trustLabel))
                                 }
                                 if (entry.isDefault) {
-                                    Spacer(Modifier.width(DsSpacing.tiny))
-                                    DsPill(text = stringResource(R.string.presets_default))
+                                    Spacer(Modifier.width(4.dp))
+                                    PresetBadge(stringResource(R.string.presets_default))
                                 }
                             }
                             entry.displayDescription()?.let {
                                 Text(
                                     it,
-                                    style = DsType.small13,
-                                    color = colors.labelTertiary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = scheme.onSurfaceVariant,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -165,34 +150,52 @@ internal fun PresetsSheet(
                             entry.broken?.let {
                                 Text(
                                     stringResource(R.string.presets_broken, it),
-                                    style = DsType.caption11,
-                                    color = colors.warnLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = scheme.error,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                            // Reading is allowed on every row, broken ones included: a failed preset's
-                            // diagnostic points into its own contents. A host without the call hides it.
                             if (viewable != false) {
-                                DsTextAction(
-                                    label = stringResource(R.string.preset_comp_open),
+                                TextButton(
                                     onClick = { viewing = entry },
-                                    contentDescription = stringResource(R.string.preset_comp_open_for, entry.displayName()),
-                                )
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                    modifier = Modifier.heightIn(min = 40.dp),
+                                ) {
+                                    Text(
+                                        stringResource(R.string.preset_comp_open),
+                                        style = MaterialTheme.typography.labelLarge,
+                                    )
+                                }
                             }
                         }
                         if (selected) {
-                            Spacer(Modifier.width(DsSpacing.small))
+                            Spacer(Modifier.width(8.dp))
                             Icon(
                                 Icons.Filled.Check,
                                 contentDescription = stringResource(R.string.presets_current),
-                                tint = colors.accent,
-                                modifier = Modifier.size(18.dp),
+                                tint = scheme.primary,
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PresetBadge(text: String) {
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
     }
 }

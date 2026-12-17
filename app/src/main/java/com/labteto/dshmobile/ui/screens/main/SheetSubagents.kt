@@ -1,14 +1,17 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.labteto.dshmobile.ui.screens.main
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import com.labteto.dshmobile.ui.components.clickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,17 +23,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,39 +72,16 @@ import com.labteto.dshmobile.R
 import com.labteto.dshmobile.core.session.ConversationSnapshot
 import com.labteto.dshmobile.core.wire.dto.SubagentListEntry
 import com.labteto.dshmobile.data.SessionStore
-import com.labteto.dshmobile.ui.components.DsBottomSheet
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonSize
-import com.labteto.dshmobile.ui.components.DsButtonVariant
-import com.labteto.dshmobile.ui.components.DsPill
-import com.labteto.dshmobile.ui.components.DsSegment
-import com.labteto.dshmobile.ui.components.DsSegmented
 import com.labteto.dshmobile.ui.components.EmptyHero
 import com.labteto.dshmobile.ui.components.FeatherIcons
+import com.labteto.dshmobile.ui.components.LocalFileOpener
 import com.labteto.dshmobile.ui.components.MascotMark
 import com.labteto.dshmobile.ui.components.MascotState
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
 import com.labteto.dshmobile.ui.media.LocalAttachmentScope
-import com.labteto.dshmobile.ui.components.LocalFileOpener
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.launch
 
-/**
- * The subagent catalog (design 16), with the selected child's transcript inline.
- *
- * Rows are cards rather than a flat list: each one carries the mascot avatar, the child's name,
- * its state, and the mode tag that says whether it can take another turn. Selecting a card opens
- * the child's transcript and follow-up composer inside that card, so the list and the thing it
- * opened stay one object — the design's accordion, without inventing a second navigation level.
- *
- * Only continuable children accept messages; one-shot children and any child whose parent is
- * offline are read-only, which the sheet states rather than offering an input that would be
- * rejected.
- */
+/** The subagent catalog, with the selected child's transcript inline. */
 @Composable
 internal fun SubagentsSheet(
     store: SessionStore,
@@ -104,7 +94,7 @@ internal fun SubagentsSheet(
     DisposableEffect(store) { onDispose { store.closeSubagentTranscript() } }
     var childPanel by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val childId = conversation?.sessionId
     val connection by store.connectionState.collectAsStateWithLifecycle()
@@ -127,8 +117,6 @@ internal fun SubagentsSheet(
         sending = true
         scope.launch {
             try {
-                // The same rule as the main composer: a Steer chosen while the child is idle is
-                // sent as a queued follow-up, because the host refuses to steer an idle child.
                 if (store.promptSubagent(id, text, promptDelivery(delivery, childRunning)) && draft == text) draft = ""
             } finally {
                 sending = false
@@ -138,19 +126,25 @@ internal fun SubagentsSheet(
     val queues by store.sessionQueues.collectAsStateWithLifecycle()
     val selectedInList = entries.any { subagentId(it) == childId }
 
-    DsBottomSheet(
+    if (childPanel && childId != null) {
+        WorkspacePanels(
+            store,
+            store.panels.get(ComposerKey(store.activeHostKey.orEmpty(), childId)),
+            onDismiss = { childPanel = false },
+        )
+        return
+    }
+
+    MainModalSheet(
         title = stringResource(R.string.subagents_title),
         subtitle = entries.size.takeIf { it > 0 }?.toString(),
-        onDismiss = {
-            haptics.tap()
-            onDismiss()
-        },
+        onDismiss = onDismiss,
     ) {
         Column(
             modifier = Modifier
                 .heightIn(max = 560.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (entries.isEmpty()) {
                 EmptyHero(
@@ -200,10 +194,8 @@ internal fun SubagentsSheet(
                     }
                 }
             }
-            // A child opened from somewhere other than this catalog still needs its transcript;
-            // without a card to put it in, it gets the same body as a block of its own.
             if (conversation != null && !selectedInList) {
-                Column(Modifier.padding(top = DsSpacing.small)) {
+                Column(Modifier.padding(top = 12.dp)) {
                     ChildBody(
                         child = conversation,
                         store = store,
@@ -233,19 +225,9 @@ internal fun SubagentsSheet(
             }
         }
     }
-    if (childPanel && childId != null) {
-        WorkspacePanels(
-            store,
-            store.panels.get(ComposerKey(store.activeHostKey.orEmpty(), childId)),
-            onDismiss = { childPanel = false },
-        )
-    }
 }
 
-/**
- * One child as a card: mascot avatar, name, state line, mode tag, and the accordion chevron.
- * [content] is the opened transcript and composer, shown under the header when selected.
- */
+/** One child as a card: mascot avatar, name, state line, mode tag, and the accordion chevron. */
 @Composable
 private fun SubagentCard(
     entry: SubagentListEntry,
@@ -253,11 +235,11 @@ private fun SubagentCard(
     onClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val running = subagentRunning(entry)
     val rotation by animateFloatAsState(
         targetValue = if (selected) 180f else 0f,
-        animationSpec = DsAnimations.chevron,
+        animationSpec = tween(200),
         label = "subagentChevron",
     )
     val modeLabel = when (entry) {
@@ -266,17 +248,12 @@ private fun SubagentCard(
         is SubagentListEntry.ChildContinuable -> stringResource(R.string.subagents_continuable)
         else -> null
     }
-    // An external identity has no local session and a diagnostic is only a note: neither has a
-    // transcript to open, so neither is drawn as a control.
     val external = !subagentOpenable(entry)
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = DsShapes.block,
-        color = colors.bgModulePlatform,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            if (selected) colors.accent else colors.borderL1,
-        ),
+        shape = MaterialTheme.shapes.medium,
+        color = scheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, if (selected) scheme.primary else scheme.outlineVariant),
     ) {
         Column {
             Row(
@@ -284,48 +261,57 @@ private fun SubagentCard(
                     .fillMaxWidth()
                     .clickable(enabled = !external, role = Role.Button, onClick = onClick)
                     .heightIn(min = 64.dp)
-                    .padding(horizontal = DsSpacing.medium, vertical = DsSpacing.small),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 MascotMark(
                     size = 30.dp,
-                    state = when {
-                        running -> MascotState.Working
-                        else -> MascotState.Idle
-                    },
+                    state = if (running) MascotState.Working else MascotState.Idle,
                 )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         subagentLabel(entry) ?: subagentId(entry).orEmpty(),
-                        style = DsType.rowTitle,
-                        color = colors.labelPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = scheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         stringResource(if (running) R.string.subagents_running else R.string.subagents_inactive),
-                        style = DsType.small13,
-                        color = if (running) colors.accent else colors.labelTertiary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (running) scheme.primary else scheme.onSurfaceVariant,
                         maxLines = 1,
                     )
                 }
-                modeLabel?.let { DsPill(text = it) }
+                modeLabel?.let {
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = scheme.surfaceContainerHighest,
+                    ) {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = scheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                }
                 if (!external) {
                     Icon(
                         Icons.Filled.KeyboardArrowDown,
                         contentDescription = stringResource(if (selected) R.string.ux_b_expanded else R.string.ux_b_collapsed),
-                        tint = colors.labelTertiary,
+                        tint = scheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = rotation },
                     )
                 }
             }
             AnimatedVisibility(
                 visible = selected,
-                enter = expandVertically(DsAnimations.expand) + fadeIn(DsAnimations.fade),
-                exit = shrinkVertically(DsAnimations.expand) + fadeOut(DsAnimations.fade),
+                enter = expandVertically(tween(220)) + fadeIn(tween(180)),
+                exit = shrinkVertically(tween(220)) + fadeOut(tween(120)),
             ) {
-                Column(Modifier.padding(bottom = DsSpacing.small)) { content() }
+                Column(Modifier.padding(bottom = 12.dp)) { content() }
             }
         }
     }
@@ -350,91 +336,92 @@ private fun ChildBody(
     onOpenWorkspace: () -> Unit,
     onInterrupt: () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val childId = child.sessionId
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = DsSpacing.medium),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (child.nodes.isEmpty()) {
             Text(
                 stringResource(R.string.common_loading),
-                style = DsType.caption11,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
             )
         } else {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(DsShapes.code)
-                    .background(colors.bgLayer1)
-                    .border(1.dp, colors.borderL1, DsShapes.code)
-                    .padding(DsSpacing.small),
-                verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny),
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium,
+                color = scheme.surfaceContainerLowest,
+                border = BorderStroke(1.dp, scheme.outlineVariant),
             ) {
-                androidx.compose.runtime.CompositionLocalProvider(
-                    LocalAttachmentScope provides (store.activeHostKey.orEmpty() to child.sessionId),
-                    LocalFileOpener provides { path ->
-                        store.panels.get(ComposerKey(store.activeHostKey.orEmpty(), child.sessionId)).open(path)
-                        onOpenWorkspace()
-                    },
+                Column(
+                    Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    // The same level as the main transcript. This column is not lazy, so a level
-                    // that opens rows opens only the newest few: everything is composed at once.
-                    val policy = workStepPolicyFor(workStepDisplay)
-                    val taps = remember(childId, workStepDisplay) { RowDisclosureMemory() }
-                    val openFrom = remember(child.nodes, policy) {
-                        if (policy.rowsStartOpen) {
-                            child.nodes.filterIsInstance<com.labteto.dshmobile.core.session.ToolCallNode>()
-                                .takeLast(CHILD_OPEN_ROWS).firstOrNull()?.seq ?: Long.MAX_VALUE
-                        } else Long.MIN_VALUE
+                    CompositionLocalProvider(
+                        LocalAttachmentScope provides (store.activeHostKey.orEmpty() to child.sessionId),
+                        LocalFileOpener provides { path ->
+                            store.panels.get(ComposerKey(store.activeHostKey.orEmpty(), child.sessionId)).open(path)
+                            onOpenWorkspace()
+                        },
+                    ) {
+                        val policy = workStepPolicyFor(workStepDisplay)
+                        val taps = remember(childId, workStepDisplay) { RowDisclosureMemory() }
+                        val openFrom = remember(child.nodes, policy) {
+                            if (policy.rowsStartOpen) {
+                                child.nodes.filterIsInstance<com.labteto.dshmobile.core.session.ToolCallNode>()
+                                    .takeLast(CHILD_OPEN_ROWS).firstOrNull()?.seq ?: Long.MAX_VALUE
+                            } else Long.MIN_VALUE
+                        }
+                        val childContext = ChatNodeContext(
+                            child.nodes,
+                            child.running,
+                            null,
+                            onOpenSubagent = {},
+                            onBranchFrom = {},
+                            onFeedback = { _, _ -> },
+                            presentation = WorkStepPresentation(policy, taps, openFrom),
+                        )
+                        child.nodes.forEach { node -> ChatNodeItem(node, childContext) }
                     }
-                    val childContext = ChatNodeContext(
-                        child.nodes,
-                        child.running,
-                        null,
-                        onOpenSubagent = {},
-                        onBranchFrom = {},
-                        onFeedback = { _, _ -> },
-                        presentation = WorkStepPresentation(policy, taps, openFrom),
-                    )
-                    child.nodes.forEach { node -> ChatNodeItem(node, childContext) }
                 }
             }
         }
 
-        // Delivery and the child's workspace, side by side: both are properties of talking to it.
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (mode == "continuable") {
-                DsSegmented(
-                    segments = listOf(
-                        DsSegment("queue", stringResource(R.string.chat_queue_placement_queued)),
-                        DsSegment("steer", stringResource(R.string.chat_queue_placement_steering)),
-                    ),
-                    selectedKey = delivery,
-                    onSelect = onDeliveryChange,
-                    enabled = !sending && !queueOperation.value,
+                val options = listOf(
+                    "queue" to stringResource(R.string.chat_queue_placement_queued),
+                    "steer" to stringResource(R.string.chat_queue_placement_steering),
                 )
+                SingleChoiceSegmentedButtonRow {
+                    options.forEachIndexed { index, (key, label) ->
+                        SegmentedButton(
+                            selected = delivery == key,
+                            onClick = { onDeliveryChange(key) },
+                            enabled = !sending && !queueOperation.value,
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                            label = { Text(label, maxLines = 1) },
+                        )
+                    }
+                }
             }
             Spacer(Modifier.weight(1f))
-            DsButton(
-                text = stringResource(R.string.panel_workspace),
-                icon = FeatherIcons.Folder,
-                onClick = onOpenWorkspace,
-                variant = DsButtonVariant.Outline,
-                size = DsButtonSize.Small,
-            )
+            OutlinedButton(onClick = onOpenWorkspace) {
+                Icon(FeatherIcons.Folder, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.panel_workspace))
+            }
         }
-        // Steer stays selectable with the child idle, like the + sheet's pill; this says why the
-        // next send will be queued instead of steering.
         if (mode == "continuable" && delivery == "steer" && !running) {
             Text(
                 stringResource(R.string.chat_composer_steer_idle),
-                style = DsType.caption11,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
             )
         }
         if (mode == "continuable") {
@@ -458,17 +445,14 @@ private fun ChildBody(
         } else {
             Text(
                 stringResource(R.string.subagents_readonly),
-                style = DsType.caption11,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
             )
         }
     }
 }
 
-/**
- * The follow-up box of design 16: one rounded input with its send disc, and a stop beside it while
- * the child is working. The field keeps the sheet's shared input colours.
- */
+/** The follow-up box of the child transcript. */
 @Composable
 private fun FollowUpComposer(
     draft: String,
@@ -479,21 +463,21 @@ private fun FollowUpComposer(
     onSend: () -> Unit,
     onInterrupt: () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val canSend = draft.isNotBlank() && enabled
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = DsShapes.composer,
-        color = colors.composerCard,
-        border = androidx.compose.foundation.BorderStroke(1.dp, colors.borderL2),
+        shape = MaterialTheme.shapes.large,
+        color = scheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
     ) {
         Row(
-            modifier = Modifier.padding(start = DsSpacing.medium, end = DsSpacing.xsmall, top = DsSpacing.tiny, bottom = DsSpacing.tiny),
+            modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            TextField(
+            OutlinedTextField(
                 value = draft,
                 onValueChange = onDraftChange,
                 enabled = enabled,
@@ -509,52 +493,47 @@ private fun FollowUpComposer(
                     },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { onSend() }),
-                placeholder = {
-                    Text(placeholder, style = DsType.std14, color = colors.labelTertiary)
-                },
-                // Inside the composer card, so no plate or outline of its own (the card is the frame).
-                colors = composerFieldColors(),
+                placeholder = { Text(placeholder, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant) },
+                textStyle = MaterialTheme.typography.bodyMedium,
+                shape = MaterialTheme.shapes.large,
             )
             if (running) {
-                DsButton(
-                    text = stringResource(R.string.subagents_interrupt),
+                OutlinedButton(
                     onClick = {
                         haptics.reject()
                         onInterrupt()
                     },
                     enabled = enabled,
-                    variant = DsButtonVariant.Danger,
-                    size = DsButtonSize.Small,
-                )
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.error),
+                ) {
+                    Text(stringResource(R.string.subagents_interrupt))
+                }
             }
             SendDisc(enabled = canSend, onClick = onSend)
         }
     }
 }
 
-/** The 44dp accent disc that sends, as in the design's composer. */
 @Composable
 private fun SendDisc(enabled: Boolean, onClick: () -> Unit) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(androidx.compose.foundation.shape.CircleShape)
-            .background(if (enabled) colors.accent else colors.bgLayer3)
-            .clickable(enabled = enabled, role = Role.Button) {
-                haptics.confirm()
-                onClick()
-            },
-        contentAlignment = Alignment.Center,
+    FilledIconButton(
+        onClick = {
+            haptics.confirm()
+            onClick()
+        },
+        enabled = enabled,
+        modifier = Modifier.size(44.dp),
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = scheme.primary,
+            contentColor = scheme.onPrimary,
+        ),
     ) {
         Icon(
             Icons.Filled.ArrowUpward,
             contentDescription = stringResource(R.string.chat_composer_send),
-            tint = if (enabled) colors.onAccent else colors.labelDimmed,
             modifier = Modifier.size(20.dp),
         )
     }
 }
-
-

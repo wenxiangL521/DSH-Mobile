@@ -1,15 +1,16 @@
 package com.labteto.dshmobile.ui.screens.main
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import com.labteto.dshmobile.ui.components.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,18 +18,27 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,11 +47,8 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.graphics.Color
-import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -49,7 +56,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.labteto.dshmobile.core.wire.dto.SessionModelsValue
 import com.labteto.dshmobile.shared.resources.Res
 import com.labteto.dshmobile.shared.resources.chat_details_title
 import com.labteto.dshmobile.shared.resources.chat_history_title
@@ -67,25 +76,18 @@ import com.labteto.dshmobile.shared.resources.panel_workspace
 import com.labteto.dshmobile.shared.resources.team_chip
 import com.labteto.dshmobile.shared.resources.team_title
 import com.labteto.dshmobile.shared.resources.trajectory_title
-import com.labteto.dshmobile.ui.components.DsIcons
-import com.labteto.dshmobile.core.wire.dto.SessionModelsValue
 import com.labteto.dshmobile.ui.adaptive.ListControl
-import com.labteto.dshmobile.ui.components.DsIconButton
+import com.labteto.dshmobile.ui.components.DsIcons
 import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.components.MascotMark
 import com.labteto.dshmobile.ui.components.MascotState
 import com.labteto.dshmobile.ui.components.StateDot
 import com.labteto.dshmobile.ui.components.StateDotState
+import com.labteto.dshmobile.ui.components.clickable
 import com.labteto.dshmobile.ui.components.localizedCount
-import com.labteto.dshmobile.ui.components.pressScale
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
 import com.labteto.dshmobile.ui.components.skeleton
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSizes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
+import org.jetbrains.compose.resources.stringResource
 
 /** The views of a session the app offers: the conversation, its ledger, and the files it touched. */
 enum class ChatTab { Chat, Trajectory, Files }
@@ -102,6 +104,9 @@ private val MODEL_SKELETON_WIDTH = 132.dp
 /** The title block's inset from its own edges: room for its press ripple around the text. */
 private val TITLE_INSET = 8.dp
 
+/** The horizontal gutter of the status row, matching the Material 3 top bar content inset. */
+private val BarGutter = 16.dp
+
 /**
  * Whether the row under the bar has anything to draw: the run status, the agent preset, the team tag
  * or the subagent count. With none of them the row is left out, not drawn empty.
@@ -115,7 +120,8 @@ internal fun hasStatusRow(
 ): Boolean = running || needsYou || agentPresetLabel != null || teamAvailable || subagentCount > 0
 
 /**
- * The session chrome: a bar, a status row when there is something to say, and the view tabs.
+ * The session chrome: a Material 3 top app bar, a status row when there is something to say, and
+ * the view tabs.
  *
  * The bar is one row. It holds the list control, then a two-line title block, then the history and
  * details buttons. The block shows the session title over the model and its reasoning tier, and one
@@ -124,13 +130,12 @@ internal fun hasStatusRow(
  * its lines wrap rather than being cut.
  *
  * Under the bar, the live run state, the agent preset, the team tag and the subagent count share one
- * row that starts under the title's start edge, wraps instead of clipping, and is not drawn at all
- * while none of them applies.
+ * row that wraps instead of clipping, and is not drawn at all while none of them applies.
  *
  * Last come the view tabs (Chat, Trajectory, Files) and the workspace button, closed by a hairline.
  * [tabsVisible] folds the tabs away while the transcript is being read back; the hairline stays.
  */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ChatTopBar(
     title: String,
@@ -189,92 +194,93 @@ fun ChatTopBar(
     trailingAction: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
-    // Where the title's text starts: the bar's start padding, the list control (or the spacer that
-    // stands in for it), the gap after it, and the block's own inset. The status row begins at the
-    // same edge, so the two read as one column of text.
-    val titleStart = DsSpacing.tiny +
-        (if (listControl == ListControl.None) DsSpacing.small else DsSizes.touchTarget) +
-        DsSpacing.tiny + TITLE_INSET
-    Column(modifier.fillMaxWidth().background(colors.bgBase)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 52.dp)
-                .padding(start = DsSpacing.tiny, end = DsSpacing.medium),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.tiny),
-        ) {
-            when (listControl) {
-                ListControl.OpenDrawer -> DsIconButton(
-                    icon = FeatherIcons.Menu,
-                    contentDescription = stringResource(Res.string.chatlist_open),
-                    onClick = onOpenDrawer,
-                    tint = colors.labelSecondary,
-                    iconSize = 20.dp,
+    val openLabel = stringResource(Res.string.chatlist_open)
+    val hideLabel = stringResource(Res.string.chatlist_hide)
+    val showLabel = stringResource(Res.string.chatlist_show)
+    val historyLabel = stringResource(Res.string.chat_history_title)
+    val detailsLabel = stringResource(Res.string.chat_details_title)
+    Column(modifier.fillMaxWidth().background(scheme.background)) {
+        TopAppBar(
+            title = {
+                TitleBlock(
+                    title = title,
+                    models = models,
+                    sessionOpen = sessionOpen,
+                    switchable = modelsEnabled,
+                    onClick = { haptics.tap(); onOpenModels() },
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                // The list is a pane: the same slot becomes its switch. The pane's own edge shows
-                // which way it goes, so the glyph is one drawing for both states and the words say
-                // what the tap will do.
-                ListControl.Collapse, ListControl.Expand -> DsIconButton(
-                    icon = FeatherIcons.Sidebar,
-                    contentDescription = stringResource(
-                        if (listControl == ListControl.Collapse) Res.string.chatlist_hide else Res.string.chatlist_show,
-                    ),
-                    onClick = onOpenDrawer,
-                    tint = colors.labelSecondary,
-                    iconSize = 20.dp,
-                )
-                // Nothing to open or hide: keep the bar's rhythm with a little start padding instead.
-                ListControl.None -> Spacer(Modifier.width(DsSpacing.small))
-            }
-            // The only elastic item in the row: it takes what the icons leave and wraps or ellipsizes
-            // its own text, so the right-hand icons are never pushed off the edge.
-            TitleBlock(
-                title = title,
-                models = models,
-                sessionOpen = sessionOpen,
-                switchable = modelsEnabled,
-                onClick = { haptics.tap(); onOpenModels() },
-                modifier = Modifier.weight(1f),
-            )
-            if (historyEnabled) {
-                DsIconButton(
-                    icon = FeatherIcons.List,
-                    contentDescription = stringResource(Res.string.chat_history_title),
-                    onClick = onOpenHistory,
-                    tint = colors.labelSecondary,
-                    iconSize = 18.dp,
-                )
-            }
-            if (!detailsOpen && onOpenDetails != null) {
-                DsIconButton(
-                    icon = FeatherIcons.Info,
-                    contentDescription = stringResource(Res.string.chat_details_title),
-                    onClick = onOpenDetails,
-                    tint = colors.labelTertiary,
-                    iconSize = 18.dp,
-                )
-            }
-            if (trailingAction != null) trailingAction()
-        }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            navigationIcon = {
+                when (listControl) {
+                    ListControl.OpenDrawer -> IconButton(
+                        onClick = { haptics.tap(); onOpenDrawer() },
+                        modifier = Modifier.semantics { contentDescription = openLabel },
+                    ) {
+                        Icon(FeatherIcons.Menu, contentDescription = null, tint = scheme.onSurfaceVariant)
+                    }
+                    // The list is a pane: the same slot becomes its switch. The pane's own edge shows
+                    // which way it goes, so the glyph is one drawing for both states and the words say
+                    // what the tap will do.
+                    ListControl.Collapse, ListControl.Expand -> IconButton(
+                        onClick = { haptics.tap(); onOpenDrawer() },
+                        modifier = Modifier.semantics {
+                            contentDescription = if (listControl == ListControl.Collapse) hideLabel else showLabel
+                        },
+                    ) {
+                        Icon(FeatherIcons.Sidebar, contentDescription = null, tint = scheme.onSurfaceVariant)
+                    }
+                    // Nothing to open or hide: keep the bar's rhythm with a little start padding instead.
+                    ListControl.None -> Spacer(Modifier.width(8.dp))
+                }
+            },
+            actions = {
+                if (historyEnabled) {
+                    IconButton(
+                        onClick = { haptics.tap(); onOpenHistory() },
+                        modifier = Modifier.semantics { contentDescription = historyLabel },
+                    ) {
+                        Icon(FeatherIcons.List, contentDescription = null, tint = scheme.onSurfaceVariant)
+                    }
+                }
+                if (!detailsOpen && onOpenDetails != null) {
+                    IconButton(
+                        onClick = { haptics.tap(); onOpenDetails() },
+                        modifier = Modifier.semantics { contentDescription = detailsLabel },
+                    ) {
+                        Icon(FeatherIcons.Info, contentDescription = null, tint = scheme.onSurfaceVariant)
+                    }
+                }
+                if (trailingAction != null) trailingAction()
+            },
+            windowInsets = WindowInsets(0, 0, 0, 0),
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = scheme.background,
+                scrolledContainerColor = scheme.background,
+                titleContentColor = scheme.onSurface,
+                navigationIconContentColor = scheme.onSurfaceVariant,
+                actionIconContentColor = scheme.onSurfaceVariant,
+            ),
+        )
 
         if (hasStatusRow(running, needsYou, agentPresetLabel, teamAvailable, subagentCount)) {
-            // The inline triggers are drawn 28dp but carry a 48dp touch target, which makes this row
-            // 48dp tall whenever one is present; the padding that spaced a bare status pill is dropped
-            // then so the row does not also pay for the margin on top of the target.
+            // The Material 3 chips carry their own 48dp touch targets. When one is present the row
+            // reserves that target so the chips keep their size inside the status strip.
             val hasTrigger = agentPresetLabel != null || subagentCount > 0 || teamAvailable
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
-                        start = titleStart,
-                        end = DsSpacing.xsmall,
-                        top = if (hasTrigger) 0.dp else 2.dp,
-                        bottom = if (hasTrigger) 0.dp else 6.dp,
-                    ),
-                horizontalArrangement = Arrangement.spacedBy(DsSpacing.tiny),
+                        start = BarGutter,
+                        end = BarGutter,
+                        top = if (hasTrigger) 0.dp else 4.dp,
+                        bottom = if (hasTrigger) 0.dp else 4.dp,
+                    )
+                    .heightIn(min = if (hasTrigger) 48.dp else 0.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 // Idle is the absence of news, so it draws nothing here; running and needs-you keep
@@ -297,8 +303,8 @@ fun ChatTopBar(
         if (showTabs) {
             AnimatedVisibility(
                 visible = tabsVisible,
-                enter = DsAnimations.chromeEnter,
-                exit = DsAnimations.chromeExit,
+                enter = fadeIn(tween(180)) + expandVertically(tween(220)),
+                exit = fadeOut(tween(120)) + shrinkVertically(tween(180)),
             ) {
                 ChatTabRow(
                     tab = tab,
@@ -314,7 +320,7 @@ fun ChatTopBar(
                 )
             }
         }
-        BarHairline()
+        HorizontalDivider(color = scheme.outlineVariant)
     }
 }
 
@@ -340,7 +346,7 @@ private fun TitleBlock(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     // At a large text size each line wraps to a second line instead of being cut to a few letters.
     val maxLines = if (LocalDensity.current.fontScale >= LARGE_TEXT_SCALE) 2 else 1
     val tappable = sessionOpen && switchable
@@ -359,8 +365,8 @@ private fun TitleBlock(
     }
     Column(
         modifier = modifier
-            .heightIn(min = DsSizes.touchTarget)
-            .clip(DsShapes.control)
+            .heightIn(min = 48.dp)
+            .clip(MaterialTheme.shapes.small)
             .then(tap)
             .semantics(mergeDescendants = true) {}
             .padding(horizontal = TITLE_INSET, vertical = 2.dp),
@@ -369,8 +375,8 @@ private fun TitleBlock(
         if (title.isNotBlank()) {
             Text(
                 title,
-                style = DsType.title17,
-                color = colors.labelPrimary,
+                style = MaterialTheme.typography.titleMedium,
+                color = scheme.onSurface,
                 maxLines = maxLines,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -384,15 +390,19 @@ private fun TitleBlock(
 /** The model's display name and reasoning tier, quietly, with a chevron when the model can be switched. */
 @Composable
 private fun ModelLine(models: SessionModelsValue?, switchable: Boolean, maxLines: Int) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     if (models == null) {
         // Loading, with a session on its way: a shimmer the size of the line it stands in for.
         Box(
             Modifier
                 .padding(vertical = 3.dp)
                 .width(MODEL_SKELETON_WIDTH)
-                .height(14.dp)
-                .skeleton(colors.bgLayer2, colors.hover, DsShapes.pillFull),
+                .heightIn(min = 14.dp)
+                .skeleton(
+                    base = scheme.surfaceContainerHighest,
+                    highlight = scheme.outlineVariant.copy(alpha = 0.45f),
+                    shape = MaterialTheme.shapes.small,
+                ),
         )
         return
     }
@@ -407,15 +417,15 @@ private fun ModelLine(models: SessionModelsValue?, switchable: Boolean, maxLines
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.tiny),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (!models.routable) {
             StateDot(StateDotState.Warning, size = 6.dp)
         }
         Text(
             modelLabel,
-            style = DsType.small13,
-            color = colors.labelSecondary,
+            style = MaterialTheme.typography.bodySmall,
+            color = scheme.onSurfaceVariant,
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
             // The model name is the one elastic label in the line: the tier ("High") and the
@@ -426,8 +436,8 @@ private fun ModelLine(models: SessionModelsValue?, switchable: Boolean, maxLines
         effort?.let {
             Text(
                 it.name,
-                style = DsType.small13,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant.copy(alpha = 0.7f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = 72.dp),
@@ -437,7 +447,7 @@ private fun ModelLine(models: SessionModelsValue?, switchable: Boolean, maxLines
             Icon(
                 DsIcons.KeyboardArrowDown,
                 contentDescription = null,
-                tint = colors.labelSecondary,
+                tint = scheme.onSurfaceVariant,
                 modifier = Modifier.size(16.dp),
             )
         }
@@ -453,7 +463,7 @@ private fun ModelLine(models: SessionModelsValue?, switchable: Boolean, maxLines
  */
 @Composable
 private fun RunStatusPill(running: Boolean, needsYou: Boolean) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val state = when {
         needsYou -> MascotState.NeedsYou
         running -> MascotState.Working
@@ -467,86 +477,80 @@ private fun RunStatusPill(running: Boolean, needsYou: Boolean) {
     if (state == null) {
         Box(
             Modifier
-                .padding(horizontal = DsSpacing.small)
+                .padding(horizontal = 8.dp)
                 .clearAndSetSemantics { contentDescription = label },
         ) {
             StateDot(StateDotState.Idle)
         }
         return
     }
-    val fill = if (needsYou) colors.warnTertiary else colors.accentTertiary
-    val content = if (needsYou) colors.warnLabel else colors.accent
-    Row(
+    val container = if (needsYou) scheme.tertiaryContainer else scheme.primaryContainer
+    val content = if (needsYou) scheme.onTertiaryContainer else scheme.onPrimaryContainer
+    Surface(
         modifier = Modifier
-            .clip(DsShapes.pillFull)
-            .background(fill)
-            .animateContentSize(DsAnimations.expand)
-            .padding(start = 6.dp, end = 12.dp, top = 3.dp, bottom = 3.dp)
+            .animateContentSize()
             .clearAndSetSemantics {
                 contentDescription = label
                 liveRegion = LiveRegionMode.Polite
             },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        shape = CircleShape,
+        color = container,
+        contentColor = content,
     ) {
-        MascotMark(state = state, size = 22.dp)
-        Text(label, style = DsType.small13Strong, color = content, maxLines = 1)
+        Row(
+            modifier = Modifier.padding(start = 6.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            MascotMark(state = state, size = 20.dp)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = content, maxLines = 1)
+        }
     }
 }
 
 /** A small inline trigger — the agent preset, while the session is still blank enough to pick one. */
 @Composable
 private fun MetaChip(label: String, onClick: () -> Unit) {
-    val colors = DsTheme.colors
-    // Drawn 28dp, a 48dp target around it: the chip stays slim, the thumb still has somewhere to land.
-    Row(
-        modifier = Modifier
-            .widthIn(max = CHIP_MAX_WIDTH)
-            .minimumInteractiveComponentSize()
-            .height(DsSizes.chipCompact)
-            .clip(DsShapes.pillFull)
-            .background(colors.hoverSolid)
-            .border(1.dp, colors.borderL2, DsShapes.pillFull)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = DsSpacing.compact),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.tiny),
-    ) {
-        Icon(FeatherIcons.Server, contentDescription = null, tint = colors.labelTertiary, modifier = Modifier.size(13.dp))
-        Text(label, style = DsType.small13, color = colors.labelSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
+    AssistChip(
+        onClick = onClick,
+        label = {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        leadingIcon = {
+            Icon(FeatherIcons.Server, contentDescription = null, modifier = Modifier.size(18.dp))
+        },
+        modifier = Modifier.widthIn(max = CHIP_MAX_WIDTH),
+    )
 }
 
 /** How many subagents the session spawned; opens the subagents sheet. */
 @Composable
 private fun SubagentTag(count: Int, onClick: () -> Unit) {
-    val colors = DsTheme.colors
     val label = stringResource(Res.string.chatlist_subagents)
-    // The same 28dp-in-48dp shape as the preset chip beside it. It is tappable, so it is a pill, not a
-    // 6dp badge: the shape is what says "this opens something".
-    Row(
-        modifier = Modifier
-            .minimumInteractiveComponentSize()
-            .height(DsSizes.chipCompact)
-            .clip(DsShapes.pillFull)
-            .background(colors.accentTertiary)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = label }
-            .padding(horizontal = DsSpacing.compact),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Icon(DsIcons.Groups, contentDescription = null, tint = colors.accent, modifier = Modifier.size(15.dp))
-        Text(count.toString(), style = DsType.small13Strong, color = colors.accent, maxLines = 1)
-    }
+    AssistChip(
+        onClick = onClick,
+        label = {
+            Text(count.toString(), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        },
+        leadingIcon = {
+            Icon(DsIcons.Groups, contentDescription = null, modifier = Modifier.size(18.dp))
+        },
+        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = label },
+    )
 }
 
 /**
- * The tab strip: three boxed tabs where the live one takes the brand fill, as in the mock.
+ * The tab strip: Material 3 tabs where the selected view takes the primary tint, with the workspace
+ * as a separate icon button at the end of the row.
  *
- * The workspace is a screen of its own rather than a fourth view of the conversation, so it stays a
- * separate control at the end of the row — an icon button, because three labels plus a labelled
- * button is exactly what clipped in the mock.
+ * The tabs live in a box that takes whatever the workspace button leaves, and scroll inside it.
+ * The button is measured first (it has no weight), so at the largest text sizes, or with a long
+ * translation, it is the tabs that scroll: the only way into the workspace never gets squeezed out.
  */
 @Composable
 private fun ChatTabRow(
@@ -556,24 +560,22 @@ private fun ChatTabRow(
     onOpenWorkspace: () -> Unit,
     workspaceEnabled: Boolean,
 ) {
-    val colors = DsTheme.colors
-    // The row is 48dp because its folder button is; the tabs, drawn 36dp, sit centred in it with their
-    // own 48dp targets, so there is no vertical padding to add on top.
+    val scheme = MaterialTheme.colorScheme
+    val haptics = rememberDsHaptics()
+    val workspaceLabel = stringResource(Res.string.panel_workspace)
+    val tabScroll = rememberScrollState()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = DsSpacing.large, end = DsSpacing.tiny),
+            .padding(start = 8.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // The tabs live in a box that takes whatever the folder button leaves, and scroll inside it.
-        // The button is measured first (it has no weight), so at the largest text sizes, or with a long
-        // translation, it is the tabs that scroll: the only way into the workspace never gets squeezed
-        // out of the row.
-        val tabScroll = rememberScrollState()
-        Box(Modifier.weight(1f).fadeWhereMoreToScroll(tabScroll, colors.bgBase), contentAlignment = Alignment.CenterStart) {
+        Box(
+            Modifier.weight(1f).fadeWhereMoreToScroll(tabScroll, scheme.background),
+            contentAlignment = Alignment.CenterStart,
+        ) {
             Row(
                 modifier = Modifier.horizontalScroll(tabScroll),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ChatTabButton(
@@ -593,27 +595,18 @@ private fun ChatTabRow(
                 )
             }
         }
-        DsIconButton(
-            icon = FeatherIcons.Folder,
-            contentDescription = stringResource(Res.string.panel_workspace),
-            onClick = onOpenWorkspace,
-            tint = if (workspaceEnabled) colors.labelSecondary else colors.labelDimmed,
-            iconSize = 20.dp,
+        IconButton(
+            onClick = { haptics.tap(); onOpenWorkspace() },
             enabled = workspaceEnabled,
-            modifier = Modifier.padding(end = 2.dp),
-        )
+            modifier = Modifier.semantics { contentDescription = workspaceLabel },
+        ) {
+            Icon(
+                FeatherIcons.Folder,
+                contentDescription = null,
+                tint = if (workspaceEnabled) scheme.onSurfaceVariant else scheme.onSurface.copy(alpha = 0.38f),
+            )
+        }
     }
-}
-
-/** The hairline that closes the bar, under the tab row (or alone where there are no tabs or they are folded away). */
-@Composable
-private fun BarHairline() {
-    Spacer(
-        Modifier
-            .fillMaxWidth()
-            .height(1.dp)
-            .background(DsTheme.colors.borderL1),
-    )
 }
 
 /**
@@ -639,74 +632,44 @@ private fun Modifier.fadeWhereMoreToScroll(scroll: ScrollState, color: Color): M
     )
 }
 
-/** One boxed tab, its label and fill cross-fading with the selection. */
+/** One Material 3 tab, its label and selected state carried by the component itself. */
 @Composable
 private fun ChatTabButton(label: String, selected: Boolean, onClick: () -> Unit) {
-    val colors = DsTheme.colors
-    val fill by animateColorAsState(
-        if (selected) colors.brandPrimary else Color.Transparent,
-        DsAnimations.tabSwapColor,
-        label = "tabFill",
-    )
-    val content by animateColorAsState(
-        if (selected) colors.onBrandPrimary else colors.labelSecondary,
-        DsAnimations.tabSwapColor,
-        label = "tabContent",
-    )
-    val interaction = remember { MutableInteractionSource() }
-    Row(
-        modifier = Modifier
-            .minimumInteractiveComponentSize()
-            .height(DsSizes.chip)
-            .clip(DsShapes.control)
-            .background(fill)
-            .pressScale(interaction)
-            // selectable, not clickable: the selected state has to reach the accessibility tree, and
-            // the fill and label tint are the only visual carriers of it.
-            .selectable(
-                selected = selected,
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Tab,
-                onClick = onClick,
+    val scheme = MaterialTheme.colorScheme
+    Tab(
+        selected = selected,
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = 48.dp),
+        text = {
+            Text(
+                label,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            label,
-            style = DsType.tabText,
-            color = content,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+        },
+        selectedContentColor = scheme.primary,
+        unselectedContentColor = scheme.onSurfaceVariant,
+    )
 }
 
-/** The status-row chip that opens the team sheet; the same 28dp-in-48dp pill as the subagent count. */
+/** The status-row chip that opens the team sheet; the same Material 3 chip family as the preset chip. */
 @Composable
 internal fun AgentTeamTag(onClick: () -> Unit) {
-    val colors = DsTheme.colors
     val description = stringResource(Res.string.team_title)
-    Row(
-        modifier = Modifier
-            .minimumInteractiveComponentSize()
-            .height(DsSizes.chipCompact)
-            .clip(DsShapes.pillFull)
-            .background(colors.accentTertiary)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = description }
-            .padding(horizontal = DsSpacing.compact),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Icon(DsIcons.Diversity3, contentDescription = null, tint = colors.accent, modifier = Modifier.size(15.dp))
-        Text(
-            stringResource(Res.string.team_chip),
-            style = DsType.small13Strong,
-            color = colors.accent,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    AssistChip(
+        onClick = onClick,
+        label = {
+            Text(
+                stringResource(Res.string.team_chip),
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        leadingIcon = {
+            Icon(DsIcons.Diversity3, contentDescription = null, modifier = Modifier.size(18.dp))
+        },
+        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = description },
+    )
 }

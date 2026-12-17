@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,15 +36,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.data.SessionRow
 import com.labteto.dshmobile.data.SessionStore
-import com.labteto.dshmobile.ui.components.DsIconButton
-import com.labteto.dshmobile.ui.components.DsSearchField
 import com.labteto.dshmobile.ui.components.EmptyHero
-import com.labteto.dshmobile.ui.components.relativeTime
 import com.labteto.dshmobile.ui.components.mascotPainter
+import com.labteto.dshmobile.ui.components.relativeTime
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -51,15 +48,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/**
- * The archive: every session the reader has put away, searchable, reachable only by bringing one
- * back.
- *
- * Ink layout: a search plate, then the sessions grouped the way the design groups them — this
- * week, this month, and then older months by name — as hairline-separated rows with the mascot at
- * rest beside each title. The row's only action is restore; archiving changes nothing about the
- * session, so destructive actions stay out of this surface (the host has no session-delete API).
- */
+/** The archive: every session the reader has put away, searchable, reachable only by restoring one. */
 @Composable
 internal fun ArchivedSessions(store: SessionStore) {
     val sessions by store.sessions.collectAsStateWithLifecycle()
@@ -70,10 +59,10 @@ internal fun ArchivedSessions(store: SessionStore) {
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val haptics = rememberDsHaptics()
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     LaunchedEffect(store.activeHostKey, archived) { store.refreshSessions() }
 
-    DsSearchField(query, { query = it }, stringResource(R.string.ink_files_archived_search))
+    MainSheetSearch(query, { query = it }, stringResource(R.string.ink_files_archived_search))
 
     val rows = sessions
         .filter { it.sessionId in archived }
@@ -81,12 +70,10 @@ internal fun ArchivedSessions(store: SessionStore) {
         .sortedByDescending { it.updatedAt }
 
     if (failed) {
-        // The restore that failed, said as that, not as a panel that could not load.
-        Text(stringResource(R.string.chatlist_restore_failed), style = DsType.small13, color = colors.error)
+        Text(stringResource(R.string.chatlist_restore_failed), style = MaterialTheme.typography.bodyMedium, color = scheme.error)
     }
     if (rows.isEmpty()) {
         EmptyHero(
-            // Nothing archived is its own state. The screen's title is not an answer to "is it empty?".
             headline = stringResource(if (query.isBlank()) R.string.chatlist_archived_none else R.string.archived_empty),
             subtitle = null,
             showPreview = false,
@@ -96,9 +83,9 @@ internal fun ArchivedSessions(store: SessionStore) {
 
     Text(
         stringResource(R.string.archived_count, rows.size),
-        style = DsType.label12,
-        color = colors.labelTertiary,
-        modifier = Modifier.padding(start = DsSpacing.tiny),
+        style = MaterialTheme.typography.labelMedium,
+        color = scheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp),
     )
 
     val locale = LocalConfiguration.current.locales[0]
@@ -111,12 +98,12 @@ internal fun ArchivedSessions(store: SessionStore) {
     groups.forEach { group ->
         Text(
             group.label,
-            style = DsType.label12,
-            color = colors.labelTertiary,
-            modifier = Modifier.padding(start = DsSpacing.tiny, top = DsSpacing.small),
+            style = MaterialTheme.typography.labelMedium,
+            color = scheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, top = 12.dp),
         )
         group.rows.forEachIndexed { index, row ->
-            if (index > 0) HorizontalDivider(color = colors.borderL1)
+            if (index > 0) HorizontalDivider(color = scheme.outlineVariant)
             ArchiveRow(
                 session = row,
                 folder = workspaces.firstOrNull { row.sessionId in it.sessionIds }?.title?.ifBlank { null }
@@ -147,21 +134,21 @@ private fun ArchiveRow(
     enabled: Boolean,
     onRestore: () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .padding(horizontal = DsSpacing.tiny, vertical = DsSpacing.small),
+            .padding(horizontal = 4.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         StaticMascot(30.dp)
         Column(Modifier.weight(1f)) {
             Text(
                 session.title?.takeIf { it.isNotBlank() } ?: session.sessionId,
-                style = DsType.rowTitle,
-                color = colors.labelPrimary,
+                style = MaterialTheme.typography.titleMedium,
+                color = scheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -170,25 +157,23 @@ private fun ArchiveRow(
                     relativeTime(session.updatedAt),
                     folder?.let { technicalDisplay(it) },
                 ).joinToString(" · "),
-                style = DsType.small13,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        // One 48dp slot that holds either the spinner or the button, so the row does not change width
-        // while a restore runs. (The button is already 48dp; it needs no second size on top.)
-        Box(Modifier.size(DsSpacing.touchTarget), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
             if (busy) {
-                CircularProgressIndicator(Modifier.size(20.dp), color = colors.accent, strokeWidth = 2.dp)
+                CircularProgressIndicator(Modifier.size(20.dp), color = scheme.primary, strokeWidth = 2.dp)
             } else {
-                DsIconButton(
-                    icon = Icons.Outlined.Restore,
-                    contentDescription = stringResource(R.string.archived_restore),
-                    onClick = onRestore,
-                    enabled = enabled,
-                    tint = colors.labelSecondary,
-                )
+                IconButton(onClick = onRestore, enabled = enabled) {
+                    Icon(
+                        Icons.Outlined.Restore,
+                        contentDescription = stringResource(R.string.archived_restore),
+                        tint = scheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
@@ -196,11 +181,6 @@ private fun ArchiveRow(
 
 private data class ArchiveGroup(val label: String, val rows: List<SessionRow>)
 
-/**
- * Buckets the archive the way the mock does: this week, this month, then one heading per older
- * month, newest first. Month names come from the active locale; the two relative buckets receive
- * their already-translated labels from the caller.
- */
 private fun archiveGroups(
     rows: List<SessionRow>,
     locale: Locale,
@@ -225,18 +205,16 @@ private fun archiveGroups(
     return groups.map { (label, entries) -> ArchiveGroup(label, entries) }
 }
 
-/** The mascot at rest, drawn without the shared mark's idle float: an archived list may hold many rows and none of them should keep an animation alive. */
 @Composable
 private fun StaticMascot(size: androidx.compose.ui.unit.Dp) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Image(
         painter = mascotPainter(),
         contentDescription = null,
-        colorFilter = ColorFilter.tint(colors.labelDimmed),
+        colorFilter = ColorFilter.tint(scheme.onSurfaceVariant),
         modifier = Modifier.size(size * 0.82f).alpha(0.8f),
     )
 }
 
-/** Last path segment, so a row can name the project rather than print the whole path twice. */
 private fun basenameOf(path: String): String =
     path.trimEnd('/', '\\').substringAfterLast('/').substringAfterLast('\\').ifBlank { path }

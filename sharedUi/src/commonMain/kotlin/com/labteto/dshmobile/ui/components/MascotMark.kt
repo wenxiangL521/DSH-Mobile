@@ -10,6 +10,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -26,7 +27,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.shared.resources.Res
 import com.labteto.dshmobile.shared.resources.mascot_mark
-import com.labteto.dshmobile.ui.theme.DsTheme
 import org.jetbrains.compose.resources.painterResource
 
 /**
@@ -70,13 +70,13 @@ fun MascotMark(
     state: MascotState = MascotState.Idle,
     size: Dp = 48.dp,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val tint = when (state) {
-        MascotState.Idle, MascotState.Working -> colors.accent
-        MascotState.Connecting -> colors.labelTertiary
-        MascotState.NeedsYou -> colors.warn
-        MascotState.Done -> colors.success
-        MascotState.Offline -> colors.labelDimmed
+        MascotState.Idle, MascotState.Working -> colors.primary
+        MascotState.Connecting -> colors.onSurfaceVariant
+        MascotState.NeedsYou -> colors.tertiary
+        MascotState.Done -> colors.primary
+        MascotState.Offline -> colors.onSurfaceVariant.copy(alpha = 0.38f)
     }
     val transition = rememberInfiniteTransition(label = "mascot")
     // 3.6s float, 1.4s breathe, 1.6s nudge — the kit's own periods.

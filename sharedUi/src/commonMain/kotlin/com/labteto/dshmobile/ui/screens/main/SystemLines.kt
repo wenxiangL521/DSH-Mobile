@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,8 +33,6 @@ import com.labteto.dshmobile.shared.resources.system_line_plan_on
 import com.labteto.dshmobile.core.session.ChatNode
 import com.labteto.dshmobile.core.session.CommandNode
 import com.labteto.dshmobile.ui.components.DsIcons
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -180,23 +180,23 @@ fun SystemLineRow(
     presetNames: Map<String, String>,
     modifier: Modifier = Modifier,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val shown = when (line) {
         is SystemLine.PermissionChanged -> {
             val preset = line.preset
             if (preset == null) {
-                Shown(stringResource(Res.string.system_line_permission_changed_plain), DsIcons.Shield, colors.labelTertiary)
+                Shown(stringResource(Res.string.system_line_permission_changed_plain), DsIcons.Shield, scheme.onSurfaceVariant)
             } else {
                 val name = presetNames[preset]
                 Shown(
                     stringResource(Res.string.system_line_permission_changed, permissionPresetLabel(preset, name)),
                     DsIcons.Shield,
-                    permissionPresetTint(preset, name, colors),
+                    permissionTint(preset, name, scheme),
                 )
             }
         }
         SystemLine.PermissionFailed ->
-            Shown(stringResource(Res.string.system_line_permission_failed), DsIcons.Shield, colors.labelTertiary)
+            Shown(stringResource(Res.string.system_line_permission_failed), DsIcons.Shield, scheme.onSurfaceVariant)
         SystemLine.Compacted -> Shown(stringResource(Res.string.system_line_compact))
         is SystemLine.PlanMode ->
             Shown(stringResource(if (line.on) Res.string.system_line_plan_on else Res.string.system_line_plan_off))
@@ -212,7 +212,7 @@ fun SystemLineRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        HorizontalDivider(modifier = Modifier.weight(1f), color = colors.borderL1)
+        HorizontalDivider(modifier = Modifier.weight(1f), color = scheme.outlineVariant)
         // Not weighted: the sentence is measured first, so a long one takes the room and the
         // hairlines give way, rather than the sentence being squeezed to a third of the width.
         Row(
@@ -222,17 +222,28 @@ fun SystemLineRow(
             shown.icon?.let { Icon(it, contentDescription = null, tint = shown.tint, modifier = Modifier.size(13.dp)) }
             Text(
                 shown.text,
-                style = DsType.caption11,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
         }
-        HorizontalDivider(modifier = Modifier.weight(1f), color = colors.borderL1)
+        HorizontalDivider(modifier = Modifier.weight(1f), color = scheme.outlineVariant)
     }
 }
+
+/** The M3 tonal tint naming a permission preset's reach, mirroring the legacy helper. */
+private fun permissionTint(value: String, name: String?, scheme: ColorScheme): Color =
+    when (shippedPermissionPreset(value, name)) {
+        ShippedPermissionPreset.ReadOnly -> scheme.onSurfaceVariant
+        ShippedPermissionPreset.WorkspaceWrite -> scheme.primary
+        ShippedPermissionPreset.FullAccess -> scheme.tertiary
+        ShippedPermissionPreset.AutoReview -> scheme.primary
+        ShippedPermissionPreset.AskCommands -> scheme.primary
+        null -> scheme.onSurface
+    }
 
 /** What [SystemLineRow] puts on screen for a line: the sentence, and the icon with its colour. */
 private class Shown(val text: String, val icon: ImageVector? = null, val tint: Color = Color.Unspecified)

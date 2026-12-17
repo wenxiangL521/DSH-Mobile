@@ -3,7 +3,15 @@ package com.labteto.dshmobile.ui.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
@@ -15,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
-import com.labteto.dshmobile.ui.theme.DsAnimations
 
 /**
  * Shows [content] for [value] while it is non-null, and animates it in and out.
@@ -28,8 +35,10 @@ import com.labteto.dshmobile.ui.theme.DsAnimations
 fun <T : Any> AnimatedPresence(
     value: T?,
     modifier: Modifier = Modifier,
-    enter: EnterTransition = DsAnimations.dockEnter,
-    exit: ExitTransition = DsAnimations.dockExit,
+    enter: EnterTransition = fadeIn(tween(200, easing = FastOutSlowInEasing)) +
+        expandVertically(tween(220, easing = FastOutSlowInEasing)),
+    exit: ExitTransition = fadeOut(tween(150)) +
+        shrinkVertically(tween(220, easing = FastOutSlowInEasing)),
     content: @Composable (T) -> Unit,
 ) {
     var last by remember { mutableStateOf(value) }
@@ -41,14 +50,14 @@ fun <T : Any> AnimatedPresence(
 }
 
 /**
- * Shrinks the element slightly while [interactionSource] is pressed, the same press feedback
- * [DsButton] and [DsIconButton] give. For chips and cards that are clickable but not buttons.
+ * Shrinks the element slightly while [interactionSource] is pressed, matching the press feedback
+ * of Material buttons. For chips and cards that are clickable but not buttons.
  */
 fun Modifier.pressScale(interactionSource: InteractionSource, pressed: Float = 0.96f): Modifier = composed {
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (isPressed) pressed else 1f,
-        animationSpec = DsAnimations.pressScale,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessHigh),
         label = "pressScale",
     )
     graphicsLayer {

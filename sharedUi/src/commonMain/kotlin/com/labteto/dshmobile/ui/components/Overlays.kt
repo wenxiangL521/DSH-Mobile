@@ -36,6 +36,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,10 +61,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import com.labteto.dshmobile.ui.theme.DshTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -95,7 +92,7 @@ fun DsDialog(
 /**
  * A dialog with a fixed action row. [body] scrolls when the dialog would outgrow the screen, but
  * [actions] sit below it, outside the scroll region, so the buttons stay visible however long the
- * body is or when the soft keyboard is open. The row is right-aligned with [DsSpacing.small]
+ * body is or when the soft keyboard is open. The row is right-aligned with 8dp
  * between buttons: pass the dismissing button first and the confirming one last.
  */
 @Composable
@@ -115,7 +112,7 @@ private fun DsDialogScaffold(
     body: @Composable ColumnScope.() -> Unit,
     actions: (@Composable RowScope.() -> Unit)?,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     DsWindow(onDismissRequest = onDismiss, dimBehind = true) { insets ->
         Box(Modifier.fillMaxSize()) {
             // Tap-outside-to-dismiss, handled here instead of by the platform.
@@ -154,19 +151,19 @@ private fun DsDialogScaffold(
                         // the scrim below and a tap on the card itself would close it. Child
                         // controls (rows, fields, scrolling) still win: they are hit first.
                         .pointerInput(Unit) { detectTapGestures { } },
-                    shape = DsShapes.dialog,
-                    color = colors.bgLayer2,
-                    border = BorderStroke(1.dp, colors.borderL1),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = colors.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, colors.outlineVariant),
                     shadowElevation = 8.dp,
                 ) {
                     Column(
-                        Modifier.padding(20.dp),
+                        Modifier.padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         title?.let {
                             // Full width for the same reason as DsBottomSheet's title: Arabic with
                             // negative letter spacing shapes wider than it measures.
-                            Text(it, style = DsType.large20, color = colors.labelPrimary, modifier = Modifier.fillMaxWidth())
+                            Text(it, style = MaterialTheme.typography.titleLarge, color = colors.onSurface, modifier = Modifier.fillMaxWidth())
                         }
                         Column(
                             modifier = Modifier
@@ -178,7 +175,7 @@ private fun DsDialogScaffold(
                         actions?.let {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(DsSpacing.small, Alignment.End),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                                 content = it,
                             )
                         }
@@ -230,6 +227,7 @@ fun DsToastHost(
     var last by remember { mutableStateOf<String?>(null) }
     val shown = message ?: last
     SideEffect { if (message != null) last = message }
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier.fillMaxWidth().then(if (belowStatusBar) Modifier.windowInsetsPadding(WindowInsets.statusBars) else Modifier),
         contentAlignment = Alignment.TopCenter,
@@ -240,15 +238,15 @@ fun DsToastHost(
             exit = fadeOut(tween(160)) + slideOutVertically(tween(200)) { -it / 2 },
         ) {
             Surface(
-                shape = DsShapes.toast,
-                color = DsTheme.colors.toastBg,
+                shape = MaterialTheme.shapes.small,
+                color = colors.inverseSurface,
                 shadowElevation = 6.dp,
                 modifier = Modifier.padding(top = 12.dp, start = 24.dp, end = 24.dp),
             ) {
                 Text(
                     shown.orEmpty(),
-                    style = DsType.small13,
-                    color = DsTheme.colors.onToast,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.inverseOnSurface,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 )
             }
@@ -284,7 +282,7 @@ fun DsMenu(
     /**
      * The press highlight's shape. A circle by default, because an anchor is almost always a bare
      * icon and a square ripple on a glyph reads as a rectangle button that lost its border; a
-     * control-shaped anchor (a select, a button) passes [DsShapes.control].
+     * control-shaped anchor (a select, a button) passes a rounded shape.
      */
     anchorShape: Shape = CircleShape,
 ) {
@@ -292,7 +290,7 @@ fun DsMenu(
     Box {
         Box(
             Modifier
-                .defaultMinSize(minWidth = DsSpacing.touchTarget, minHeight = DsSpacing.touchTarget)
+                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                 .clip(anchorShape)
                 .clickable(role = Role.Button) { expanded = true },
             contentAlignment = Alignment.Center,
@@ -304,25 +302,25 @@ fun DsMenu(
 /** The dropdown itself: shared by [DsMenu] and [DsIconMenu] so every menu in the app looks the same. */
 @Composable
 internal fun DsMenuPopup(expanded: Boolean, onDismiss: () -> Unit, items: List<MenuItem>) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         // Escape closes a menu as it does a sheet or a dialog; the menu's popup takes key events, so this
         // lands whether or not an item has focus.
         modifier = Modifier.dismissOnEscape { onDismiss() },
-        shape = DsShapes.menu,
-        containerColor = colors.bgLayer3,
+        shape = MaterialTheme.shapes.small,
+        containerColor = colors.surfaceContainer,
         tonalElevation = 0.dp,
-        border = BorderStroke(1.dp, colors.borderL1),
+        border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
         items.forEach { item ->
             DropdownMenuItem(
                 text = {
                     Text(
                         item.text,
-                        style = DsType.std14,
-                        color = if (item.danger) colors.error else colors.labelPrimary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (item.danger) colors.error else colors.onSurface,
                     )
                 },
                 leadingIcon = when {
@@ -332,7 +330,7 @@ internal fun DsMenuPopup(expanded: Boolean, onDismiss: () -> Unit, items: List<M
                                 item.icon,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
-                                tint = if (item.danger) colors.error else colors.labelSecondary,
+                                tint = if (item.danger) colors.error else colors.onSurfaceVariant,
                             )
                         }
                     }
@@ -343,7 +341,7 @@ internal fun DsMenuPopup(expanded: Boolean, onDismiss: () -> Unit, items: List<M
                                     DsIcons.Check,
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp),
-                                    tint = colors.accent,
+                                    tint = colors.primary,
                                 )
                             } else {
                                 Spacer(Modifier.size(16.dp))
@@ -358,7 +356,7 @@ internal fun DsMenuPopup(expanded: Boolean, onDismiss: () -> Unit, items: List<M
                 },
                 modifier = Modifier
                     .heightIn(min = 40.dp)
-                    .clip(DsShapes.control)
+                    .clip(MaterialTheme.shapes.medium)
                     .then(if (item.selected != null) Modifier.semantics { selected = item.selected } else Modifier),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             )
@@ -379,4 +377,3 @@ private fun DsMenuPreview() {
         )
     }
 }
-

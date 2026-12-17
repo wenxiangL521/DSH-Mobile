@@ -1,56 +1,166 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.labteto.dshmobile.ui.screens.main
 
-import com.labteto.dshmobile.ui.components.clickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.R
-import com.labteto.dshmobile.ui.components.DsSearchField
-import com.labteto.dshmobile.ui.components.DsBottomSheet
-import com.labteto.dshmobile.ui.components.DsPill
 import com.labteto.dshmobile.ui.components.EmptyHero
 import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.components.clickableWithHold
 import com.labteto.dshmobile.ui.components.relativeTime
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
+import kotlinx.coroutines.launch
+
+/** Test tag of the close button every titled M3 sheet draws at the end of its title row. */
+internal const val MAIN_SHEET_CLOSE_TAG = "ds-sheet-close"
+
+/**
+ * The shared Material 3 modal sheet for the main screens: standard [ModalBottomSheet] with a
+ * title row, standard drag handle, scrim/back/IME handling and a close affordance for long lists.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun MainModalSheet(
+    title: String?,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val haptics = rememberDsHaptics()
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    fun dismissAnimated() {
+        scope.launch { state.hide() }.invokeOnCompletion { onDismiss() }
+    }
+    ModalBottomSheet(
+        onDismissRequest = {
+            haptics.tap()
+            onDismiss()
+        },
+        sheetState = state,
+        modifier = modifier,
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f),
+        contentWindowInsets = {
+            WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                .union(WindowInsets.ime)
+        },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (title != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            title,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        if (subtitle != null) {
+                            Text(
+                                subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    trailing?.invoke()
+                    IconButton(
+                        onClick = {
+                            haptics.tap()
+                            dismissAnimated()
+                        },
+                        modifier = Modifier.testTag(MAIN_SHEET_CLOSE_TAG),
+                    ) {
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.common_close))
+                    }
+                }
+            }
+            content()
+        }
+    }
+}
+
+/** Material 3 search field used across the main sheets. */
+@Composable
+internal fun MainSheetSearch(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth(),
+        singleLine = true,
+        placeholder = { Text(placeholder, style = MaterialTheme.typography.bodyMedium) },
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
+        shape = MaterialTheme.shapes.extraLarge,
+        textStyle = MaterialTheme.typography.bodyMedium,
+    )
+}
 
 /**
  * The prompts the reader sent in this session, so they can jump back to something asked a hundred
  * screens ago without dragging through the replies it produced.
- *
- * One row per prompt, because a prompt is the only unit here with a stable identity. Rows are
- * hairline-separated and the timestamp leads as a micro label, so a long list reads as a log rather
- * than as cards.
- *
- * The transcript is the only place the rows exist, and the sheet has no access to its layout, so a
- * pick is reported as the node's sequence and [ChatTranscript] turns that into a scroll.
  */
 @Composable
 internal fun HistorySheet(
@@ -64,33 +174,29 @@ internal fun HistorySheet(
     /** Puts a listed prompt back in the composer; null offers only the copy. */
     onEdit: ((String) -> Unit)? = null,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     var query by remember { mutableStateOf("") }
     var held by remember { mutableStateOf<HistoryEntry?>(null) }
     val shown = remember(entries, query) {
         if (query.isBlank()) entries else entries.filter { historyMatches(query, it.text) }
     }
-    DsBottomSheet(
+    MainModalSheet(
         title = stringResource(R.string.chat_history_title),
         subtitle = if (entries.isEmpty()) null else entries.size.toString(),
-        onDismiss = {
-            haptics.tap()
-            onDismiss()
-        },
+        onDismiss = onDismiss,
     ) {
-        if (entries.size > SEARCH_FROM) DsSearchField(query, { query = it }, stringResource(R.string.common_search))
+        if (entries.size > SEARCH_FROM) MainSheetSearch(query, { query = it }, stringResource(R.string.common_search))
         when {
-            // Nothing loaded yet is not "nothing sent" while there is history left to page in.
             entries.isEmpty() -> if (!hasMore) {
-                Box(Modifier.fillMaxWidth().padding(vertical = DsSpacing.medium)) {
+                Box(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
                     EmptyHero(headline = stringResource(R.string.chat_history_empty), subtitle = null)
                 }
             }
             shown.isEmpty() -> Text(
                 stringResource(R.string.chat_history_no_match),
-                style = DsType.small13,
-                color = colors.labelSecondary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
             )
             else -> LazyColumn(
                 modifier = Modifier.heightIn(max = 440.dp),
@@ -103,11 +209,10 @@ internal fun HistorySheet(
                             haptics.tap()
                             onPick(entry.seq)
                         },
-                        // An image-only prompt has no words to copy or edit, so it keeps the tap alone.
                         onHold = if (entry.text.isNotEmpty()) ({ held = entry }) else null,
                     )
                     if (index != shown.lastIndex) {
-                        HorizontalDivider(color = colors.borderL1)
+                        HorizontalDivider(color = scheme.outlineVariant)
                     }
                 }
             }
@@ -133,11 +238,11 @@ internal fun HistorySheet(
 /** One prompt: when it was sent, then enough of it to recognise. */
 @Composable
 private fun HistoryRow(entry: HistoryEntry, onClick: () -> Unit, onHold: (() -> Unit)?) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(DsShapes.row)
+            .clip(MaterialTheme.shapes.small)
             .then(
                 if (onHold != null) {
                     Modifier.clickableWithHold(stringResource(R.string.hold_message_actions), onHold = onHold, onClick = onClick)
@@ -145,38 +250,46 @@ private fun HistoryRow(entry: HistoryEntry, onClick: () -> Unit, onHold: (() -> 
                     Modifier.clickable(onClick = onClick)
                 },
             )
-            .padding(horizontal = DsSpacing.xsmall, vertical = DsSpacing.small),
+            .padding(horizontal = 8.dp, vertical = 12.dp),
         verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // The log's left column: a quote glyph and the timestamp, so the row is scannable by when
-        // as well as by what.
         Icon(
             FeatherIcons.MessageSquare,
             contentDescription = null,
-            tint = colors.labelTertiary,
+            tint = scheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 2.dp).size(16.dp),
         )
         Column(Modifier.weight(1f)) {
             entry.timeMs?.let { timestamp ->
                 Text(
                     relativeTime(timestamp),
-                    style = DsType.caption11,
-                    color = colors.labelTertiary,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(2.dp))
             }
             val text = entry.text.ifEmpty { stringResource(R.string.chat_history_image) }
             Text(
                 text,
-                style = DsType.std14,
-                color = colors.labelPrimary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurface,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
             if (entry.hasImage && entry.text.isNotEmpty()) {
-                Spacer(Modifier.height(DsSpacing.tiny))
-                DsPill(text = stringResource(R.string.chat_history_image))
+                Spacer(Modifier.height(4.dp))
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = scheme.secondaryContainer,
+                ) {
+                    Text(
+                        stringResource(R.string.chat_history_image),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
             }
         }
     }

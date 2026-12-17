@@ -5,7 +5,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,8 +13,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,14 +42,8 @@ import com.labteto.dshmobile.core.wire.dto.PermissionSelect
 import com.labteto.dshmobile.runtime.CommandPermission
 import com.labteto.dshmobile.runtime.rememberBuiltInRuntimeEntryPoint
 import com.labteto.dshmobile.runtime.sandboxNoticeTarget
-import com.labteto.dshmobile.ui.components.DsIcons
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.screens.connect.DsConnectButton
 import com.labteto.dshmobile.ui.screens.main.permissionPresetLabel
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -64,7 +62,7 @@ fun SandboxRefusalNotice(
     pending: String?,
     onSwitch: (String) -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val entry = rememberBuiltInRuntimeEntryPoint()
     val harness = entry.lazyBuiltInHarness()
@@ -83,40 +81,52 @@ fun SandboxRefusalNotice(
 
     AnimatedVisibility(
         visible = shown,
-        enter = fadeIn(DsAnimations.fade) + expandVertically(DsAnimations.expand),
-        exit = fadeOut(DsAnimations.fade) + shrinkVertically(DsAnimations.expand),
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
     ) {
         // Held through the exit, so the button does not vanish before the strip folds away.
         var lastTarget by remember { mutableStateOf<String?>(null) }
         if (shown) lastTarget = target
-        Surface(color = colors.warnTertiary, border = BorderStroke(1.dp, colors.warnBorder), modifier = Modifier.fillMaxWidth()) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = colors.tertiaryContainer,
+                contentColor = colors.onTertiaryContainer,
+            ),
+        ) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = DsSpacing.comfortable, vertical = DsSpacing.small)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
                     .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-                verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(verticalAlignment = Alignment.Top) {
-                    Icon(DsIcons.Warning, contentDescription = null, tint = colors.warnLabel, modifier = Modifier.padding(top = 1.dp).size(16.dp))
-                    Spacer(Modifier.width(DsSpacing.small))
+                    Icon(
+                        Icons.Filled.Warning,
+                        contentDescription = null,
+                        tint = colors.onTertiaryContainer,
+                        modifier = Modifier.padding(top = 1.dp).size(18.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         stringResource(if (lastTarget != null) R.string.sandbox_notice_builtin else R.string.sandbox_notice_other),
-                        style = DsType.small13,
-                        color = colors.warnLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onTertiaryContainer,
                         modifier = Modifier.weight(1f),
                     )
                 }
                 lastTarget?.let { preset ->
                     val name = permissions?.options?.firstOrNull { it.value == preset }?.name
-                    DsConnectButton(
-                        text = stringResource(R.string.sandbox_notice_switch, permissionPresetLabel(preset, name)),
+                    Button(
                         onClick = {
                             haptics.confirm()
                             onSwitch(preset)
                         },
                         enabled = pending == null,
-                    )
+                    ) {
+                        Text(stringResource(R.string.sandbox_notice_switch, permissionPresetLabel(preset, name)))
+                    }
                 }
             }
         }

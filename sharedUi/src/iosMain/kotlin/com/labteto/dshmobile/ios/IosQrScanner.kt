@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -60,11 +61,8 @@ import com.labteto.dshmobile.ui.components.DsButtonSize
 import com.labteto.dshmobile.ui.components.DsButtonVariant
 import com.labteto.dshmobile.ui.components.DsIcons
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import com.labteto.dshmobile.ui.theme.DshTheme
+import com.labteto.dshmobile.ui.theme.LocalThemeCustomization
 import com.labteto.dshmobile.ui.theme.FontSizeOption
 import com.labteto.dshmobile.ui.theme.ThemePreference
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -150,11 +148,10 @@ private fun openAppSettings() {
  */
 @Composable
 internal fun IosQrScanner(onClose: () -> Unit, onDecoded: (String) -> Unit, onTypeCode: () -> Unit) {
-    val appearance = DsTheme.appearance
+    val appearance = LocalThemeCustomization.current
     DshTheme(
         customization = appearance.copy(
             preference = ThemePreference.DARK,
-            amoled = false,
             // The outer theme has already scaled the density; keeping the multiplier would apply it twice.
             fontSize = FontSizeOption.Default,
         ),
@@ -165,7 +162,7 @@ internal fun IosQrScanner(onClose: () -> Unit, onDecoded: (String) -> Unit, onTy
 
 @Composable
 private fun ScannerSurface(onClose: () -> Unit, onDecoded: (String) -> Unit, onTypeCode: () -> Unit) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val scope = rememberCoroutineScope()
     var access by remember { mutableStateOf(currentCameraAccess()) }
@@ -194,7 +191,7 @@ private fun ScannerSurface(onClose: () -> Unit, onDecoded: (String) -> Unit, onT
     val cameraLive = access == CameraAccess.Granted && !cameraFailed
     val askAgain: () -> Unit = { scope.launch { access = requestCameraAccess() } }
 
-    Column(Modifier.fillMaxSize().background(colors.bgBase)) {
+    Column(Modifier.fillMaxSize().background(colors.background)) {
         ScannerTopBar(title = stringResource(Res.string.pair_title), onClose = onClose)
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -203,7 +200,7 @@ private fun ScannerSurface(onClose: () -> Unit, onDecoded: (String) -> Unit, onT
                 Viewfinder(modifier = Modifier.fillMaxSize(), detected = found != null)
             } else {
                 CameraNotice(
-                    modifier = Modifier.align(Alignment.Center).padding(horizontal = DsSpacing.xlarge),
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 24.dp),
                     title = stringResource(if (access == CameraAccess.NoCamera) Res.string.scan_camera_missing else Res.string.scan_camera_title),
                     body = stringResource(
                         when {
@@ -234,19 +231,19 @@ private fun ScannerSurface(onClose: () -> Unit, onDecoded: (String) -> Unit, onT
         if (cameraLive) {
             Text(
                 text = stringResource(if (found != null) Res.string.scan_detected else Res.string.scan_hint),
-                style = DsType.small13Strong,
-                color = if (found != null) colors.success else colors.labelSecondary,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (found != null) colors.primary else colors.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = DsSpacing.xlarge, vertical = DsSpacing.small),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
             )
             if (found == null) {
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(start = DsSpacing.xlarge, end = DsSpacing.xlarge, top = DsSpacing.small, bottom = DsSpacing.medium),
+                        .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 12.dp),
                 ) {
                     TypeCodeAction(
                         onClick = {
@@ -266,22 +263,22 @@ private const val DETECTED_PAUSE_MS = 620L
 
 @Composable
 private fun ScannerTopBar(title: String, onClose: () -> Unit) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = DsSpacing.small, vertical = DsSpacing.small),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // A glass disc, like Android's: a translucent dark control over whatever the lens is pointing at.
         Box(
             modifier = Modifier
-                .size(DsSpacing.touchTarget)
+                .size(48.dp)
                 .clip(CircleShape)
-                .background(colors.bgLayer2.copy(alpha = 0.72f), CircleShape)
-                .border(BorderStroke(1.dp, colors.borderL3), CircleShape)
+                .background(colors.surfaceContainer.copy(alpha = 0.72f), CircleShape)
+                .border(BorderStroke(1.dp, colors.outline), CircleShape)
                 .clickable {
                     haptics.tap()
                     onClose()
@@ -291,33 +288,33 @@ private fun ScannerTopBar(title: String, onClose: () -> Unit) {
             Icon(
                 imageVector = DsIcons.ArrowBack,
                 contentDescription = stringResource(Res.string.common_back),
-                tint = colors.labelPrimary,
+                tint = colors.onSurface,
                 modifier = Modifier.size(20.dp),
             )
         }
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            Text(title, style = DsType.std14Strong, color = colors.labelPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.titleSmall, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         // Where Android puts the flashlight: kept as space so the title stays centred.
-        Spacer(Modifier.size(DsSpacing.touchTarget))
+        Spacer(Modifier.size(48.dp))
     }
 }
 
 @Composable
 private fun TypeCodeAction(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = modifier
             .height(52.dp)
-            .clip(DsShapes.buttonLarge)
-            .border(BorderStroke(1.dp, colors.borderL3), DsShapes.buttonLarge)
+            .clip(MaterialTheme.shapes.large)
+            .border(BorderStroke(1.dp, colors.outline), MaterialTheme.shapes.large)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = stringResource(Res.string.scan_type_instead),
-            style = DsType.small13Strong,
-            color = colors.labelPrimary,
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -339,25 +336,25 @@ private fun CameraNotice(
     onSecondary: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
-            .background(colors.bgLayer2)
-            .border(BorderStroke(1.dp, colors.borderL2), RoundedCornerShape(24.dp))
-            .padding(DsSpacing.xlarge),
+            .background(colors.surfaceContainer)
+            .border(BorderStroke(1.dp, colors.outlineVariant), RoundedCornerShape(24.dp))
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(52.dp).background(colors.bgLayer3, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(DsIcons.QrCodeScanner, contentDescription = null, tint = colors.labelPrimary, modifier = Modifier.size(24.dp))
+        Box(Modifier.size(52.dp).background(colors.surfaceContainerHigh, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(DsIcons.QrCodeScanner, contentDescription = null, tint = colors.onSurface, modifier = Modifier.size(24.dp))
         }
-        Spacer(Modifier.height(DsSpacing.medium))
-        Text(title, style = DsType.base16Strong, color = colors.labelPrimary, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(DsSpacing.small))
-        Text(body, style = DsType.small13, color = colors.labelSecondary, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(12.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(8.dp))
+        Text(body, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
         if (primaryLabel != null && onPrimary != null) {
-            Spacer(Modifier.height(DsSpacing.large))
+            Spacer(Modifier.height(20.dp))
             DsButton(
                 text = primaryLabel,
                 onClick = onPrimary,
@@ -366,9 +363,9 @@ private fun CameraNotice(
                 size = DsButtonSize.Large,
             )
         }
-        Spacer(Modifier.height(DsSpacing.small))
-        Box(Modifier.clip(DsShapes.buttonLarge).clickable(onClick = onSecondary).padding(DsSpacing.medium)) {
-            Text(secondaryLabel, style = DsType.small13Strong, color = colors.labelSecondary)
+        Spacer(Modifier.height(8.dp))
+        Box(Modifier.clip(MaterialTheme.shapes.large).clickable(onClick = onSecondary).padding(12.dp)) {
+            Text(secondaryLabel, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
         }
     }
 }
@@ -379,7 +376,7 @@ private fun CameraNotice(
  */
 @Composable
 private fun Viewfinder(modifier: Modifier = Modifier, detected: Boolean) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val frame = minOf(maxWidth * 0.80f, maxHeight * 0.94f, 320.dp).coerceAtLeast(120.dp)
         Box(Modifier.size(frame), contentAlignment = Alignment.Center) {
@@ -387,13 +384,13 @@ private fun Viewfinder(modifier: Modifier = Modifier, detected: Boolean) {
                 val radius = 26.dp.toPx()
                 val inset = 1.dp.toPx()
                 drawRoundRect(
-                    color = colors.borderL3,
+                    color = colors.outline,
                     topLeft = Offset(inset, inset),
                     size = Size(size.width - inset * 2f, size.height - inset * 2f),
                     cornerRadius = CornerRadius(radius, radius),
                     style = Stroke(width = 1.dp.toPx()),
                 )
-                val bracket = if (detected) colors.success else colors.labelPrimary
+                val bracket = if (detected) colors.primary else colors.onSurface
                 val arm = minOf(size.width * 0.17f, 58.dp.toPx())
                 val gap = radius * 0.45f
                 val stroke = 4.dp.toPx()
@@ -419,8 +416,8 @@ private fun Viewfinder(modifier: Modifier = Modifier, detected: Boolean) {
                 corner(size.width, size.height, -1f, -1f)
             }
             if (detected) {
-                Box(Modifier.size(60.dp).background(colors.success, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(DsIcons.Check, contentDescription = null, tint = colors.onBrandPrimary, modifier = Modifier.size(30.dp))
+                Box(Modifier.size(60.dp).background(colors.primary, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(DsIcons.Check, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(30.dp))
                 }
             }
         }

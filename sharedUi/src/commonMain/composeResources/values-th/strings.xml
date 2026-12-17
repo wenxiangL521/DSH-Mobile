@@ -454,7 +454,7 @@
     <string name="ink_chat_steer_hint">แทรกคำสั่งให้เอเจนต์…</string>
     <string name="ink_chat_streaming">กำลังสตรีม</string>
     <string name="ink_chat_today">วันนี้</string>
-    <string name="ink_chat_workspaces">โปรเจกต์</string>
+    <string name="ink_chat_workspaces">เวิร์กสเปซ</string>
     <string name="ink_chat_yesterday">เมื่อวาน</string>
     <string name="ink_panel_permission_full_desc">ทำได้ทุกอย่างบนคอมพิวเตอร์ โดยไม่ขออนุมัติ</string>
     <string name="ink_panel_permission_readonly_desc">อ่านไฟล์และตอบเท่านั้น ไม่เปลี่ยนแปลงอะไร</string>

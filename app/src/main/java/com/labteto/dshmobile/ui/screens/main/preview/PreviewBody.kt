@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.labteto.dshmobile.ui.screens.main.preview
 
 import androidx.compose.foundation.background
@@ -10,6 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -20,19 +28,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.data.SessionStore
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonSize
-import com.labteto.dshmobile.ui.components.DsButtonVariant
-import com.labteto.dshmobile.ui.components.DsSegment
-import com.labteto.dshmobile.ui.components.DsSegmented
 import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.screens.main.ComposerKey
 import com.labteto.dshmobile.ui.screens.main.DocumentMarkdown
 import com.labteto.dshmobile.ui.screens.main.PreviewTab
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 
 /**
  * The file itself: whatever renderer its kind calls for, or the notice that stands in for it
@@ -65,9 +64,9 @@ internal fun PreviewBody(
     val hasContent = text != null || bytes != null || tab.head != null
     val full = surface == PreviewSurface.Full
     val pagedText = type != null && type.source == PreviewSource.Text && !type.needsWholeText
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (type != null && text != null) {
-            ModeBar(tab, type, Modifier.then(if (full) Modifier.padding(horizontal = DsSpacing.comfortable) else Modifier))
+            ModeBar(tab, type, Modifier.then(if (full) Modifier.padding(horizontal = 16.dp) else Modifier))
         }
         tab.error?.let { message ->
             if (hasContent) InlineError(message, loader::refresh)
@@ -190,57 +189,52 @@ private fun Rendered(
 }
 
 /** The mode toggle for kinds that have two or three faces (rendered or source, table or raw...). */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ModeBar(tab: PreviewTab, type: FileType, modifier: Modifier = Modifier) {
     val modes = PreviewModes.forKind(type.kind)
     if (modes.isEmpty()) return
+    val selected = PreviewModes.resolve(type.kind, tab.mode)
     val labels = modes.map { mode ->
-        DsSegment(
-            mode,
-            stringResource(
-                when (mode) {
-                    PreviewModes.Rendered -> R.string.ink_files_rendered
-                    PreviewModes.Source -> R.string.ink_files_source
-                    PreviewModes.Table -> R.string.preview_mode_table
-                    PreviewModes.Pretty -> R.string.preview_mode_pretty
-                    PreviewModes.Tree -> R.string.preview_mode_tree
-                    else -> R.string.preview_mode_raw
-                },
-            ),
+        stringResource(
+            when (mode) {
+                PreviewModes.Rendered -> R.string.ink_files_rendered
+                PreviewModes.Source -> R.string.ink_files_source
+                PreviewModes.Table -> R.string.preview_mode_table
+                PreviewModes.Pretty -> R.string.preview_mode_pretty
+                PreviewModes.Tree -> R.string.preview_mode_tree
+                else -> R.string.preview_mode_raw
+            },
         )
     }
-    DsSegmented(
-        segments = labels,
-        selectedKey = PreviewModes.resolve(type.kind, tab.mode),
-        onSelect = { tab.mode = it },
-        role = Role.Tab,
-        stretch = true,
-        minSegmentHeight = 36.dp,
-        modifier = modifier.fillMaxWidth(),
-    )
+    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
+        modes.forEachIndexed { index, mode ->
+            SegmentedButton(
+                selected = mode == selected,
+                onClick = { tab.mode = mode },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size),
+                label = { Text(labels[index], maxLines = 1) },
+            )
+        }
+    }
 }
 
 /** A failure that leaves the loaded content in place: the message and a retry, above the content. */
 @Composable
 private fun InlineError(message: String, onRetry: () -> Unit) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(DsShapes.code)
-            .background(colors.errorTertiary)
-            .border(1.dp, colors.errorBorder, DsShapes.code)
-            .padding(DsSpacing.medium),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
+            .clip(MaterialTheme.shapes.small)
+            .background(colors.errorContainer)
+            .border(1.dp, colors.outlineVariant, MaterialTheme.shapes.small)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         SelectionContainer {
-            Text(message, style = DsType.small13, color = colors.error)
+            Text(message, style = MaterialTheme.typography.bodySmall, color = colors.error)
         }
-        DsButton(
-            text = stringResource(R.string.common_retry),
-            onClick = onRetry,
-            variant = DsButtonVariant.Outline,
-            size = DsButtonSize.Small,
-        )
+        OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.common_retry)) }
     }
 }

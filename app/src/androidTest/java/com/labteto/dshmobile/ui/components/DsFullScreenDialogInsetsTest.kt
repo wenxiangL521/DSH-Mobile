@@ -36,7 +36,7 @@ import kotlin.math.roundToInt
  */
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 30)
-class DsFullScreenDialogInsetsTest {
+class FullScreenDialogInsetsTest {
 
     private class Measured {
         @Volatile var footerBottom = -1
@@ -48,7 +48,7 @@ class DsFullScreenDialogInsetsTest {
 
     @Composable
     private fun Page(measured: Measured) {
-        DsFullScreenDialog(onDismissRequest = {}) {
+        FullScreenDialog(onDismissRequest = {}) {
             val view = LocalView.current
             Box(
                 Modifier

@@ -48,8 +48,11 @@ import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -95,17 +98,10 @@ import com.journeyapps.barcodescanner.BarcodeView
 import com.journeyapps.barcodescanner.CameraPreview
 import com.journeyapps.barcodescanner.DefaultDecoderFactory
 import com.labteto.dshmobile.R
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonSize
-import com.labteto.dshmobile.ui.components.DsButtonVariant
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import com.labteto.dshmobile.ui.theme.DshTheme
 import com.labteto.dshmobile.ui.theme.FontSizeOption
+import com.labteto.dshmobile.ui.theme.LocalThemeCustomization
 import com.labteto.dshmobile.ui.theme.ThemePreference
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -129,9 +125,8 @@ private val FrameCornerStroke = 4.dp
  * which is exactly the failure this screen replaces.
  *
  * The composition runs under a forced dark [DshTheme]. The camera chrome must stay dark whichever
- * theme the app is in — a Paper-theme white top bar over a live camera cannot be read — but the
- * colours are still the Ink tokens (dark scheme), so the accent, text size and haptics settings the
- * user picked all still apply.
+ * theme the app is in — a light top bar over a live camera cannot be read — while the accent,
+ * text size and haptics settings the user picked still apply.
  *
  * Motion here is limited to one looping element (the laser line), and only while the camera is live:
  * it is the same signal a loading skeleton gives — "something is happening" — and stops the moment
@@ -144,14 +139,13 @@ fun QrScanSheet(
     onTypeCode: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val appearance = DsTheme.appearance
+    val appearance = LocalThemeCustomization.current
     DshTheme(
         // Forced dark, always: a Paper-theme top bar over a live camera cannot be read. The font
         // size goes back to Default because the outer theme has already scaled the density — keeping
         // the user's multiplier here would apply it a second time inside the camera chrome.
         customization = appearance.copy(
             preference = ThemePreference.DARK,
-            amoled = false,
             fontSize = FontSizeOption.Default,
         ),
     ) {
@@ -175,7 +169,7 @@ private fun QrScanSurface(
     val activity = context.findActivity()
     val view = LocalView.current
     val haptics = rememberDsHaptics()
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val scrollScope = rememberCoroutineScope()
     val permission = Manifest.permission.CAMERA
 
@@ -320,7 +314,7 @@ private fun QrScanSurface(
 
     BoxWithConstraints(
         modifier = modifier
-            .background(colors.bgBase),
+            .background(colors.background),
     ) {
         val landscape = maxWidth > maxHeight
         Column(Modifier.fillMaxSize()) {
@@ -396,7 +390,7 @@ private fun QrScanSurface(
                     CameraNotice(
                         modifier = Modifier
                             .align(Alignment.Center)
-                            .padding(horizontal = DsSpacing.xlarge),
+                            .padding(horizontal = 24.dp),
                         title = when {
                             !hasCamera -> stringResource(R.string.scan_camera_missing)
                             cameraFailed -> stringResource(R.string.scan_camera_title)
@@ -478,7 +472,7 @@ private fun Viewfinder(
     landscape: Boolean,
     detected: Boolean,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val maxFrame = minOf(
             maxWidth * if (landscape) 0.42f else 0.80f,
@@ -498,7 +492,7 @@ private fun Viewfinder(
         )
         val successScale by animateFloatAsState(
             targetValue = if (detected) 1f else 0.6f,
-            animationSpec = DsAnimations.fastSpring,
+            animationSpec = tween(200),
             label = "scanSuccess",
         )
 
@@ -510,7 +504,7 @@ private fun Viewfinder(
                 val inset = 1.dp.toPx()
                 val radius = CornerRadius(FrameRadius.toPx(), FrameRadius.toPx())
                 drawRoundRect(
-                    color = colors.borderL3,
+                    color = colors.outlineVariant,
                     topLeft = Offset(inset, inset),
                     size = Size(size.width - inset * 2f, size.height - inset * 2f),
                     cornerRadius = radius,
@@ -519,7 +513,7 @@ private fun Viewfinder(
 
                 // Corner brackets: a bank-app scanner's one unmistakable cue. They sit on the edge
                 // with a gap at the corner itself so the rounded outline still reads.
-                val bracket = if (detected) colors.success else colors.labelPrimary
+                val bracket = if (detected) colors.primary else colors.onSurface
                 val arm = minOf(size.width * 0.17f, 58.dp.toPx())
                 val gap = FrameRadius.toPx() * 0.45f
                 val stroke = FrameCornerStroke.toPx()
@@ -555,7 +549,7 @@ private fun Viewfinder(
                     val endX = size.width - insetPx
                     drawRect(
                         brush = Brush.horizontalGradient(
-                            listOf(Color.Transparent, colors.accent.copy(alpha = 0.30f), Color.Transparent),
+                            listOf(Color.Transparent, colors.primary.copy(alpha = 0.30f), Color.Transparent),
                             startX,
                             endX,
                         ),
@@ -564,7 +558,7 @@ private fun Viewfinder(
                     )
                     drawRect(
                         brush = Brush.horizontalGradient(
-                            listOf(Color.Transparent, colors.accent.copy(alpha = 0.95f), Color.Transparent),
+                            listOf(Color.Transparent, colors.primary.copy(alpha = 0.95f), Color.Transparent),
                             startX,
                             endX,
                         ),
@@ -581,13 +575,13 @@ private fun Viewfinder(
                             scaleX = successScale
                             scaleY = successScale
                         }
-                        .background(colors.success, CircleShape),
+                        .background(colors.primary, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         Icons.Filled.Check,
                         contentDescription = null,
-                        tint = colors.onBrandPrimary,
+                        tint = colors.onPrimary,
                         modifier = Modifier.size(30.dp),
                     )
                 }
@@ -601,21 +595,21 @@ private enum class ScannerHintTone { Normal, Success, Error }
 /** The status line under the viewfinder: looking, working on a photo, read, or a photo problem. */
 @Composable
 private fun ScannerHint(text: String, tone: ScannerHintTone) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     Text(
         text = text,
-        style = DsType.small13Strong,
+        style = MaterialTheme.typography.labelLarge,
         color = when (tone) {
-            ScannerHintTone.Success -> colors.success
+            ScannerHintTone.Success -> colors.primary
             ScannerHintTone.Error -> colors.error
-            ScannerHintTone.Normal -> colors.labelSecondary
+            ScannerHintTone.Normal -> colors.onSurfaceVariant
         },
         textAlign = TextAlign.Center,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = DsSpacing.xlarge, vertical = DsSpacing.small),
+            .padding(horizontal = 24.dp, vertical = 8.dp),
     )
 }
 
@@ -627,12 +621,12 @@ private fun ScannerTopBar(
     onClose: () -> Unit,
     onToggleTorch: () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = DsSpacing.small, vertical = DsSpacing.small),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ScannerIconButton(
@@ -643,8 +637,8 @@ private fun ScannerTopBar(
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
             Text(
                 title,
-                style = DsType.std14Strong,
-                color = colors.labelPrimary,
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -659,15 +653,14 @@ private fun ScannerTopBar(
                 active = torchOn,
             )
         } else {
-            Spacer(Modifier.size(DsSpacing.touchTarget))
+            Spacer(Modifier.size(48.dp))
         }
     }
 }
 
 /**
- * A round glass control for the camera surface. Deliberately not [DsIconButton]: that one is drawn
- * for app panels and its hover-facing fill is wrong over a live camera, where the control needs a
- * translucent dark disc of its own.
+ * A round glass control for the camera surface: a translucent dark disc of its own rather than the
+ * standard Material 3 surface fill, which is wrong over a live camera.
  */
 @Composable
 private fun ScannerIconButton(
@@ -677,27 +670,27 @@ private fun ScannerIconButton(
     modifier: Modifier = Modifier,
     active: Boolean = false,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     Surface(
         onClick = {
             haptics.tap()
             onClick()
         },
-        modifier = modifier.size(DsSpacing.touchTarget),
+        modifier = modifier.size(48.dp),
         shape = CircleShape,
         color = when {
-            active -> colors.brandPrimary
-            else -> colors.bgLayer2.copy(alpha = 0.72f)
+            active -> colors.primary
+            else -> colors.surfaceContainerHigh.copy(alpha = 0.72f)
         },
-        contentColor = if (active) colors.onBrandPrimary else colors.labelPrimary,
-        border = if (active) null else BorderStroke(1.dp, colors.borderL3),
+        contentColor = if (active) colors.onPrimary else colors.onSurface,
+        border = if (active) null else BorderStroke(1.dp, colors.outlineVariant),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                tint = if (active) colors.onBrandPrimary else colors.labelPrimary,
+                tint = if (active) colors.onPrimary else colors.onSurface,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -716,10 +709,10 @@ private fun ScannerActions(
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(
-                start = DsSpacing.xlarge,
-                end = DsSpacing.xlarge,
-                top = DsSpacing.small,
-                bottom = if (landscape) DsSpacing.small else DsSpacing.medium,
+                start = 24.dp,
+                end = 24.dp,
+                top = 8.dp,
+                bottom = if (landscape) 8.dp else 12.dp,
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -728,7 +721,7 @@ private fun ScannerActions(
             // viewfinder needed and left the hint underneath them.
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 PhotoAction(
                     photoBusy = photoBusy,
@@ -739,7 +732,7 @@ private fun ScannerActions(
             }
         } else {
             PhotoAction(photoBusy = photoBusy, onPhoto = onPhoto, modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(DsSpacing.small))
+            Spacer(Modifier.height(8.dp))
             TypeCodeAction(onTypeCode = onTypeCode, modifier = Modifier.fillMaxWidth())
         }
     }
@@ -751,44 +744,44 @@ private fun PhotoAction(
     onPhoto: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onPhoto,
         enabled = !photoBusy,
         modifier = modifier.height(52.dp),
-        shape = DsShapes.buttonLarge,
-        color = colors.bgLayer2,
-        contentColor = colors.labelPrimary,
-        border = BorderStroke(1.dp, colors.borderL3),
+        shape = MaterialTheme.shapes.medium,
+        color = colors.surfaceContainerHigh,
+        contentColor = colors.onSurface,
+        border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = DsSpacing.large),
+                .padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (photoBusy) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(16.dp),
-                    color = colors.labelPrimary,
+                    color = colors.onSurface,
                     strokeWidth = 2.dp,
                 )
             } else {
                 Icon(
                     imageVector = Icons.Filled.PhotoLibrary,
                     contentDescription = null,
-                    tint = colors.labelPrimary,
+                    tint = colors.onSurface,
                     modifier = Modifier.size(18.dp),
                 )
             }
-            Spacer(Modifier.width(DsSpacing.small))
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = stringResource(
                     if (photoBusy) R.string.scan_photo_working else R.string.scan_from_photo,
                 ),
-                style = DsType.std14Strong,
-                color = colors.labelPrimary,
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -801,20 +794,20 @@ private fun TypeCodeAction(
     onTypeCode: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onTypeCode,
         modifier = modifier.height(52.dp),
-        shape = DsShapes.buttonLarge,
+        shape = MaterialTheme.shapes.medium,
         color = Color.Transparent,
-        contentColor = colors.labelPrimary,
-        border = BorderStroke(1.dp, colors.borderL3),
+        contentColor = colors.onSurface,
+        border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
                 text = stringResource(R.string.scan_type_instead),
-                style = DsType.small13Strong,
-                color = colors.labelPrimary,
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -837,60 +830,59 @@ private fun CameraNotice(
     onSecondary: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = colors.bgLayer2,
-        border = BorderStroke(1.dp, colors.borderL2),
+        color = colors.surfaceContainerHigh,
+        border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
         Column(
-            modifier = Modifier.padding(DsSpacing.xlarge),
+            modifier = Modifier.padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
                 modifier = Modifier
                     .size(52.dp)
-                    .background(colors.bgLayer3, CircleShape),
+                    .background(colors.surfaceContainerHighest, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Filled.PhotoCamera,
                     contentDescription = null,
-                    tint = colors.labelPrimary,
+                    tint = colors.onSurface,
                     modifier = Modifier.size(24.dp),
                 )
             }
-            Spacer(Modifier.height(DsSpacing.medium))
+            Spacer(Modifier.height(12.dp))
             Text(
                 text = title,
-                style = DsType.base16Strong,
-                color = colors.labelPrimary,
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurface,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(DsSpacing.small))
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = body,
-                style = DsType.small13,
-                color = colors.labelSecondary,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
             if (primaryLabel != null && onPrimary != null) {
-                Spacer(Modifier.height(DsSpacing.large))
-                DsButton(
-                    text = primaryLabel,
+                Spacer(Modifier.height(20.dp))
+                Button(
                     onClick = onPrimary,
-                    modifier = Modifier.fillMaxWidth(),
-                    variant = DsButtonVariant.Primary,
-                    size = DsButtonSize.Large,
-                )
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                ) {
+                    Text(primaryLabel, style = MaterialTheme.typography.titleMedium)
+                }
             }
             if (secondaryLabel != null && onSecondary != null) {
                 TextButton(
                     onClick = onSecondary,
-                    colors = ButtonDefaults.textButtonColors(contentColor = colors.labelSecondary),
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant),
                 ) {
-                    Text(secondaryLabel, style = DsType.small13Strong)
+                    Text(secondaryLabel, style = MaterialTheme.typography.labelLarge)
                 }
             }
         }

@@ -1,25 +1,22 @@
 package com.labteto.dshmobile.ui.screens.main
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
 import com.labteto.dshmobile.ui.components.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.core.session.*
 import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.components.formatDurationMs
 import com.labteto.dshmobile.ui.components.localizedCount
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import com.labteto.dshmobile.shared.resources.Res
@@ -218,7 +215,7 @@ internal fun ToolsRowContent(row: TranscriptRow.Tools, context: ChatNodeContext)
 @Composable
 internal fun ToolGroupRow(calls: List<ToolCallNode>, context: ChatNodeContext) {
     var expanded by remember(calls.first().callId) { mutableStateOf(false) }
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val results = context.nodes.filterIsInstance<ToolResultNode>().associateBy { it.callId }
     // A call the turn's stop cut short, or a question the reader closed, is not a failure.
     val failed = calls.count { callFailed(it, results[it.callId]) }
@@ -226,14 +223,19 @@ internal fun ToolGroupRow(calls: List<ToolCallNode>, context: ChatNodeContext) {
     val starts = calls.mapNotNull { context.eventTimes[it.seq] }
     val ends = calls.mapNotNull { results[it.callId]?.let { r -> context.eventTimes[r.seq] } }
     val elapsed = if (starts.isNotEmpty() && ends.isNotEmpty()) (ends.max() - starts.min()).coerceAtLeast(0) else null
-    Column(Modifier.fillMaxWidth().clip(DsShapes.block).background(colors.bgLayer1)
-        .border(1.dp, colors.borderL2, DsShapes.block)) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = scheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
+    ) {
+      Column {
         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button) { expanded = !expanded }
             .padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(FeatherIcons.Tool, null, Modifier.size(14.dp), tint = colors.labelTertiary)
-            Text(stringResource(Res.string.chat_tool_group_count, localizedCount(calls.size)), style = DsType.small13, color = colors.labelSecondary)
-            if (failed > 0) Text(stringResource(Res.string.chat_tool_group_failed, localizedCount(failed)), style = DsType.caption11, color = colors.error)
+            Icon(FeatherIcons.Tool, null, Modifier.size(14.dp), tint = scheme.onSurfaceVariant)
+            Text(stringResource(Res.string.chat_tool_group_count, localizedCount(calls.size)), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            if (failed > 0) Text(stringResource(Res.string.chat_tool_group_failed, localizedCount(failed)), style = MaterialTheme.typography.labelSmall, color = scheme.error)
             // Standard and up say which step a running group is on. One line, ellipsized: the
             // detail is derived from the newest unsettled call only, never from the whole group.
             val detail = if (running && context.presentation.policy.liveProcessDetail) {
@@ -241,34 +243,41 @@ internal fun ToolGroupRow(calls: List<ToolCallNode>, context: ChatNodeContext) {
             } else null
             if (detail != null) {
                 // "PowerShell · npm test": a command or a path, kept left to right in any language.
-                Text(technicalDisplay(detail), Modifier.weight(1f), style = DsType.caption11, color = colors.labelTertiary,
+                Text(technicalDisplay(detail), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant,
                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             } else Spacer(Modifier.weight(1f))
             Text(if (running) stringResource(Res.string.jobs_running) else elapsed?.let(::formatDurationMs).orEmpty(),
-                style = DsType.caption11, color = if (running) colors.accent else colors.labelCaption)
-            Icon(FeatherIcons.ChevronRight, null, Modifier.size(14.dp).graphicsLayer { rotationZ = if (expanded) 90f else 0f }, tint = colors.labelTertiary)
+                style = MaterialTheme.typography.labelSmall, color = if (running) scheme.primary else scheme.onSurfaceVariant)
+            Icon(FeatherIcons.ChevronRight, null, Modifier.size(14.dp).graphicsLayer { rotationZ = if (expanded) 90f else 0f }, tint = scheme.onSurfaceVariant)
         }
         if (expanded) Column(Modifier.padding(horizontal = 8.dp, vertical = 3.dp)) {
             calls.forEach { call -> key(call.callId) { ToolCallRow(call, context, compact = true) } }
         }
+      }
     }
 }
 
 @Composable
 fun ContextGroupRow(nodes: List<ChatNode>, context: ChatNodeContext) {
     var expanded by remember(nodes.first().seq) { mutableStateOf(false) }
-    val colors = DsTheme.colors
-    Column(Modifier.fillMaxWidth().clip(DsShapes.block).background(colors.bgLayer1)
-        .border(1.dp, colors.borderL2, DsShapes.block)) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = scheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
+    ) {
+      Column {
         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button) { expanded = !expanded }
             .padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(FeatherIcons.Layers, null, Modifier.size(14.dp), tint = colors.labelCaption)
+            Icon(FeatherIcons.Layers, null, Modifier.size(14.dp), tint = scheme.onSurfaceVariant)
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(Res.string.chat_context_title) + " · " + nodes.size, style = DsType.small13, color = colors.labelTertiary)
+            Text(stringResource(Res.string.chat_context_title) + " · " + nodes.size, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             Spacer(Modifier.weight(1f))
-            Icon(FeatherIcons.ChevronRight, null, Modifier.size(14.dp).graphicsLayer { rotationZ = if (expanded) 90f else 0f }, tint = colors.labelCaption)
+            Icon(FeatherIcons.ChevronRight, null, Modifier.size(14.dp).graphicsLayer { rotationZ = if (expanded) 90f else 0f }, tint = scheme.onSurfaceVariant)
         }
         if (expanded) Column(Modifier.padding(8.dp)) { nodes.forEach { key(it.seq) { ChatNodeItem(it, context) } } }
+      }
     }
 }
 
@@ -281,22 +290,27 @@ fun ContextGroupRow(nodes: List<ChatNode>, context: ChatNodeContext) {
 @Composable
 internal fun ProcessRow(row: TranscriptRow.Process, context: ChatNodeContext) {
     var expanded by remember(row.seq) { mutableStateOf(false) }
-    val colors = DsTheme.colors
-    Column(Modifier.fillMaxWidth().clip(DsShapes.block).background(colors.bgLayer1)
-        .border(1.dp, colors.borderL2, DsShapes.block)) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = scheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
+    ) {
+      Column {
         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button) { expanded = !expanded }
             .padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(FeatherIcons.Activity, null, Modifier.size(14.dp), tint = colors.labelTertiary)
+            Icon(FeatherIcons.Activity, null, Modifier.size(14.dp), tint = scheme.onSurfaceVariant)
             Text(
                 stringResource(Res.string.chat_process_title) + " · " +
                     pluralStringResource(Res.plurals.trajectory_step_count, row.steps, localizedCount(row.steps)),
-                style = DsType.small13,
-                color = colors.labelSecondary,
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
                 maxLines = 1,
             )
             Spacer(Modifier.weight(1f))
-            Icon(FeatherIcons.ChevronRight, null, Modifier.size(14.dp).graphicsLayer { rotationZ = if (expanded) 90f else 0f }, tint = colors.labelTertiary)
+            Icon(FeatherIcons.ChevronRight, null, Modifier.size(14.dp).graphicsLayer { rotationZ = if (expanded) 90f else 0f }, tint = scheme.onSurfaceVariant)
         }
         if (expanded) Column(Modifier.padding(horizontal = 8.dp, vertical = 3.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             row.rows.forEach { step ->
@@ -310,5 +324,6 @@ internal fun ProcessRow(row: TranscriptRow.Process, context: ChatNodeContext) {
                 }
             }
         }
+      }
     }
 }

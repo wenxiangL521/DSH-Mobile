@@ -19,8 +19,8 @@ import java.io.File
  * Keep what this window shows out of screenshots, screen recordings, the recents thumbnail and
  * autofill, for as long as the calling composable is on screen.
  *
- * `FLAG_SECURE` goes on the window the caller is drawn in (a [DsFullScreenDialog] page is its own
- * window) and on the activity behind it, whose thumbnail the recents screen would otherwise show.
+ * `FLAG_SECURE` goes on the window the caller is drawn in (a full-screen page is its own window)
+ * and on the activity behind it, whose thumbnail the recents screen would otherwise show.
  * Each flag is taken off again only if this call put it there. The page's views are also excluded
  * from autofill, so a key typed there is never offered to an autofill service to remember.
  *

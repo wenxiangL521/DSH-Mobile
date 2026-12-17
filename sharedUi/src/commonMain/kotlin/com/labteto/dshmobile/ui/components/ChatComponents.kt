@@ -14,9 +14,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -29,6 +33,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,22 +43,15 @@ import com.labteto.dshmobile.core.settings.formatNumber
 import com.labteto.dshmobile.shared.resources.Res
 import com.labteto.dshmobile.shared.resources.chat_thinking
 import com.labteto.dshmobile.shared.resources.common_reconnecting
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import com.labteto.dshmobile.ui.theme.DshTheme
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Right-aligned user message bubble: r22, `userBubble` fill, hairline edge, 16/24 text.
+ * Right-aligned user message bubble on a Material 3 primary container with 16/24 text.
  *
- * Three things carry the shape, and it needs all three. The assistant's turn is deliberately
- * container-less — as in the harness web UI — so the bubble is the *only* thing distinguishing who
- * said what, and it kept reading as plain text. `userBubble` now sits a step darker than the web
- * token (see `DsLight.userBubble`), `borderL3` draws an edge that survives a bright screen, and the
- * width cap keeps a short message a narrow pill hugging the right margin rather than a full-width
- * band that looks like more prose.
+ * The assistant's turn is deliberately container-less — as in the harness web UI — so the bubble
+ * is the *only* thing distinguishing who said what. The width cap keeps a short message a narrow
+ * pill hugging the right margin rather than a full-width band that looks like more prose.
  *
  * The cap mirrors the harness's `max-width: min(525px, 82%)`, which is why this measures its parent
  * rather than hardcoding a dp: a flat 320dp was most of a phone's width and none of a tablet's.
@@ -70,19 +68,19 @@ fun UserBubble(
     onHold: (() -> Unit)? = null,
     holdLabel: String = "",
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
         Text(
             text,
             // The message reads in its own language, not the app's (#163).
-            style = DsType.bubbleText.copy(textDirection = TextDirection.Content),
-            color = colors.labelPrimary,
+            style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+            color = scheme.onPrimaryContainer,
             modifier = Modifier
                 .widthIn(max = minOf(525.dp, maxWidth * 0.82f))
                 // Only the bubble holds, not the empty width beside it: a press in the gutter of a
                 // scrolling transcript is a scroll that has not started yet.
                 .then(if (onHold != null) Modifier.holdable(holdLabel, onHold = onHold) else Modifier)
-                .background(colors.userBubble, DsShapes.bubbleUser)
+                .background(scheme.primaryContainer, MaterialTheme.shapes.large)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         )
     }
@@ -96,12 +94,12 @@ fun ThinkingRow(
     onToggle: () -> Unit,
     streaming: Boolean = false,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 24.dp)
-            .clip(DsShapes.row)
+            .clip(MaterialTheme.shapes.medium)
             .clickable(onClick = onToggle)
             .padding(horizontal = 4.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -112,21 +110,21 @@ fun ThinkingRow(
         }
         Text(
             summary ?: "Thinking…",
-            style = DsType.mdSmall.copy(color = colors.labelTertiary),
-            color = colors.labelTertiary,
+            style = MaterialTheme.typography.bodyMedium,
+            color = scheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         val rotation by animateFloatAsState(
             targetValue = if (expanded) 180f else 0f,
-            animationSpec = DsAnimations.chevron,
+            animationSpec = tween(180, easing = FastOutSlowInEasing),
             label = "thinkingChevron",
         )
         Icon(
             DsIcons.KeyboardArrowDown,
             contentDescription = stringResource(Res.string.chat_thinking),
-            tint = colors.labelTertiary,
+            tint = scheme.onSurfaceVariant,
             modifier = Modifier
                 .size(18.dp)
                 .graphicsLayer { rotationZ = rotation },
@@ -149,10 +147,10 @@ fun ConnectionBanner(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
-    val colors = DsTheme.colors
-    val background = if (warning) colors.warnTertiary else colors.errorTertiary
-    val content = if (warning) colors.warnLabel else colors.error
-    val border = if (warning) colors.warnBorder else colors.errorBorder
+    val scheme = MaterialTheme.colorScheme
+    val background = if (warning) scheme.secondaryContainer else scheme.errorContainer
+    val content = if (warning) scheme.onSecondaryContainer else scheme.onErrorContainer
+    val border = scheme.outlineVariant
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -175,13 +173,16 @@ fun ConnectionBanner(
         Spacer(Modifier.width(8.dp))
         Text(
             message,
-            style = DsType.small13,
+            style = MaterialTheme.typography.bodySmall,
             color = content,
             modifier = Modifier.weight(1f),
         )
         if (actionLabel != null && onAction != null) {
-            TextButton(onClick = onAction) {
-                Text(actionLabel, style = DsType.small13Strong, color = content)
+            TextButton(
+                onClick = onAction,
+                colors = ButtonDefaults.textButtonColors(contentColor = content),
+            ) {
+                Text(actionLabel, style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -196,7 +197,7 @@ fun StatsLine(
     ttftMs: Long? = null,
     tokPerSec: Double? = null,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val text = buildString {
         append("$turns turns")
         append(" · $steps steps")
@@ -206,8 +207,12 @@ fun StatsLine(
     }
     Text(
         text,
-        style = DsType.statsText.copy(color = colors.labelCaption, fontFeatureSettings = "tnum"),
-        color = colors.labelCaption,
+        style = MaterialTheme.typography.labelSmall.copy(
+            color = scheme.onSurfaceVariant,
+            fontFamily = FontFamily.Monospace,
+            fontFeatureSettings = "tnum",
+        ),
+        color = scheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth(),
     )

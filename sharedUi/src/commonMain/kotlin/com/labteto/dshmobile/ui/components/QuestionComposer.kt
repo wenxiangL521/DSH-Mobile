@@ -1,7 +1,12 @@
 package com.labteto.dshmobile.ui.components
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.font.FontWeight
+
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
@@ -10,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,15 +26,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,16 +74,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
-import com.labteto.dshmobile.ui.theme.DsSpacing
 import com.labteto.dshmobile.core.wire.dto.AskUserQuestionAnswer
 import com.labteto.dshmobile.core.wire.dto.AskUserQuestionItem
 import com.labteto.dshmobile.core.wire.dto.AskUserQuestionOption
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.launch
 import com.labteto.dshmobile.shared.resources.Res
+import com.labteto.dshmobile.shared.resources.common_close
 import com.labteto.dshmobile.shared.resources.harness_questions
 import com.labteto.dshmobile.shared.resources.questions_collapse
 import com.labteto.dshmobile.shared.resources.questions_custom_placeholder
@@ -112,6 +120,7 @@ private enum class Complaint { Unanswered, Incomplete }
  *   footer should show — a refusal leaves the host's wait open, so it has to be said out loud.
  * @param onDismiss ends the request unanswered, with the same return contract.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuestionsPanel(
     requestKey: String,
@@ -127,7 +136,7 @@ fun QuestionsPanel(
     statusContent: (@Composable () -> Unit)? = null,
     onFocusChange: (Boolean) -> Unit = {},
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
 
     // Keyed on the request rather than on the question list: a reconnect replays the same rpcId
@@ -230,14 +239,14 @@ fun QuestionsPanel(
                 .fillMaxWidth()
                 .onFocusChanged { fieldFocused = it.hasFocus }
                 .then(if (compact) Modifier else Modifier.heightIn(max = cap))
-                .animateContentSize(DsAnimations.expand),
-            shape = DsShapes.approvalCard,
-            color = colors.bgLayer1,
-            border = BorderStroke(1.dp, colors.borderL2),
+                .animateContentSize(tween(220, easing = FastOutSlowInEasing)),
+            shape = MaterialTheme.shapes.large,
+            color = scheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, scheme.outlineVariant),
             shadowElevation = 2.dp,
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = DsSpacing.medium, vertical = DsSpacing.small),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 QuestionHeader(
@@ -266,7 +275,7 @@ fun QuestionsPanel(
                         modifier = Modifier
                             .weight(1f, fill = false)
                             .onSizeChanged { viewportHeight = it.height }
-                            .scrollEdgeCue(bodyScroll, fade = colors.bgLayer1, rule = colors.borderL2),
+                            .scrollEdgeCue(bodyScroll, fade = scheme.surfaceContainerLow, rule = scheme.outlineVariant),
                     ) {
                         QuestionBody(
                             modifier = Modifier.verticalScroll(bodyScroll),
@@ -311,12 +320,26 @@ fun QuestionsPanel(
         // In tight chat/IME space show a named expand action instead of a clipped option fragment.
         val compact = minimized || questionCardIsStarved(maxHeight, fontScale, hasStatus = statusContent != null)
         if (expanded) {
-            DsButton(stringResource(Res.string.ux_b_view_questions), { expanded = true }, variant = DsButtonVariant.Ghost)
-            DsBottomSheet(
-                title = stringResource(Res.string.harness_questions), onDismiss = { expanded = false },
+            val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            ModalBottomSheet(
+                onDismissRequest = { expanded = false },
+                sheetState = sheetState,
             ) {
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    Card(minOf(maxHeight, 600.dp), compact = false, inSheet = true)
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(Res.string.harness_questions),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = scheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(onClick = { expanded = false }) {
+                            Icon(DsIcons.Close, contentDescription = stringResource(Res.string.common_close))
+                        }
+                    }
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        Card(minOf(maxHeight, 600.dp), compact = false, inSheet = true)
+                    }
                 }
             }
         } else {
@@ -350,21 +373,21 @@ private fun QuestionHeader(
     onExpand: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val toggleLabel = stringResource(
         if (minimized) Res.string.questions_expand else Res.string.questions_collapse,
     )
     val expandedState = stringResource(if (minimized) Res.string.ux_b_collapsed else Res.string.ux_b_expanded)
     val rotation by animateFloatAsState(
         targetValue = if (minimized) 0f else 90f,
-        animationSpec = DsAnimations.chevron,
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
         label = "questionCollapse",
     )
     Row(verticalAlignment = Alignment.CenterVertically) {
         Row(
             modifier = Modifier
                 .weight(1f)
-                .heightIn(min = DsSpacing.touchTarget)
+                .heightIn(min = 48.dp)
                 .clickable(enabled = !busy, role = Role.Button, onClickLabel = toggleLabel, onClick = onToggle)
                 .semantics(mergeDescendants = true) {
                     contentDescription = question.question
@@ -375,7 +398,7 @@ private fun QuestionHeader(
             Icon(
                 FeatherIcons.ChevronRight,
                 contentDescription = null,
-                tint = colors.labelTertiary,
+                tint = scheme.onSurfaceVariant,
                 modifier = Modifier
                     .size(14.dp)
                     .graphicsLayer { rotationZ = rotation },
@@ -383,7 +406,7 @@ private fun QuestionHeader(
             Spacer(Modifier.width(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 question.header?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, style = DsType.caption11.copy(textDirection = TextDirection.Content), color = colors.labelTertiary)
+                    Text(it, style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Content), color = scheme.onSurfaceVariant)
                 }
                 // Only while collapsed. Expanded, the question belongs to the scrolling body: it
                 // is content, and the header is chrome that must stay small enough for the answer
@@ -391,8 +414,8 @@ private fun QuestionHeader(
                 if (minimized) {
                     Text(
                         question.question,
-                        style = DsType.std14Strong.copy(textDirection = TextDirection.Content),
-                        color = colors.labelPrimary,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium).copy(textDirection = TextDirection.Content),
+                        color = scheme.onSurface,
                         // A collapsed strip taller than the expanded card's header is not a collapse.
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -404,23 +427,21 @@ private fun QuestionHeader(
             Text(
                 stringResource(Res.string.questions_progress, localizedCount(index + 1), localizedCount(count)),
                 // "1 / 2" is a fraction, not a phrase: in an RTL UI it read "2 / 1" (#163).
-                style = DsType.caption11.copy(textDirection = TextDirection.Ltr),
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Ltr),
+                color = scheme.onSurfaceVariant,
             )
             Spacer(Modifier.width(4.dp))
         }
-        if (onExpand != null) DsIconButton(
-            icon = DsIcons.OpenInFull,
-            contentDescription = stringResource(Res.string.ux_b_view_questions),
-            onClick = onExpand,
-        )
-        DsIconButton(
-            icon = DsIcons.Close,
-            contentDescription = stringResource(Res.string.questions_dismiss),
-            onClick = onDismiss,
-            enabled = !busy,
-            iconSize = 18.dp,
-        )
+        if (onExpand != null) IconButton(onClick = onExpand) {
+            Icon(DsIcons.OpenInFull, contentDescription = stringResource(Res.string.ux_b_view_questions))
+        }
+        IconButton(onClick = onDismiss, enabled = !busy) {
+            Icon(
+                DsIcons.Close,
+                contentDescription = stringResource(Res.string.questions_dismiss),
+                modifier = Modifier.size(18.dp),
+            )
+        }
     }
 }
 
@@ -453,15 +474,14 @@ private fun QuestionBody(
         Text(
             question.question,
             // The question reads in its own language, not the app's (#163).
-            style = DsType.large20.copy(textDirection = TextDirection.Content),
-            color = DsTheme.colors.labelPrimary,
+            style = MaterialTheme.typography.titleLarge.copy(textDirection = TextDirection.Content),
+            color = MaterialTheme.colorScheme.onSurface,
         )
 
         question.detail?.takeIf { it.isNotBlank() }?.let { MarkdownText(it) }
 
-        options.forEachIndexed { ordinal, option ->
+        options.forEach { option ->
             OptionRow(
-                ordinal = ordinal + 1,
                 option = option,
                 selected = option.label in draft.selected,
                 multiSelect = multiSelect,
@@ -520,14 +540,13 @@ internal fun Modifier.scrollEdgeCue(scroll: ScrollState, fade: Color, rule: Colo
 /** One offered choice: its marker, its label without the recommendation suffix, its description. */
 @Composable
 private fun OptionRow(
-    ordinal: Int,
     option: AskUserQuestionOption,
     selected: Boolean,
     multiSelect: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val display = remember(option.label) { parseRecommendedLabel(option.label) }
     Surface(
@@ -537,9 +556,9 @@ private fun OptionRow(
                 haptics.selection()
                 onClick()
             },
-        shape = DsShapes.menu,
-        color = if (selected) colors.accentTertiary else Color.Transparent,
-        border = BorderStroke(1.dp, if (selected) colors.accent else colors.borderL3),
+        shape = MaterialTheme.shapes.medium,
+        color = if (selected) scheme.primaryContainer else Color.Transparent,
+        border = BorderStroke(1.dp, if (selected) scheme.primary else scheme.outlineVariant),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -548,7 +567,7 @@ private fun OptionRow(
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            OptionMarker(ordinal = ordinal, selected = selected, multiSelect = multiSelect)
+            OptionMarker(selected = selected, multiSelect = multiSelect, enabled = enabled)
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -559,52 +578,33 @@ private fun OptionRow(
                 ) {
                     Text(
                         display.display,
-                        style = DsType.base16Strong.copy(textDirection = TextDirection.Content),
-                        color = if (selected) colors.accent else colors.labelPrimary,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium).copy(textDirection = TextDirection.Content),
+                        color = if (selected) scheme.onPrimaryContainer else scheme.onSurface,
                         modifier = Modifier.weight(1f, fill = false),
                     )
                     if (display.recommended) {
                         Text(
                             stringResource(Res.string.questions_recommended),
-                            style = DsType.small13,
-                            color = colors.accent,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (selected) scheme.onPrimaryContainer else scheme.primary,
                         )
                     }
                 }
                 option.description?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, style = DsType.small13.copy(textDirection = TextDirection.Content), color = colors.labelTertiary)
+                    Text(it, style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Content), color = scheme.onSurfaceVariant)
                 }
             }
         }
     }
 }
 
-/** The ordinal badge of a single choice, or the check box of a multiple one. */
+/** The Material 3 radio button of a single choice, or check box of a multiple one. */
 @Composable
-private fun OptionMarker(ordinal: Int, selected: Boolean, multiSelect: Boolean) {
-    val colors = DsTheme.colors
-    Surface(
-        modifier = Modifier.size(22.dp),
-        shape = if (multiSelect) DsShapes.chip else CircleShape,
-        color = if (selected) colors.accent else Color.Transparent,
-        border = BorderStroke(1.dp, if (selected) colors.accent else colors.borderL3),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            if (selected) {
-                Icon(
-                    DsIcons.Check,
-                    contentDescription = null,
-                    tint = colors.onAccent,
-                    modifier = Modifier.size(14.dp),
-                )
-            } else {
-                Text(
-                    ordinal.toString(),
-                    style = DsType.caption11,
-                    color = colors.labelTertiary,
-                )
-            }
-        }
+private fun OptionMarker(selected: Boolean, multiSelect: Boolean, enabled: Boolean = true) {
+    if (multiSelect) {
+        Checkbox(checked = selected, onCheckedChange = null, enabled = enabled)
+    } else {
+        RadioButton(selected = selected, onClick = null, enabled = enabled)
     }
 }
 
@@ -628,7 +628,7 @@ private fun CustomAnswerField(
     onValueChange: (String) -> Unit,
     onContinue: () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val requester = remember { BringIntoViewRequester() }
     var focused by remember { mutableStateOf(false) }
     // Taking focus raises the keyboard, and the keyboard shrinks the card's viewport a moment later.
@@ -640,21 +640,20 @@ private fun CustomAnswerField(
             requester.bringIntoView()
         }
     }
-    TextField(
+    OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = Modifier
             .fillMaxWidth()
             .bringIntoViewRequester(requester)
-            .onFocusChanged { focused = it.isFocused }
-            .inkFieldFrame(),
-        shape = DsShapes.control,
+            .onFocusChanged { focused = it.isFocused },
+        shape = MaterialTheme.shapes.medium,
         enabled = enabled,
         placeholder = {
             Text(
                 stringResource(Res.string.questions_custom_placeholder),
-                style = DsType.std14,
-                color = colors.labelCaption,
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
             )
         },
         leadingIcon = if (!hasOptions) {
@@ -662,12 +661,12 @@ private fun CustomAnswerField(
         } else {
             {
                 if (multiSelect) {
-                    OptionMarker(ordinal = 0, selected = value.isNotBlank(), multiSelect = true)
+                    OptionMarker(selected = value.isNotBlank(), multiSelect = true, enabled = enabled)
                 } else {
                     Icon(
                         DsIcons.EditFilled,
                         contentDescription = null,
-                        tint = colors.labelTertiary,
+                        tint = scheme.onSurfaceVariant,
                         modifier = Modifier.size(16.dp),
                     )
                 }
@@ -683,16 +682,6 @@ private fun CustomAnswerField(
         keyboardActions = KeyboardActions(
             onDone = { onContinue() },
             onNext = { onContinue() },
-        ),
-        // The same Ink plate as every other input: bgLayer2, a 12dp corner, and the outline from
-        // `inkFieldFrame` rather than Material's underline.
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = colors.bgLayer2,
-            unfocusedContainerColor = colors.bgLayer2,
-            disabledContainerColor = colors.bgLayer1,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            disabledIndicatorColor = Color.Transparent,
         ),
     )
 }
@@ -710,49 +699,51 @@ private fun QuestionFooter(
     onSkip: () -> Unit,
     onContinue: () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     feedback?.let {
-        Text(it, style = DsType.caption11, color = colors.error)
+        Text(it, style = MaterialTheme.typography.labelSmall, color = scheme.error)
     }
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (count > 1) {
-            DsIconButton(
-                icon = DsIcons.KeyboardArrowLeft,
-                contentDescription = stringResource(Res.string.questions_nav_previous),
-                onClick = onPrevious,
-                enabled = index > 0 && !busy,
-                iconSize = 18.dp,
-            )
-            DsIconButton(
-                icon = DsIcons.ChevronRight,
-                contentDescription = stringResource(Res.string.questions_nav_next),
-                onClick = onNext,
-                enabled = index < count - 1 && !busy,
-                iconSize = 18.dp,
-            )
+            IconButton(onClick = onPrevious, enabled = index > 0 && !busy) {
+                Icon(
+                    DsIcons.KeyboardArrowLeft,
+                    contentDescription = stringResource(Res.string.questions_nav_previous),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            IconButton(onClick = onNext, enabled = index < count - 1 && !busy) {
+                Icon(
+                    DsIcons.ChevronRight,
+                    contentDescription = stringResource(Res.string.questions_nav_next),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
         Spacer(Modifier.weight(1f))
-        DsButton(
-            text = stringResource(Res.string.questions_skip),
+        OutlinedButton(
             onClick = onSkip,
             enabled = !busy,
-            variant = DsButtonVariant.Outline,
-            size = DsButtonSize.Small,
-        )
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            Text(stringResource(Res.string.questions_skip))
+        }
         Spacer(Modifier.width(8.dp))
-        DsButton(
-            text = when {
-                busy -> stringResource(Res.string.questions_submitting)
-                index < count - 1 -> stringResource(Res.string.questions_next)
-                else -> stringResource(Res.string.questions_submit)
-            },
+        Button(
             onClick = onContinue,
             enabled = canContinue && !busy,
-            variant = DsButtonVariant.Primary,
-            size = DsButtonSize.Small,
-        )
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            Text(
+                when {
+                    busy -> stringResource(Res.string.questions_submitting)
+                    index < count - 1 -> stringResource(Res.string.questions_next)
+                    else -> stringResource(Res.string.questions_submit)
+                },
+            )
+        }
     }
 }

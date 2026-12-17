@@ -454,7 +454,7 @@
     <string name="ink_chat_steer_hint">وجّه الوكيل…</string>
     <string name="ink_chat_streaming">يكتب</string>
     <string name="ink_chat_today">اليوم</string>
-    <string name="ink_chat_workspaces">المشاريع</string>
+    <string name="ink_chat_workspaces">مساحات العمل</string>
     <string name="ink_chat_yesterday">أمس</string>
     <string name="ink_panel_permission_full_desc">كل شيء على الحاسوب. بلا طلبات موافقة.</string>
     <string name="ink_panel_permission_readonly_desc">قراءة الملفات والإجابة. لا يتغيّر شيء.</string>

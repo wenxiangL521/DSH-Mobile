@@ -2,11 +2,22 @@ package com.labteto.dshmobile.ui.screens.main
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,16 +93,10 @@ import com.labteto.dshmobile.core.session.SubagentNode
 import com.labteto.dshmobile.core.session.ToolCallNode
 import com.labteto.dshmobile.core.session.ToolResultNode
 import com.labteto.dshmobile.ui.components.DisclosureRow
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonSize
-import com.labteto.dshmobile.ui.components.DsButtonVariant
-import com.labteto.dshmobile.ui.components.DsDialog
 import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.components.StateDot
 import com.labteto.dshmobile.ui.components.StateDotState
 import com.labteto.dshmobile.ui.components.rememberCopier
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 
 /** A control tool's row title, in the reader's language. */
 @Composable
@@ -129,16 +134,17 @@ fun toolTitleText(title: ToolTitle): String = stringResource(
  */
 @Composable
 fun ToolFailureLine(failure: ToolFailure) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
+    val caption = MaterialTheme.typography.labelSmall
     Column(Modifier.padding(start = 26.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         when (failure) {
-            ToolFailure.Interrupted -> Text(stringResource(Res.string.chat_tool_stopped), style = DsType.caption11, color = colors.warnLabel)
+            ToolFailure.Interrupted -> Text(stringResource(Res.string.chat_tool_stopped), style = caption, color = scheme.tertiary)
             is ToolFailure.Denied -> {
-                Text(stringResource(permissionDenialText(failure.denial)), style = DsType.caption11, color = colors.error)
+                Text(stringResource(permissionDenialText(failure.denial)), style = caption, color = scheme.error)
                 if (failure.denial == PermissionDenial.AutoReviewRejected) {
                     // Auto review's reason is the harness's own text.
                     failure.reason?.let {
-                        LabeledTechnicalText(stringResource(Res.string.chat_tool_reason_label), it, DsType.caption11, colors.labelTertiary)
+                        LabeledTechnicalText(stringResource(Res.string.chat_tool_reason_label), it, caption, scheme.onSurfaceVariant)
                     }
                 }
             }
@@ -148,9 +154,9 @@ fun ToolFailureLine(failure: ToolFailure) {
             is ToolFailure.Failed -> {
                 val message = failure.message
                 if (message != null) {
-                    LabeledTechnicalText(stringResource(Res.string.chat_tool_failed_label), message, DsType.caption11, colors.error)
+                    LabeledTechnicalText(stringResource(Res.string.chat_tool_failed_label), message, caption, scheme.error)
                 } else {
-                    Text(stringResource(Res.string.chat_tool_failed), style = DsType.caption11, color = colors.error)
+                    Text(stringResource(Res.string.chat_tool_failed), style = caption, color = scheme.error)
                 }
             }
         }
@@ -166,7 +172,7 @@ fun ToolFailureLine(failure: ToolFailure) {
  */
 @Composable
 fun TurnFailureRow(code: String?, message: String?, onRetry: (suspend () -> Boolean)? = null) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     var open by remember(code, message) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     // One tap is one request. An accepted one starts a turn, which takes the button away; a
@@ -178,8 +184,8 @@ fun TurnFailureRow(code: String?, message: String?, onRetry: (suspend () -> Bool
             Spacer(Modifier.width(6.dp))
             Text(
                 stringResource(Res.string.chat_error_turn) + " · " + stringResource(turnFailureText(turnFailureOf(code))),
-                style = DsType.small13,
-                color = colors.error,
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.error,
             )
         }
         val providerMessage = message?.trim()?.takeIf { it.isNotEmpty() }
@@ -194,27 +200,27 @@ fun TurnFailureRow(code: String?, message: String?, onRetry: (suspend () -> Bool
                     // The provider's message and code are English text from outside the app: one
                     // left-to-right paragraph each, never mixed into a translated sentence.
                     providerMessage?.let {
-                        Text(it, style = DsType.caption11.copy(textDirection = TextDirection.Ltr), color = colors.labelTertiary)
+                        Text(it, style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Ltr), color = scheme.onSurfaceVariant)
                     }
                     code?.let {
-                        LabeledTechnicalText(stringResource(Res.string.chat_turn_error_code_label), it, DsType.caption11, colors.labelTertiary)
+                        LabeledTechnicalText(stringResource(Res.string.chat_turn_error_code_label), it, MaterialTheme.typography.labelSmall, scheme.onSurfaceVariant)
                     }
                 }
             }
         }
         if (onRetry != null) {
-            DsButton(
-                text = stringResource(Res.string.common_retry),
+            OutlinedButton(
                 onClick = {
                     asked = true
                     scope.launch { if (!onRetry()) asked = false }
                 },
                 enabled = !asked,
-                variant = DsButtonVariant.Outline,
-                size = DsButtonSize.Small,
-                icon = FeatherIcons.RefreshCw,
                 modifier = Modifier.padding(top = 4.dp),
-            )
+            ) {
+                Icon(FeatherIcons.RefreshCw, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(Res.string.common_retry), style = MaterialTheme.typography.labelLarge)
+            }
         }
     }
 }
@@ -283,18 +289,24 @@ private val RAW_JSON = kotlinx.serialization.json.Json {
 @Composable
 fun RawJsonDialog(json: String, onDismiss: () -> Unit) {
     val copy = rememberCopier()
-    DsDialog(
-        title = stringResource(Res.string.chat_tool_raw_title),
-        onDismiss = onDismiss,
-        body = { JsonCode(technicalDisplay(json)) },
-        actions = {
-            DsButton(text = stringResource(Res.string.common_close), onClick = onDismiss, variant = DsButtonVariant.Ghost)
-            Spacer(Modifier.width(8.dp))
-            DsButton(
-                text = stringResource(Res.string.tool_output_copy_raw),
-                onClick = { copy(json); onDismiss() },
-                variant = DsButtonVariant.Info,
-            )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.chat_tool_raw_title), style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) { JsonCode(technicalDisplay(json)) }
+        },
+        confirmButton = {
+            Button(onClick = { copy(json); onDismiss() }) {
+                Text(stringResource(Res.string.tool_output_copy_raw))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_close)) }
         },
     )
 }

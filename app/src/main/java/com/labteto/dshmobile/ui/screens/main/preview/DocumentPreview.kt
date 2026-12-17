@@ -1,5 +1,7 @@
 package com.labteto.dshmobile.ui.screens.main.preview
 
+import androidx.compose.ui.unit.dp
+
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,7 +23,6 @@ import com.labteto.dshmobile.ui.components.rememberCopier
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
 import com.labteto.dshmobile.ui.screens.main.ComposerKey
 import com.labteto.dshmobile.ui.screens.main.PreviewTab
-import com.labteto.dshmobile.ui.theme.DsSpacing
 import kotlinx.coroutines.launch
 
 /**
@@ -83,7 +84,7 @@ internal fun DocumentPreview(
         onClose = onClose,
     )
 
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PreviewHeader(tab, actions, commands)
         PreviewBody(
             store = store,

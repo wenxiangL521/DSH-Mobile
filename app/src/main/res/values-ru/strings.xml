@@ -25,6 +25,7 @@
     <string name="connect_auto_last">Переподключаться к последнему использованному harness</string>
     <string name="connect_auto_lan">Автоподключение к обнаруженному harness по Wi-Fi</string>
     <string name="connect_auto_loopback">Автоподключение к harness на этом устройстве</string>
+    <string name="connect_auto_relay">Автоподключение к сопряжённому реле по Wi-Fi</string>
     <string name="connect_harness_home">Домашний каталог %1$s</string>
     <string name="connect_protocol_baseline">Протокол %1$s</string>
     <string name="connect_sign_in">Войти</string>

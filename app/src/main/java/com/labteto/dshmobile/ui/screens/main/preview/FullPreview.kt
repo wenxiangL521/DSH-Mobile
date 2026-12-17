@@ -1,5 +1,10 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.labteto.dshmobile.ui.screens.main.preview
 
+import androidx.compose.ui.unit.dp
+
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -12,6 +17,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -28,14 +38,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.data.SessionStore
-import com.labteto.dshmobile.ui.components.DsFullScreenDialog
-import com.labteto.dshmobile.ui.components.DsIconButton
 import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.screens.main.ComposerKey
 import com.labteto.dshmobile.ui.screens.main.PreviewTab
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
 import kotlinx.coroutines.launch
 
 /** What only the full-screen viewer keeps: the zoom, the find bar, and the PDF list and zoom. */
@@ -53,7 +58,7 @@ internal class ViewerState(tab: PreviewTab) {
 }
 
 /**
- * The file on its own screen: a [DsFullScreenDialog] with a top bar (back, who the file is, save,
+ * The file on its own screen: a [Surface] with a top bar (back, who the file is, save,
  * overflow), a row of tools that fit the kind of file, the mode toggle, and the file filling the
  * rest. Back closes find first, then the viewer.
  *
@@ -70,29 +75,26 @@ internal fun FullPreview(
     commands: FileCommands,
     onDismiss: () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val viewer = remember(tab) { ViewerState(tab) }
     val back = {
         if (viewer.findOpen) viewer.closeFind() else onDismiss()
     }
-    DsFullScreenDialog(onDismissRequest = back) {
+    BackHandler(enabled = true, onBack = back)
+    Surface(modifier = Modifier.fillMaxSize(), color = colors.background) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = DsSpacing.small, vertical = DsSpacing.tiny),
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DsIconButton(
-                icon = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.common_back),
-                onClick = back,
-            )
-            FileIdentity(tab, Modifier.weight(1f).padding(horizontal = DsSpacing.xsmall), showFolder = false)
-            DsIconButton(
-                icon = PreviewIcons.Download,
-                contentDescription = stringResource(R.string.preview_save_copy),
-                onClick = actions.onSave,
-                enabled = actions.canSave && !actions.saving,
-            )
-            FileMenu(commands, includeClose = false, tint = colors.labelSecondary)
+            IconButton(onClick = back) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+            }
+            FileIdentity(tab, Modifier.weight(1f).padding(horizontal = 6.dp), showFolder = false)
+            IconButton(onClick = actions.onSave, enabled = actions.canSave && !actions.saving) {
+                Icon(PreviewIcons.Download, contentDescription = stringResource(R.string.preview_save_copy))
+            }
+            FileMenu(commands, includeClose = false, tint = colors.onSurfaceVariant)
         }
         val type = tab.type
         if (type != null) {
@@ -100,13 +102,13 @@ internal fun FullPreview(
             val codeFace = type.isText && tab.text != null && usesCodeView(type.kind, tab.mode)
             AnimatedVisibility(
                 visible = viewer.findOpen && codeFace,
-                enter = fadeIn(DsAnimations.fade) + expandVertically(DsAnimations.expand),
-                exit = fadeOut(DsAnimations.fade) + shrinkVertically(DsAnimations.expand),
+                enter = fadeIn(androidx.compose.animation.core.tween(200)) + expandVertically(androidx.compose.animation.core.tween(200)),
+                exit = fadeOut(androidx.compose.animation.core.tween(200)) + shrinkVertically(androidx.compose.animation.core.tween(200)),
             ) {
                 FindBar(
                     viewer.find,
                     partial = !tab.eof,
-                    modifier = Modifier.padding(horizontal = DsSpacing.comfortable, vertical = DsSpacing.tiny),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
         }
@@ -120,6 +122,7 @@ internal fun FullPreview(
             viewer = viewer,
             modifier = Modifier.weight(1f).fillMaxWidth(),
         )
+        }
     }
 }
 
@@ -136,80 +139,50 @@ private fun ViewerTools(tab: PreviewTab, type: FileType, viewer: ViewerState, on
         Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = DsSpacing.small),
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.tiny),
+            .padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (codeFace) {
-            DsIconButton(
-                icon = FeatherIcons.Search,
-                contentDescription = stringResource(R.string.preview_find),
-                onClick = { if (viewer.findOpen) viewer.closeFind() else viewer.findOpen = true },
-                selected = viewer.findOpen,
-            )
-            DsIconButton(
-                icon = PreviewIcons.Wrap,
-                contentDescription = stringResource(R.string.preview_wrap),
-                onClick = { tab.wrap = !tab.wrap },
-                selected = tab.wrap,
-            )
-            DsIconButton(
-                icon = PreviewIcons.Hash,
-                contentDescription = stringResource(R.string.preview_line_numbers),
-                onClick = { tab.numbers = !tab.numbers },
-                selected = tab.numbers,
-            )
+            IconButton(onClick = { if (viewer.findOpen) viewer.closeFind() else viewer.findOpen = true }) {
+                Icon(FeatherIcons.Search, contentDescription = stringResource(R.string.preview_find), tint = if (viewer.findOpen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            IconButton(onClick = { tab.wrap = !tab.wrap }) {
+                Icon(PreviewIcons.Wrap, contentDescription = stringResource(R.string.preview_wrap), tint = if (tab.wrap) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            IconButton(onClick = { tab.numbers = !tab.numbers }) {
+                Icon(PreviewIcons.Hash, contentDescription = stringResource(R.string.preview_line_numbers), tint = if (tab.numbers) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         if (type.isText && onCopy != null) {
-            DsIconButton(
-                icon = Icons.Outlined.ContentCopy,
-                contentDescription = stringResource(R.string.ink_files_copy_contents),
-                onClick = onCopy,
-                enabled = tab.text != null,
-            )
+            IconButton(onClick = onCopy, enabled = tab.text != null) {
+                Icon(Icons.Outlined.ContentCopy, contentDescription = stringResource(R.string.ink_files_copy_contents))
+            }
         }
         if (type.kind == PreviewKind.Image) {
-            DsIconButton(
-                icon = PreviewIcons.ZoomOut,
-                contentDescription = stringResource(R.string.preview_zoom_out),
-                onClick = { scope.launch { zoom.zoomBy(1f / 1.6f) } },
-            )
-            DsIconButton(
-                icon = PreviewIcons.ZoomIn,
-                contentDescription = stringResource(R.string.preview_zoom_in),
-                onClick = { scope.launch { zoom.zoomBy(1.6f) } },
-            )
-            DsIconButton(
-                icon = if (zoom.fill) PreviewIcons.Fit else PreviewIcons.Fill,
-                contentDescription = stringResource(if (zoom.fill) R.string.preview_fit else R.string.preview_fill),
-                onClick = zoom::toggleFill,
-            )
+            IconButton(onClick = { scope.launch { zoom.zoomBy(1f / 1.6f) } }) {
+                Icon(PreviewIcons.ZoomOut, contentDescription = stringResource(R.string.preview_zoom_out))
+            }
+            IconButton(onClick = { scope.launch { zoom.zoomBy(1.6f) } }) {
+                Icon(PreviewIcons.ZoomIn, contentDescription = stringResource(R.string.preview_zoom_in))
+            }
+            IconButton(onClick = zoom::toggleFill) {
+                Icon(if (zoom.fill) PreviewIcons.Fit else PreviewIcons.Fill, contentDescription = stringResource(if (zoom.fill) R.string.preview_fit else R.string.preview_fill))
+            }
         }
         if (type.kind == PreviewKind.Pdf) {
-            DsIconButton(
-                icon = PreviewIcons.ChevronUp,
-                contentDescription = stringResource(R.string.preview_prev_page),
-                onClick = { scope.launch { pdf.list.animateScrollToItem((pdf.page - 1).coerceAtLeast(0)) } },
-                enabled = pdf.page > 0,
-            )
-            DsIconButton(
-                icon = PreviewIcons.ChevronDown,
-                contentDescription = stringResource(R.string.preview_next_page),
-                onClick = { scope.launch { pdf.list.animateScrollToItem((pdf.page + 1).coerceAtMost((pdf.pages - 1).coerceAtLeast(0))) } },
-                enabled = pdf.page + 1 < pdf.pages,
-            )
-            DsIconButton(
-                icon = PreviewIcons.ZoomOut,
-                contentDescription = stringResource(R.string.preview_zoom_out),
-                onClick = { pdf.zoomBy(1f / 1.5f) },
-                enabled = pdf.zoom > 1f,
-            )
-            DsIconButton(
-                icon = PreviewIcons.ZoomIn,
-                contentDescription = stringResource(R.string.preview_zoom_in),
-                onClick = { pdf.zoomBy(1.5f) },
-                enabled = pdf.zoom < 4f,
-            )
+            IconButton(onClick = { scope.launch { pdf.list.animateScrollToItem((pdf.page - 1).coerceAtLeast(0)) } }, enabled = pdf.page > 0) {
+                Icon(PreviewIcons.ChevronUp, contentDescription = stringResource(R.string.preview_prev_page))
+            }
+            IconButton(onClick = { scope.launch { pdf.list.animateScrollToItem((pdf.page + 1).coerceAtMost((pdf.pages - 1).coerceAtLeast(0))) } }, enabled = pdf.page + 1 < pdf.pages) {
+                Icon(PreviewIcons.ChevronDown, contentDescription = stringResource(R.string.preview_next_page))
+            }
+            IconButton(onClick = { pdf.zoomBy(1f / 1.5f) }, enabled = pdf.zoom > 1f) {
+                Icon(PreviewIcons.ZoomOut, contentDescription = stringResource(R.string.preview_zoom_out))
+            }
+            IconButton(onClick = { pdf.zoomBy(1.5f) }, enabled = pdf.zoom < 4f) {
+                Icon(PreviewIcons.ZoomIn, contentDescription = stringResource(R.string.preview_zoom_in))
+            }
         }
     }
 }

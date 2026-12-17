@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.labteto.dshmobile.ui.screens.harnesssettings
 
 import androidx.compose.foundation.layout.Arrangement
@@ -8,10 +10,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -25,11 +36,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -54,21 +66,10 @@ import com.labteto.dshmobile.core.wire.DshApiClient
 import com.labteto.dshmobile.data.HarnessFeature
 import com.labteto.dshmobile.data.SessionStore
 import com.labteto.dshmobile.models.sendsInClear
-import com.labteto.dshmobile.ui.components.DsCard
-import com.labteto.dshmobile.ui.components.SectionHeader
 import com.labteto.dshmobile.ui.components.SecureContent
-import com.labteto.dshmobile.ui.components.clickable
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.components.skeleton
 import com.labteto.dshmobile.ui.LocalSessionStore
-import com.labteto.dshmobile.ui.screens.main.FeatureAction
-import com.labteto.dshmobile.ui.screens.main.FeatureDiagnostics
-import com.labteto.dshmobile.ui.screens.main.FeaturePage
 import com.labteto.dshmobile.ui.screens.models.Notice
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
@@ -89,30 +90,39 @@ private class StoreSettingsPort(
 /** The row in Settings that opens the area: what is in it, and a chevron. */
 @Composable
 fun HarnessSettingsRow(onOpen: () -> Unit) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
-    Row(
-        Modifier
+    ListItem(
+        modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = DsSpacing.touchTarget)
-            .clip(DsShapes.row)
+            .heightIn(min = 48.dp)
             .clickable(role = Role.Button) {
                 haptics.tap()
                 onOpen()
             },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(stringResource(R.string.hs_entry_summary), Modifier.weight(1f), style = DsType.std14, color = colors.labelSecondary)
-        // The arrow mirrors in right-to-left languages.
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.labelTertiary)
-    }
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = {
+            Text(
+                stringResource(R.string.hs_entry_summary),
+                style = MaterialTheme.typography.bodyLarge,
+                color = scheme.onSurface,
+            )
+        },
+        trailingContent = {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = scheme.onSurfaceVariant,
+            )
+        },
+    )
 }
 
 /**
  * Harness settings: the namespaces the connected harness describes, each as a page, with the five
- * the app knows (web search, shell, subagents, agent loop, session log) first and in the app's own
- * words. One controller serves the list and every page opened from it, so a page opens on what the
- * list already read.
+ * the app knows (web search, shell, subagents, agent loop, session log) grouped as Tools, Agent and
+ * Data, the DeepSeek account on its own, and other namespaces under More. One controller serves the
+ * list and every page opened from it, so a page opens on what the list already read.
  */
 @Composable
 fun HarnessSettingsScreen(onClose: () -> Unit) {
@@ -123,31 +133,23 @@ fun HarnessSettingsScreen(onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     val cleartext = connection.host?.sendsInClear() == true
     val hostLabel = connection.host?.displayAddress.orEmpty()
-    // Keyed on the client too: a reconnect hands out a new one, and the old one's socket is gone.
     val controller = remember(host, api) {
         api?.let { HarnessSettingsController(StoreSettingsPort(store, it), scope, cleartext) }
     }
     LaunchedEffect(controller) { controller?.load() }
 
-    // DeepSeek sign-in is not a settings namespace: its state is the harness's account calls. One controller
-    // per harness, not per connection, so a sign-in on screen survives the socket being replaced while the
-    // app is in the browser; its port looks the current client up at each call.
     val accountController = remember(host) {
         host?.let {
             AccountController(
                 StoreAccountPort(store, it), scope,
-                // The chat usage card shows this account's balance: have it read again now rather than on its own timer.
                 onSignInChanged = { scope.launch { store.refreshQuota(recheck = true) } },
             )
         }
     }
-    // Where the browser can be sent back to: only a harness on this phone's own loopback can be signed in from the phone.
     val route = remember(connection.host) {
         connection.host?.let { signInRoute(it.host, it.port, it.useTls, it.basePath, it.isRelay) } ?: SignInRoute.OnHarnessComputer
     }
     LaunchedEffect(accountController) { accountController?.load() }
-    // A reconnect hands out a new client: read the account again, which is also what finishes a sign-in
-    // that was done while the app was away and the socket dropped.
     LaunchedEffect(api) { if (api != null) accountController?.refresh() }
     LaunchedEffect(accountController) {
         if (accountController == null) return@LaunchedEffect
@@ -155,16 +157,8 @@ fun HarnessSettingsScreen(onClose: () -> Unit) {
             if (event == "deepseek-account/session-expired") accountController.onSessionExpired()
         }
     }
-    // The page that is open survives the settings controller being replaced and the activity being
-    // recreated (text size, display size, theme or language changed while it is open), as the Plugins
-    // page does. Only the page's key is kept: nothing typed is saved, so a key entry comes back closed
-    // and empty (see SecretControl). Kept per harness: [openedFor] is the one the area was open for, which
-    // stands in while the connection comes back, and a different harness starts afresh on the list.
     val openedFor = rememberSaveable { mutableStateOf(host) }.value
     val stateHost = host ?: openedFor
-    // True when this page came back from saved state rather than being opened just now. A page brought
-    // back by a process restart finds no harness connected (the app does not reconnect while Settings
-    // is in front) and would only say it is offline, so it closes; one opened offline stays as before.
     var composedBefore by rememberSaveable { mutableStateOf(false) }
     val restored = remember { composedBefore }
     SideEffect { composedBefore = true }
@@ -177,15 +171,10 @@ fun HarnessSettingsScreen(onClose: () -> Unit) {
         if (controller == null) return@LaunchedEffect
         store.hostEvents.collect { (event, args) ->
             when (event) {
-                // A bundle was switched on or off (a module such as web search or the shell sandbox came
-                // or went), and the namespaces the harness describes went with it: read the list again.
                 "plugin-manager/changed" -> {
                     controller.load()
-                    // The account calls come and go with the account plugin: the Account page is offered or dropped from what they answer.
                     accountController?.refresh()
                 }
-                // Another client saved a namespace: read it again. The harness announces our own writes
-                // too, and the controller tells them apart by revision.
                 "settings/document-updated" -> {
                     val ns = (args.getOrNull(0) as? JsonPrimitive)?.contentOrNull ?: return@collect
                     val revision = (args.getOrNull(1) as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: return@collect
@@ -195,83 +184,141 @@ fun HarnessSettingsScreen(onClose: () -> Unit) {
         }
     }
 
-    FeaturePage(
+    val state = controller?.state?.collectAsStateWithLifecycle()?.value
+    val accountState = accountController?.state?.collectAsStateWithLifecycle()?.value
+    val accountOffered = accountController != null && accountState?.phase != AccountPhase.Unavailable
+    val pages = state?.pages.orEmpty()
+    LaunchedEffect(accountOffered) { if (!accountOffered && openKey == SettingsPage.Account.key) openKey = null }
+
+    if (accountController != null && accountOffered && openKey == SettingsPage.Account.key) {
+        AccountPageScreen(accountController, route, onClose = { openKey = null })
+        return
+    }
+    val openPage = pages.firstOrNull { it.key == openKey }
+    if (openPage != null && controller != null) {
+        HarnessSettingsPageScreen(openPage, controller, hostLabel, onClose = { openKey = null })
+        return
+    }
+
+    SettingsPageFrame(
         title = stringResource(R.string.hs_title),
         subtitle = stringResource(R.string.hs_intro),
         onClose = onClose,
-        onRefresh = controller?.let {
+        onRefresh = if (controller != null) {
             {
-                it.load()
+                controller.load()
                 accountController?.refresh()
             }
+        } else {
+            null
         },
     ) {
         if (controller == null) {
             Notice(stringResource(R.string.common_offline), warning = true)
-        } else {
-            val state by controller.state.collectAsStateWithLifecycle()
-            SettingsAreaBody(state, controller, accountController, route, hostLabel, openKey) { openKey = it }
+        } else if (state != null) {
+            SettingsAreaList(
+                state = state,
+                controller = controller,
+                accountOffered = accountOffered,
+                accountSummary = stringResource(R.string.acct_summary),
+                onOpen = { openKey = it.key },
+            )
         }
     }
 }
 
 @Composable
-private fun SettingsAreaBody(
+private fun SettingsAreaList(
     state: HarnessSettingsState,
     controller: HarnessSettingsController,
-    account: AccountController?,
-    route: SignInRoute,
-    hostLabel: String,
-    openKey: String?,
-    onOpen: (String?) -> Unit,
+    accountOffered: Boolean,
+    accountSummary: String,
+    onOpen: (SettingsPage) -> Unit,
 ) {
-    val pages = remember(state.namespaces, state.writable) { state.pages }
-    // The Account page is offered until the harness has said it has no account calls (an older one, or its
-    // account plugin is off). Its own state decides, so a harness that cannot describe settings still has it.
-    val accountState = account?.state?.collectAsStateWithLifecycle()?.value
-    val accountOffered = account != null && accountState?.phase != AccountPhase.Unavailable
+    val pages = state.pages
     val accountPages = if (accountOffered) listOf(SettingsPage.Account) else emptyList()
-    LaunchedEffect(accountOffered) { if (!accountOffered && openKey == SettingsPage.Account.key) onOpen(null) }
-
     when (val phase = state.phase) {
         SettingsPhase.Loading -> SettingsSkeleton()
         SettingsPhase.Unsupported -> {
             Notice(stringResource(R.string.hs_unsupported), warning = false)
-            if (accountPages.isNotEmpty()) PageList(accountPages) { onOpen(it.key) }
+            if (accountPages.isNotEmpty()) {
+                PageGroupSection(null)
+                PageList(accountPages, accountSummary) { onOpen(it) }
+            }
         }
         is SettingsPhase.Failed -> {
-            // The app's usual load failure: a sentence, Retry, and the harness's own words folded away.
-            DsCard {
-                Text(stringResource(R.string.ux_a_load_error), color = DsTheme.colors.error, style = DsType.std14)
-                FeatureAction(stringResource(R.string.common_retry)) { controller.load() }
-                FeatureDiagnostics(failureDetail(phase))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                ),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.ux_a_load_error),
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    SettingsButton(stringResource(R.string.common_retry), onClick = { controller.load() })
+                    SettingsDiagnostics(failureDetail(phase))
+                }
             }
         }
         SettingsPhase.Ready -> {
             if (!state.writable) Notice(stringResource(R.string.hs_read_only), warning = false)
             RefreshNotice(state, controller)
             if (pages.isEmpty() && accountPages.isEmpty()) {
-                Text(stringResource(R.string.hs_empty), style = DsType.std14, color = DsTheme.colors.labelTertiary)
+                Text(
+                    stringResource(R.string.hs_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            val known = accountPages + pages.filter { it !is SettingsPage.Generic }
+            val tools = pages.filter { it == SettingsPage.WebSearch || it == SettingsPage.Shell }
+            val agent = pages.filter { it == SettingsPage.Subagents || it == SettingsPage.AgentLoop }
+            val data = pages.filter { it == SettingsPage.SessionLog }
             val generic = pages.filterIsInstance<SettingsPage.Generic>()
-            if (known.isNotEmpty()) PageList(known) { onOpen(it.key) }
+            if (accountPages.isNotEmpty()) {
+                PageGroupSection(stringResource(R.string.hs_group_account))
+                PageList(accountPages, accountSummary) { onOpen(it) }
+            }
+            if (tools.isNotEmpty()) {
+                PageGroupSection(stringResource(R.string.hs_group_tools))
+                PageList(tools, null) { onOpen(it) }
+            }
+            if (agent.isNotEmpty()) {
+                PageGroupSection(stringResource(R.string.hs_group_agent))
+                PageList(agent, null) { onOpen(it) }
+            }
+            if (data.isNotEmpty()) {
+                PageGroupSection(stringResource(R.string.hs_group_data))
+                PageList(data, null) { onOpen(it) }
+            }
             if (generic.isNotEmpty()) {
-                SectionHeader(stringResource(R.string.hs_section_more))
-                PageList(generic) { onOpen(it.key) }
+                PageGroupSection(stringResource(R.string.hs_section_more))
+                PageList(generic, null) { onOpen(it) }
             }
         }
     }
+}
 
-    if (account != null && accountOffered && openKey == SettingsPage.Account.key) {
-        AccountPageScreen(account, route, onClose = { onOpen(null) })
-    }
-    pages.firstOrNull { it.key == openKey }?.let { page ->
-        HarnessSettingsPageScreen(page, controller, hostLabel, onClose = { onOpen(null) })
+@Composable
+private fun PageGroupSection(title: String?) {
+    if (title != null) {
+        Text(
+            title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 8.dp, start = 4.dp).semantics { heading() },
+        )
     }
 }
 
-/** The harness's own words for a failed first read, for the "Technical details" line. */
+/** The harness's own words for a failed first read. */
 private fun failureDetail(phase: SettingsPhase.Failed): String? = when (val failure = phase.failure) {
     is com.labteto.dshmobile.core.settings.SettingsFailure.Rejected -> failure.detail
     is com.labteto.dshmobile.core.settings.SettingsFailure.Unreachable -> failure.detail
@@ -293,52 +340,74 @@ private fun RefreshNotice(state: HarnessSettingsState, controller: HarnessSettin
 
 @Composable
 private fun SettingsSkeleton() {
-    val colors = DsTheme.colors
     val loading = stringResource(R.string.common_loading)
     Column(
         Modifier.fillMaxWidth().semantics { contentDescription = loading; liveRegion = LiveRegionMode.Polite },
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         repeat(3) {
-            Box(Modifier.fillMaxWidth().height(72.dp).skeleton(colors.bgLayer2, colors.hover, DsShapes.block))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(72.dp)
+                    .padding(vertical = 2.dp),
+            ) {
+                OutlinedCard(
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                    colors = CardDefaults.outlinedCardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    ),
+                ) {}
+            }
         }
     }
 }
 
 @Composable
-private fun PageList(pages: List<SettingsPage>, onOpen: (SettingsPage) -> Unit) {
-    DsCard(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-        pages.forEachIndexed { index, page ->
-            if (index > 0) HorizontalDivider(color = DsTheme.colors.borderL1)
-            val title = pageTitleRes(page)?.let { stringResource(it) } ?: (page as? SettingsPage.Generic)?.let(::genericPageTitle).orEmpty()
-            val summary = pageSummaryRes(page)?.let { stringResource(it) }
-            PageRow(title, summary) { onOpen(page) }
+private fun PageList(pages: List<SettingsPage>, accountSummary: String?, onOpen: (SettingsPage) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    OutlinedCard(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+    ) {
+        Column {
+            pages.forEachIndexed { index, page ->
+                if (index > 0) HorizontalDivider(color = scheme.outlineVariant)
+                val title = pageTitleRes(page)?.let { stringResource(it) } ?: (page as? SettingsPage.Generic)?.let(::genericPageTitle).orEmpty()
+                val summary = if (page == SettingsPage.Account) accountSummary else pageSummaryRes(page)?.let { stringResource(it) }
+                PageRow(title, summary) { onOpen(page) }
+            }
         }
     }
 }
 
 @Composable
 private fun PageRow(title: String, summary: String?, onClick: () -> Unit) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
-    Row(
-        Modifier
+    ListItem(
+        modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clip(DsShapes.row)
             .clickable(role = Role.Button) {
                 haptics.tap()
                 onClick()
-            }
-            .padding(vertical = DsSpacing.small),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny)) {
-            Text(title, style = DsType.rowTitle, color = colors.labelPrimary)
-            summary?.let { Text(it, style = DsType.small13, color = colors.labelTertiary) }
-        }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.labelTertiary)
-    }
+            },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+        },
+        supportingContent = summary?.let {
+            { Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant) }
+        },
+        trailingContent = {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = scheme.onSurfaceVariant,
+            )
+        },
+    )
 }
 
 // ------------------------------------------------------------------------------------- one page
@@ -357,9 +426,7 @@ private fun HarnessSettingsPageScreen(
     val hasSecrets = remember(page, served) { pageHasSecrets(page, state) }
     val restart = remember(page, served) { needsRestart(pageNamespaces(page, served.keys).mapNotNull { served[it] }) }
 
-    // Reopened, a page should not scold for a change nobody is making.
     DisposableEffect(controller) { onDispose { controller.clearFailures() } }
-    // A key saved or removed is felt once; the status line under the field says it in words.
     LaunchedEffect(state.notice) {
         when (state.notice) {
             SettingsNotice.KeySaved, SettingsNotice.KeyRemoved -> {
@@ -370,7 +437,7 @@ private fun HarnessSettingsPageScreen(
         }
     }
 
-    FeaturePage(
+    SettingsPageFrame(
         title = title,
         subtitle = pageSummaryRes(page)?.let { stringResource(it) },
         onClose = onClose,
@@ -379,8 +446,8 @@ private fun HarnessSettingsPageScreen(
         // A key on screen stays out of screenshots, the recents thumbnail and autofill.
         if (hasSecrets) SecureContent()
         if (pageNamespaces(page, served.keys).isEmpty()) {
-            Text(stringResource(R.string.hs_empty), style = DsType.std14, color = DsTheme.colors.labelTertiary)
-            return@FeaturePage
+            Text(stringResource(R.string.hs_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            return@SettingsPageFrame
         }
         if (!state.writable) Notice(stringResource(R.string.hs_read_only), warning = false)
         if (restart) Notice(stringResource(R.string.hs_note_restart), warning = true)

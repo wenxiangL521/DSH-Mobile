@@ -105,4 +105,8 @@
     <string name="hs_fail_rejected">لم يقبل الـ harness ذلك. عادت قيمتك السابقة.</string>
     <string name="hs_fail_conflict">جرى تغيير هذا في مكان آخر. نعرض أحدث قيمة.</string>
     <string name="hs_fail_unreachable">تعذّر الوصول إلى الـ harness. لم يتغير شيء.</string>
+    <string name="hs_group_account">الحساب</string>
+    <string name="hs_group_tools">الأدوات</string>
+    <string name="hs_group_agent">الوكيل</string>
+    <string name="hs_group_data">البيانات</string>
 </resources>

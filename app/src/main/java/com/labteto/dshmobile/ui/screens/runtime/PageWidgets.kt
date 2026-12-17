@@ -5,6 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,9 +19,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.labteto.dshmobile.ui.screens.connect.ConnectButtonVariant
-import com.labteto.dshmobile.ui.screens.connect.DsConnectButton
-import com.labteto.dshmobile.ui.theme.DsSpacing
+import androidx.compose.ui.unit.dp
 
 // Small widgets the Models and API keys screen shares with the built-in harness's pages. They
 // live in `main` because that screen is part of every distribution; the pages that also use them
@@ -56,7 +59,8 @@ internal fun rememberPageVisibility(onClosed: () -> Unit): PageVisibility {
     return page
 }
 
-/** A dialog's two buttons, end-aligned, the confirming one last. */
+/** A dialog's two buttons, end-aligned, the confirming one last, using standard Material 3 buttons. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DialogButtons(
     dismiss: String,
@@ -65,13 +69,22 @@ internal fun DialogButtons(
     onConfirm: () -> Unit,
     danger: Boolean = false,
 ) {
-    @OptIn(ExperimentalLayoutApi::class)
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.small, Alignment.End),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        DsConnectButton(text = dismiss, onClick = onDismiss, variant = ConnectButtonVariant.Ghost)
-        DsConnectButton(text = confirm, onClick = onConfirm, variant = if (danger) ConnectButtonVariant.Danger else ConnectButtonVariant.Primary)
+        TextButton(onClick = onDismiss) { Text(dismiss) }
+        Button(
+            onClick = onConfirm,
+            colors = if (danger) {
+                ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                )
+            } else {
+                ButtonDefaults.buttonColors()
+            },
+        ) { Text(confirm) }
     }
 }

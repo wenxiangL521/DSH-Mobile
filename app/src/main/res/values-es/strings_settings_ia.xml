@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings IA: the seven category titles, their section titles and the archived page title. -->
+<resources>
+
+    <string name="settings_category_connection">Conexión y hosts</string>
+    <string name="settings_category_appearance">Apariencia e interacción</string>
+    <string name="settings_category_models_voice">Modelos y voz</string>
+    <string name="settings_category_extensions">Extensiones y herramientas</string>
+    <string name="settings_category_runtime">Entorno integrado</string>
+    <string name="settings_category_data_updates">Datos y actualizaciones</string>
+    <string name="settings_category_about_support">Acerca de y soporte</string>
+
+    <string name="settings_section_current_host">Host actual</string>
+    <string name="settings_section_auto_connect">Conexión automática</string>
+    <string name="settings_section_background">Segundo plano y notificaciones</string>
+
+    <string name="settings_section_harness_settings">Ajustes del harness</string>
+    <string name="settings_section_theme">Tema y color</string>
+    <string name="settings_section_text_touch">Texto y tacto</string>
+    <string name="settings_section_language">Idioma</string>
+
+    <string name="settings_section_chat_display">Visualización del chat</string>
+    <string name="settings_section_models_api_keys">Modelos y claves de API</string>
+    <string name="settings_section_deepseek_account">Cuenta de DeepSeek</string>
+    <string name="settings_section_balance">Mostrar saldo</string>
+
+    <string name="settings_section_translation_dictation">Traducción y dictado</string>
+    <string name="settings_section_plugins_market">Complementos y mercado</string>
+    <string name="settings_section_addons">Extras</string>
+
+    <string name="settings_section_automations">Automatizaciones</string>
+    <string name="settings_section_builtin_runtime">Harness integrado</string>
+    <string name="settings_section_projects">Proyectos en este teléfono</string>
+    <string name="settings_section_desktop">Desktop</string>
+
+    <string name="settings_section_termux">Otras formas de ejecutar (Termux)</string>
+    <string name="settings_section_session_data">Sesiones y hosts</string>
+    <string name="settings_section_app_updates">Actualizaciones de la app</string>
+    <string name="settings_section_about_version">Acerca de y versión</string>
+
+    <string name="settings_section_support">Soporte</string>
+    <string name="settings_archived_page_title">Sesiones archivadas</string>
+</resources>

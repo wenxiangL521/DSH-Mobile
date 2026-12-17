@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -21,8 +22,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.labteto.dshmobile.ui.theme.Ds
-import com.labteto.dshmobile.ui.theme.DsTheme
 import com.labteto.dshmobile.ui.theme.DshTheme
 
 /** Harness tool run states. */
@@ -34,12 +33,13 @@ fun StateDot(
     state: StateDotState,
     size: Dp = 8.dp,
 ) {
+    val scheme = MaterialTheme.colorScheme
     val color = when (state) {
-        StateDotState.Idle -> DsTheme.colors.labelCaption
-        StateDotState.Running -> DsTheme.colors.accent
-        StateDotState.Done -> DsTheme.colors.success
-        StateDotState.Warning -> DsTheme.colors.warn
-        StateDotState.Error -> DsTheme.colors.error
+        StateDotState.Idle -> scheme.onSurfaceVariant
+        StateDotState.Running -> scheme.primary
+        StateDotState.Done -> scheme.tertiary
+        StateDotState.Warning -> scheme.secondary
+        StateDotState.Error -> scheme.error
     }
     if (state == StateDotState.Running) {
         val transition = rememberInfiniteTransition(label = "stateDot")

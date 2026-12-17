@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings IA: the seven category titles, their section titles and the archived page title. -->
+<resources>
+
+    <string name="settings_category_connection">সংযোগ ও হোস্ট</string>
+    <string name="settings_category_appearance">চেহারা ও মিথস্ক্রিয়া</string>
+    <string name="settings_category_models_voice">মডেল ও ভয়েস</string>
+    <string name="settings_category_extensions">এক্সটেনশন ও সরঞ্জাম</string>
+    <string name="settings_category_runtime">বিল্ট-ইন রানটাইম</string>
+    <string name="settings_category_data_updates">ডেটা ও আপডেট</string>
+    <string name="settings_category_about_support">অ্যাপ সম্পর্কে ও সহায়তা</string>
+
+    <string name="settings_section_current_host">বর্তমান হোস্ট</string>
+    <string name="settings_section_auto_connect">স্বয়ংক্রিয় সংযোগ</string>
+    <string name="settings_section_background">ব্যাকগ্রাউন্ড ও বিজ্ঞপ্তি</string>
+
+    <string name="settings_section_harness_settings">harness-এর সেটিংস</string>
+    <string name="settings_section_theme">থিম ও রং</string>
+    <string name="settings_section_text_touch">লেখা ও স্পর্শ</string>
+    <string name="settings_section_language">ভাষা</string>
+
+    <string name="settings_section_chat_display">চ্যাট প্রদর্শন</string>
+    <string name="settings_section_models_api_keys">মডেল ও API কী</string>
+    <string name="settings_section_deepseek_account">DeepSeek অ্যাকাউন্ট</string>
+    <string name="settings_section_balance">ব্যালেন্স প্রদর্শন</string>
+
+    <string name="settings_section_translation_dictation">অনুবাদ ও ডিকটেশন</string>
+    <string name="settings_section_plugins_market">প্লাগইন ও মার্কেট</string>
+    <string name="settings_section_addons">অ্যাড-অন</string>
+
+    <string name="settings_section_automations">অটোমেশন</string>
+    <string name="settings_section_builtin_runtime">বিল্ট-ইন harness</string>
+    <string name="settings_section_projects">এই ফোনের প্রজেক্ট</string>
+    <string name="settings_section_desktop">Desktop</string>
+
+    <string name="settings_section_termux">চালানোর অন্য উপায় (Termux)</string>
+    <string name="settings_section_session_data">সেশন ও হোস্ট</string>
+    <string name="settings_section_app_updates">অ্যাপের আপডেট</string>
+    <string name="settings_section_about_version">অ্যাপ সম্পর্কে ও সংস্করণ</string>
+
+    <string name="settings_section_support">সহায়তা</string>
+    <string name="settings_archived_page_title">আর্কাইভ করা সেশন</string>
+</resources>

@@ -1,5 +1,11 @@
 package com.labteto.dshmobile.ui.components
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.labteto.dshmobile.ui.theme.DsAnimations
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.shrinkVertically
@@ -56,14 +61,11 @@ import com.labteto.dshmobile.shared.resources.toolcard_title_search
 import com.labteto.dshmobile.shared.resources.toolcard_title_terminal
 import com.labteto.dshmobile.shared.resources.toolcard_title_tool
 import com.labteto.dshmobile.shared.resources.toolcard_title_web
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import com.labteto.dshmobile.ui.theme.DshTheme
 
 /**
- * Collapsible harness tool card: a 24dp [DisclosureRow] header plus a r12
- * code-block card body (codeBlockBg, borderL1) rendered when [expanded].
+ * Collapsible harness tool card: a [DisclosureRow] header plus a Material 3 surface container
+ * body rendered when [expanded].
  */
 @Composable
 fun ToolCard(
@@ -105,8 +107,10 @@ fun ToolCard(
         header()
         AnimatedVisibility(
             visible = expanded && hasBody,
-            enter = fadeIn(DsAnimations.fade) + expandVertically(DsAnimations.expand),
-            exit = fadeOut(DsAnimations.fade) + shrinkVertically(DsAnimations.expand),
+            enter = fadeIn(tween(200, easing = FastOutSlowInEasing)) +
+                expandVertically(tween(220, easing = FastOutSlowInEasing)),
+            exit = fadeOut(tween(150)) +
+                shrinkVertically(tween(220, easing = FastOutSlowInEasing)),
         ) { ToolCardBody(view, actions) }
         return
     }
@@ -205,13 +209,13 @@ private fun diffStats(card: ToolCardView.DiffCard): Triple<Int, Int, Int> =
 
 @Composable
 private fun ToolCardBody(view: ToolCardView, actions: ToolCardActions = ToolCardActions.None) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(DsShapes.block)
-            .background(colors.codeBlockBg)
-            .border(1.dp, colors.borderL1, DsShapes.block)
+            .clip(MaterialTheme.shapes.large)
+            .background(scheme.surfaceContainerLow)
+            .border(1.dp, scheme.outlineVariant, MaterialTheme.shapes.large)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -229,7 +233,7 @@ private fun ToolCardBody(view: ToolCardView, actions: ToolCardActions = ToolCard
 
 @Composable
 private fun TerminalBody(card: ToolCardView.TerminalCard, actions: ToolCardActions = ToolCardActions.None) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val state = when {
         // Stopped is amber like the row's own dot; only a failed call is red.
         card.stopped -> StateDotState.Warning
@@ -246,26 +250,26 @@ private fun TerminalBody(card: ToolCardView.TerminalCard, actions: ToolCardActio
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             card.description?.let {
-                Text(it, style = DsType.mdSmall, color = colors.labelSecondary)
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
             }
             card.cwd?.let {
                 Text(
                     com.labteto.dshmobile.ui.screens.main.technicalDisplay(it),
-                    style = DsType.caption11.copy(fontFamily = DsType.codeFont),
-                    color = colors.labelCaption,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                    color = scheme.onSurfaceVariant,
                 )
             }
             // The command itself, since the header shows its description: a background launch and a
             // failed call have no output under them to say what ran.
             val command = card.title
             if ((card.background || card.cutShort) && card.description != null && !command.isNullOrEmpty()) {
-                CodeText(command, blockId = "cmd", fadeColor = colors.codeBlockBg, modifier = Modifier.fillMaxWidth())
+                CodeText(command, blockId = "cmd", fadeColor = scheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth())
             }
             if (card.background && !card.cutShort) BackgroundJobLine(card, actions)
             // Output does not wrap: build lines and tables keep their columns, and the block scrolls
             // sideways as one piece (or wraps, when the reader asks).
             card.output?.let {
-                CodeText(it, blockId = "out", fadeColor = colors.codeBlockBg, modifier = Modifier.fillMaxWidth())
+                CodeText(it, blockId = "out", fadeColor = scheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth())
             }
             // The status line under the output is a finished call's: while it runs, the header
             // already says so.
@@ -274,11 +278,11 @@ private fun TerminalBody(card: ToolCardView.TerminalCard, actions: ToolCardActio
                 val ok = card.exitCode == 0 && card.signal == null
                 Text(
                     status,
-                    style = DsType.caption11Strong,
-                    color = if (ok) colors.success else colors.error,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                    color = if (ok) scheme.onTertiaryContainer else scheme.onErrorContainer,
                     modifier = Modifier
-                        .clip(DsShapes.pillFull)
-                        .background(if (ok) colors.successTertiary else colors.errorTertiary)
+                        .clip(MaterialTheme.shapes.extraLarge)
+                        .background(if (ok) scheme.tertiaryContainer else scheme.errorContainer)
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                 )
             }
@@ -288,30 +292,30 @@ private fun TerminalBody(card: ToolCardView.TerminalCard, actions: ToolCardActio
 
 @Composable
 private fun DiffBody(card: ToolCardView.DiffCard) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val (added, removed, files) = diffStats(card)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         card.diffs.forEachIndexed { hunkIndex, hunk ->
             Text(
                 // A path reads left to right whatever the language around it.
                 com.labteto.dshmobile.ui.screens.main.technicalDisplay(hunk.path),
-                style = DsType.small13Strong,
-                color = colors.labelSecondary,
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                color = scheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
             )
-            val lines = remember(hunk, colors) {
+            val lines = remember(hunk, scheme) {
                 com.labteto.dshmobile.core.session.lineDiff(hunk.oldText, hunk.newText).map { line ->
                     val tint = when (line.kind) {
-                        '+' -> colors.success
-                        '-' -> colors.error
-                        else -> colors.labelSecondary
+                        '+' -> scheme.tertiary
+                        '-' -> scheme.error
+                        else -> scheme.onSurfaceVariant
                     }
                     // Two number cells and the +/- mark form the gutter, which stays put while the
                     // code scrolls sideways.
                     GutterLine(
                         listOf(
-                            GutterCell(line.oldLine?.toString().orEmpty(), colors.labelCaption),
-                            GutterCell(line.newLine?.toString().orEmpty(), colors.labelCaption),
+                            GutterCell(line.oldLine?.toString().orEmpty(), scheme.onSurfaceVariant),
+                            GutterCell(line.newLine?.toString().orEmpty(), scheme.onSurfaceVariant),
                             GutterCell(line.kind.toString(), tint),
                         ),
                         AnnotatedString(line.text),
@@ -319,18 +323,18 @@ private fun DiffBody(card: ToolCardView.DiffCard) {
                     )
                 }
             }
-            CodeGutterBlock(lines, blockId = "diff$hunkIndex", fadeColor = colors.codeBlockBg)
+            CodeGutterBlock(lines, blockId = "diff$hunkIndex", fadeColor = scheme.surfaceContainerLow)
         }
         Spacer(Modifier.height(2.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("+$added", style = DsType.caption11Strong, color = colors.success)
+            Text("+$added", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium), color = scheme.tertiary)
             Spacer(Modifier.width(4.dp))
-            Text("-$removed", style = DsType.caption11Strong, color = colors.error)
+            Text("-$removed", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium), color = scheme.error)
             Spacer(Modifier.width(4.dp))
             Text(
                 "· " + pluralStringResource(Res.plurals.toolcard_files, files, localizedCount(files)),
-                style = DsType.caption11,
-                color = colors.labelCaption,
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
             )
         }
     }
@@ -338,7 +342,7 @@ private fun DiffBody(card: ToolCardView.DiffCard) {
 
 @Composable
 private fun SearchBody(card: ToolCardView.SearchCard) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val shown = when (val matches = card.matches) {
         is SearchMatches.FileMatches -> matches.files.sumOf { it.matches.size }
         is SearchMatches.PathList -> matches.paths.size
@@ -349,8 +353,8 @@ private fun SearchBody(card: ToolCardView.SearchCard) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         com.labteto.dshmobile.ui.screens.main.technicalDisplay(file.path),
-                        style = DsType.small13Strong.copy(fontFamily = DsType.codeFont),
-                        color = colors.labelSecondary,
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium).copy(fontFamily = FontFamily.Monospace),
+                        color = scheme.onSurfaceVariant,
                     )
                     // Line number and matched text keep their order in a right-to-left language.
                     LeftToRight {
@@ -359,16 +363,16 @@ private fun SearchBody(card: ToolCardView.SearchCard) {
                                 Row(Modifier.fillMaxWidth()) {
                                     Text(
                                         "${match.lineNumber}",
-                                        style = DsType.mdCode.copy(color = colors.labelCaption),
-                                        color = colors.labelCaption,
+                                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace).copy(color = scheme.onSurfaceVariant),
+                                        color = scheme.onSurfaceVariant,
                                         textAlign = TextAlign.End,
                                         modifier = Modifier.width(40.dp),
                                     )
                                     Spacer(Modifier.width(8.dp))
                                     Text(
                                         match.line,
-                                        style = DsType.mdCode,
-                                        color = colors.labelTertiary,
+                                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                        color = scheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f),
@@ -382,8 +386,8 @@ private fun SearchBody(card: ToolCardView.SearchCard) {
             is SearchMatches.PathList -> matches.paths.forEach { path ->
                 Text(
                     com.labteto.dshmobile.ui.screens.main.technicalDisplay(path),
-                    style = DsType.mdCode,
-                    color = colors.labelSecondary,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    color = scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth(),
@@ -393,8 +397,8 @@ private fun SearchBody(card: ToolCardView.SearchCard) {
         if (card.truncated) {
             Text(
                 stringResource(Res.string.toolcard_showing_of, localizedCount(shown), localizedCount(card.total ?: shown)),
-                style = DsType.caption11,
-                color = colors.labelCaption,
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
             )
         }
     }
@@ -402,64 +406,64 @@ private fun SearchBody(card: ToolCardView.SearchCard) {
 
 @Composable
 private fun ReadBody(card: ToolCardView.ReadCard) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     if (card.lines.isEmpty()) {
         Text(
             "(" + pluralStringResource(Res.plurals.toolcard_lines, card.totalLines, localizedCount(card.totalLines)) + ")",
-            style = DsType.caption11,
-            color = colors.labelCaption,
+            style = MaterialTheme.typography.labelSmall,
+            color = scheme.onSurfaceVariant,
         )
         return
     }
     // The same lexer as the Markdown code blocks colours the lines, by the language the read recorded
     // (or the file's extension). A language it has no rules for stays plain, with no work done.
     val lang = card.lang ?: card.path?.substringAfterLast('.', "")?.takeIf { it.isNotEmpty() }
-    val gutter = remember(card.lines, lang, colors) {
-        readGutterLines(card.lines, lang, colors)
+    val gutter = remember(card.lines, lang, scheme) {
+        readGutterLines(card.lines, lang, scheme)
     }
-    CodeGutterBlock(gutter, blockId = "read", fadeColor = colors.codeBlockBg)
+    CodeGutterBlock(gutter, blockId = "read", fadeColor = scheme.surfaceContainerLow)
 }
 
 @Composable
 private fun WebBody(card: ToolCardView.WebCard) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         when (val kind = card.kind) {
             is WebCardKind.Search -> {
                 kind.answer?.let {
-                    Text(it, style = DsType.mdSmall, color = colors.labelPrimary)
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
                 }
                 kind.sources.take(8).forEachIndexed { index, source ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                         Box(
-                            Modifier.size(18.dp).clip(DsShapes.chip).background(colors.citation),
+                            Modifier.size(18.dp).clip(MaterialTheme.shapes.small).background(scheme.secondaryContainer),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text("${index + 1}", style = DsType.caption11Strong, color = colors.accent)
+                            Text("${index + 1}", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium), color = scheme.onSecondaryContainer)
                         }
                         Spacer(Modifier.width(8.dp))
                         Column(Modifier.weight(1f)) {
                             source.title?.let {
                                 Text(
                                     it,
-                                    style = DsType.small13Strong,
-                                    color = colors.labelSecondary,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                                    color = scheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             Text(
                                 com.labteto.dshmobile.ui.screens.main.technicalDisplay(source.url),
-                                style = DsType.caption11,
-                                color = colors.labelCaption,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = scheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             source.snippet?.let {
                                 Text(
                                     it,
-                                    style = DsType.small13,
-                                    color = colors.labelTertiary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = scheme.onSurfaceVariant,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -470,16 +474,16 @@ private fun WebBody(card: ToolCardView.WebCard) {
                 if (kind.sources.size > 8) {
                     Text(
                         stringResource(Res.string.toolcard_more, localizedCount(kind.sources.size - 8)),
-                        style = DsType.caption11,
-                        color = colors.labelCaption,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant,
                     )
                 }
             }
             is WebCardKind.Fetch -> {
                 Text(
                     com.labteto.dshmobile.ui.screens.main.technicalDisplay(kind.url),
-                    style = DsType.mdCode,
-                    color = colors.labelSecondary,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    color = scheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -487,11 +491,11 @@ private fun WebBody(card: ToolCardView.WebCard) {
                     val ok = code in 200..299
                     Text(
                         "HTTP $code",
-                        style = DsType.caption11Strong,
-                        color = if (ok) colors.success else colors.error,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                        color = if (ok) scheme.onTertiaryContainer else scheme.onErrorContainer,
                         modifier = Modifier
-                            .clip(DsShapes.pillFull)
-                            .background(if (ok) colors.successTertiary else colors.errorTertiary)
+                            .clip(MaterialTheme.shapes.extraLarge)
+                            .background(if (ok) scheme.tertiaryContainer else scheme.errorContainer)
                             .padding(horizontal = 8.dp, vertical = 2.dp),
                     )
                 }
@@ -502,7 +506,7 @@ private fun WebBody(card: ToolCardView.WebCard) {
 
 @Composable
 private fun GenericBody(card: ToolCardView.GenericCard) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // A tool this app has no view for: what it was called with is there for whoever wants it,
         // collapsed so the row reads as a step rather than a JSON dump, and one tap opens it.
@@ -519,12 +523,12 @@ private fun GenericBody(card: ToolCardView.GenericCard) {
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .clip(DsShapes.row)
-                        .background(colors.bgLayer2)
-                        .border(1.dp, colors.borderL1, DsShapes.row)
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(scheme.surfaceContainerHigh)
+                        .border(1.dp, scheme.outlineVariant, MaterialTheme.shapes.medium)
                         .padding(10.dp),
                 ) {
-                    CodeText(prettyJson(raw), blockId = "args", fadeColor = colors.bgLayer2)
+                    CodeText(prettyJson(raw), blockId = "args", fadeColor = scheme.surfaceContainerHigh)
                 }
             }
         }
@@ -533,8 +537,8 @@ private fun GenericBody(card: ToolCardView.GenericCard) {
             locations.forEach { location ->
                 Text(
                     com.labteto.dshmobile.ui.screens.main.technicalDisplay(location),
-                    style = DsType.mdCode,
-                    color = colors.labelTertiary,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    color = scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -544,11 +548,11 @@ private fun GenericBody(card: ToolCardView.GenericCard) {
             SectionLabel(stringResource(Res.string.toolcard_section_out))
             blocks.forEachIndexed { blockIndex, block ->
                 when (block) {
-                    is ContentBlockView.TextBlock -> CodeText(block.text, blockId = "text$blockIndex", fadeColor = colors.codeBlockBg)
+                    is ContentBlockView.TextBlock -> CodeText(block.text, blockId = "text$blockIndex", fadeColor = scheme.surfaceContainerLow)
                     is ContentBlockView.ReasoningBlock -> Text(
                         block.text,
-                        style = DsType.mdSmall.copy(color = colors.labelTertiary),
-                        color = colors.labelTertiary,
+                        style = MaterialTheme.typography.bodyMedium.copy(color = scheme.onSurfaceVariant),
+                        color = scheme.onSurfaceVariant,
                     )
                     // A tool that returns a screenshot arrives here, not on the message path.
                     is ContentBlockView.ImageBlock -> LocalAttachmentImage.current?.invoke(
@@ -572,8 +576,8 @@ private fun GenericBody(card: ToolCardView.GenericCard) {
 private fun SectionLabel(text: String) {
     Text(
         text.uppercase(),
-        style = DsType.caption11Strong,
-        color = DsTheme.colors.labelCaption,
+        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(bottom = 2.dp),
     )
 }

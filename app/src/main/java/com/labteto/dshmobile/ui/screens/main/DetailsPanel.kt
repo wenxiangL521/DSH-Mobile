@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.labteto.dshmobile.ui.screens.main
 
 import android.content.Context
@@ -6,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -33,6 +36,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -42,12 +46,20 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -68,6 +80,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -107,30 +121,12 @@ import com.labteto.dshmobile.data.archiveStopDialogFor
 import com.labteto.dshmobile.data.failureNotice
 import com.labteto.dshmobile.data.knownArchiveActivity
 import com.labteto.dshmobile.ui.components.ContextMeter
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonSize
-import com.labteto.dshmobile.ui.components.DsButtonVariant
-import com.labteto.dshmobile.ui.components.DsCard
-import com.labteto.dshmobile.ui.components.DsDialog
-import com.labteto.dshmobile.ui.components.DsIconButton
-import com.labteto.dshmobile.ui.components.DsPill
-import com.labteto.dshmobile.ui.components.DsToastHost
 import com.labteto.dshmobile.ui.components.FeatherIcons
-import com.labteto.dshmobile.ui.components.MascotMark
-import com.labteto.dshmobile.ui.components.MascotState
-import com.labteto.dshmobile.ui.components.StateDot
-import com.labteto.dshmobile.ui.components.StateDotState
 import com.labteto.dshmobile.ui.components.formatDurationMs
 import com.labteto.dshmobile.ui.components.rememberCopier
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
 import com.labteto.dshmobile.ui.components.rememberDsToast
 import com.labteto.dshmobile.ui.LocalSessionStore
-import com.labteto.dshmobile.ui.theme.Ds
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -172,7 +168,7 @@ fun DetailsPanel(
     // Back is handled by MainScreen, which drags the panel closed with the predictive back gesture.
     val store = LocalSessionStore.current
     val automationAvailable by store.automationAvailable.collectAsStateWithLifecycle()
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -320,7 +316,7 @@ fun DetailsPanel(
         // MainScreen owns the slide and the scrim behind it.
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = colors.bgLayer2,
+            color = colors.surfaceContainer,
             shape = if (docked) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp),
         ) {
             Row(Modifier.fillMaxSize()) {
@@ -330,7 +326,7 @@ fun DetailsPanel(
                         Modifier
                             .fillMaxHeight()
                             .width(1.dp)
-                            .background(colors.borderL2),
+                            .background(colors.outline),
                     )
                     Column(
                         Modifier
@@ -344,15 +340,15 @@ fun DetailsPanel(
                         if (!docked) Row(
                             Modifier
                                 .fillMaxWidth()
-                                .padding(top = DsSpacing.small),
+                                .padding(top = 8.dp),
                             horizontalArrangement = Arrangement.Center,
                         ) {
                             Box(
                                 Modifier
                                     .width(40.dp)
                                     .height(4.dp)
-                                    .clip(DsShapes.pillFull)
-                                    .background(colors.borderL3),
+                                    .clip(CircleShape)
+                                    .background(colors.outlineVariant),
                             )
                         }
                         HeaderRow(onClose = {
@@ -366,11 +362,11 @@ fun DetailsPanel(
                                 .weight(1f)
                                 .verticalScroll(rememberScrollState())
                                 .padding(
-                                    start = DsSpacing.comfortable,
-                                    end = DsSpacing.comfortable,
-                                    bottom = DsSpacing.xlarge,
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    bottom = 24.dp,
                                 ),
-                            verticalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             val present = current?.copy(
                                 cwd = effectiveWorkingDirectory(conversation?.projections, current.cwd),
@@ -378,9 +374,9 @@ fun DetailsPanel(
                             if (present == null) {
                                 Text(
                                     stringResource(R.string.chat_details_empty),
-                                    style = DsType.small13,
-                                    color = colors.labelTertiary,
-                                    modifier = Modifier.padding(top = DsSpacing.medium),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 12.dp),
                                 )
                             } else {
                                 SessionCard(
@@ -526,7 +522,7 @@ fun DetailsPanel(
                     }
                 }
             }
-            DsToastHost(toast, modifier = Modifier.fillMaxWidth())
+            M3ToastHost(toast, modifier = Modifier.fillMaxWidth())
         }
 
     when (sheet) {
@@ -617,26 +613,23 @@ fun DetailsPanel(
 /** The fork exists. Whether to go there is the reader's call; the panel stays put if they decline. */
 @Composable
 private fun ForkDoneDialog(onDismiss: () -> Unit, onOpen: () -> Unit) {
-    DsDialog(title = stringResource(R.string.details_fork_done_title), onDismiss = onDismiss) {
-        Text(
-            stringResource(R.string.details_fork_done_body),
-            style = DsType.std14,
-            color = DsTheme.colors.labelSecondary,
-        )
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            DsButton(
-                text = stringResource(R.string.details_fork_stay),
-                onClick = onDismiss,
-                variant = DsButtonVariant.Ghost,
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.details_fork_done_title), style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Text(
+                stringResource(R.string.details_fork_done_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.width(DsSpacing.small))
-            DsButton(
-                text = stringResource(R.string.details_fork_open),
-                onClick = onOpen,
-                variant = DsButtonVariant.Info,
-            )
-        }
-    }
+        },
+        confirmButton = {
+            Button(onClick = onOpen) { Text(stringResource(R.string.details_fork_open)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.details_fork_stay)) }
+        },
+    )
 }
 
 /** How long the plan switch holds the reader's request while the host's own state catches up. */
@@ -651,26 +644,28 @@ private enum class DetailsSheet { Models, Permission, Presets }
 
 @Composable
 private fun HeaderRow(onClose: () -> Unit) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = DsSpacing.comfortable, end = DsSpacing.tiny, top = DsSpacing.tiny),
+            .padding(start = 16.dp, end = 4.dp, top = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             stringResource(R.string.chat_details_title),
-            style = DsType.hero26,
-            color = colors.labelPrimary,
+            style = MaterialTheme.typography.headlineMedium,
+            color = colors.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        DsIconButton(
-            icon = Icons.Filled.Close,
-            contentDescription = stringResource(R.string.common_close),
-            onClick = onClose,
-        )
+        IconButton(onClick = onClose) {
+            Icon(
+                Icons.Filled.Close,
+                contentDescription = stringResource(R.string.common_close),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -679,9 +674,9 @@ private fun HeaderRow(onClose: () -> Unit) {
 private fun PanelSection(title: String) {
     Text(
         title.uppercase(),
-        style = DsType.label12,
-        color = DsTheme.colors.labelTertiary,
-        modifier = Modifier.padding(start = DsSpacing.tiny, top = DsSpacing.tiny),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp, top = 4.dp),
     )
 }
 
@@ -691,52 +686,54 @@ private fun PanelSection(title: String) {
  */
 @Composable
 private fun PanelGroup(content: @Composable ColumnScope.() -> Unit) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(DsShapes.block)
-            .background(colors.bgLayer1)
-            .border(1.dp, colors.borderL2, DsShapes.block)
-            .padding(horizontal = DsSpacing.medium),
+            .clip(MaterialTheme.shapes.medium)
+            .background(colors.surface)
+            .border(1.dp, colors.outline, MaterialTheme.shapes.medium)
+            .padding(horizontal = 12.dp),
         content = content,
     )
 }
 
 @Composable
 private fun RowDivider() {
-    HorizontalDivider(color = DsTheme.colors.borderL1)
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 /** The small `.tag` chip of the design: 24dp, 6dp radius, optional accent wash. */
 @Composable
-private fun InkTag(text: String, accent: Boolean = false, warn: Boolean = false) {
-    val colors = DsTheme.colors
+private fun TagChip(text: String, accent: Boolean = false, warn: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
     val fill = when {
-        warn -> colors.warnTertiary
-        accent -> colors.accentTertiary
-        else -> colors.bgLayer3
+        warn -> colors.tertiaryContainer
+        accent -> colors.primaryContainer
+        else -> colors.surfaceContainerHighest
     }
     val content = when {
-        warn -> colors.warnLabel
-        accent -> colors.accent
-        else -> colors.labelSecondary
+        warn -> colors.onTertiaryContainer
+        accent -> colors.onPrimaryContainer
+        else -> colors.onSurfaceVariant
     }
-    Box(
-        modifier = Modifier
-            .height(24.dp)
-            .clip(DsShapes.chip)
-            .background(fill)
-            .padding(horizontal = DsSpacing.small),
-        contentAlignment = Alignment.Center,
+    Surface(
+        modifier = Modifier.height(24.dp),
+        shape = MaterialTheme.shapes.extraSmall,
+        color = fill,
     ) {
-        Text(
-            text,
-            style = DsType.xsmall12,
-            color = content,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Box(
+            modifier = Modifier.padding(horizontal = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text,
+                style = MaterialTheme.typography.labelSmall,
+                color = content,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -762,7 +759,7 @@ private fun SessionCard(
     onArchive: () -> Unit,
     onExport: () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val copy = rememberCopier()
     var renaming by remember(session.sessionId) { mutableStateOf(false) }
@@ -774,41 +771,46 @@ private fun SessionCard(
     }
     val address = host?.displayAddress
     val identityLine = listOfNotNull(modeLabel, address).joinToString(" · ")
-    val mascot = when {
-        session.running -> MascotState.Working
-        session.pendingInteraction != null -> MascotState.NeedsYou
-        else -> MascotState.Idle
-    }
     val modelName = modelDisplayName(models)
     val presetLabel = session.agentPreset?.let { agentPresetLabel(it, presets) }
 
-    DsCard(verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.Top) {
-            MascotMark(size = 36.dp, state = mascot)
-            Spacer(Modifier.width(DsSpacing.medium))
+            Box(
+                Modifier.size(36.dp).clip(CircleShape).background(colors.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(FeatherIcons.Cpu, contentDescription = null, modifier = Modifier.size(20.dp), tint = colors.onPrimaryContainer)
+            }
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 // The one thing on this panel that must never be cut short without an ellipsis.
                 Text(
                     session.title ?: session.cwd?.let { technicalDisplay(basename(it)) }
                         ?: technicalDisplay(session.sessionId),
-                    style = DsType.base16Strong,
-                    color = colors.labelPrimary,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.onSurface,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (identityLine.isNotEmpty()) {
                     Text(
                         technicalDisplay(identityLine),
-                        style = DsType.mono12,
-                        color = colors.labelSecondary,
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                        color = colors.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Text(
                     stringResource(R.string.connect_protocol_baseline, DshCore.PROTOCOL_BASELINE),
-                    style = DsType.caption11,
-                    color = colors.labelCaption,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant,
                     maxLines = 1,
                 )
             }
@@ -821,13 +823,13 @@ private fun SessionCard(
                     FeatherIcons.Folder,
                     contentDescription = null,
                     modifier = Modifier.size(14.dp).padding(top = 2.dp),
-                    tint = colors.labelTertiary,
+                    tint = colors.onSurfaceVariant,
                 )
-                Spacer(Modifier.width(DsSpacing.xsmall))
+                Spacer(Modifier.width(6.dp))
                 Text(
                     technicalDisplay(cwd),
-                    style = DsType.mono12,
-                    color = colors.labelSecondary,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                    color = colors.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -837,13 +839,13 @@ private fun SessionCard(
         // to check. They are restated here as tags; the rows below are where they are changed.
         if (modelName != null || presetLabel != null) {
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
-                verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                modelName?.let { InkTag(it, accent = true) }
-                presetLabel?.let { InkTag(it) }
+                modelName?.let { TagChip(it, accent = true) }
+                presetLabel?.let { TagChip(it) }
                 if (session.pendingInteraction != null) {
-                    InkTag(stringResource(R.string.chatlist_needs_action), warn = true)
+                    TagChip(stringResource(R.string.chatlist_needs_action), warn = true)
                 }
             }
         }
@@ -852,48 +854,42 @@ private fun SessionCard(
         // buttons, so a narrow panel wraps a button rather than squeezing it to its icon, and Export
         // never sits alone on a line of its own.
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
-            verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             // A child's title belongs to the harness that spawned it; `session/rename` resolves the
             // ordinary agent and is refused, so the button could only raise the error banner.
             if (!subagentChild) {
-                DsButton(
-                    text = stringResource(R.string.common_rename),
-                    icon = FeatherIcons.Edit3,
-                    onClick = {
-                        haptics.tap()
-                        renaming = true
-                    },
-                    variant = DsButtonVariant.Outline,
-                )
+                OutlinedButton(onClick = {
+                    haptics.tap()
+                    renaming = true
+                }) {
+                    Icon(FeatherIcons.Edit3, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.common_rename))
+                }
             }
-            DsButton(
-                text = stringResource(R.string.chatlist_session_fork),
-                icon = FeatherIcons.GitBranch,
-                onClick = onFork,
-                variant = DsButtonVariant.Outline,
-                enabled = !forkBusy,
-            )
-            DsButton(
-                text = stringResource(R.string.common_archive),
-                icon = FeatherIcons.Archive,
-                onClick = onArchive,
-                variant = DsButtonVariant.Outline,
-            )
-            DsButton(
-                text = stringResource(R.string.chat_export),
-                icon = Icons.Filled.Download,
-                onClick = onExport,
-                variant = DsButtonVariant.Outline,
-                enabled = !exportBusy,
-            )
-            DsButton(
-                text = stringResource(R.string.details_copy_session_id),
-                icon = Icons.Outlined.ContentCopy,
-                onClick = { copy(session.sessionId) },
-                variant = DsButtonVariant.Outline,
-            )
+            OutlinedButton(onClick = onFork, enabled = !forkBusy) {
+                Icon(FeatherIcons.GitBranch, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.chatlist_session_fork))
+            }
+            OutlinedButton(onClick = onArchive) {
+                Icon(FeatherIcons.Archive, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.common_archive))
+            }
+            OutlinedButton(onClick = onExport, enabled = !exportBusy) {
+                Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.chat_export))
+            }
+            OutlinedButton(onClick = { copy(session.sessionId) }) {
+                Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.details_copy_session_id))
+            }
+        }
         }
     }
     // The button is gone for a child, and the dialog is the same refused write reached by another
@@ -918,42 +914,47 @@ private fun ContextCard(
     usage: TokenUsageView?,
     stats: SessionStatsView?,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     if (breakdown == null && pressure == null && usage == null && stats == null) return
     val percent = pressure?.usedRatio?.let { "${(it * 100).toInt()}%" }
-    DsCard(verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall)) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 FeatherIcons.Layers,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
-                tint = colors.labelSecondary,
+                tint = colors.onSurfaceVariant,
             )
-            Spacer(Modifier.width(DsSpacing.small))
+            Spacer(Modifier.width(8.dp))
             Text(
                 stringResource(R.string.chat_context_title),
-                style = DsType.rowTitle,
-                color = colors.labelPrimary,
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.onSurface,
                 modifier = Modifier.weight(1f),
             )
             percent?.let {
                 Text(
                     it,
-                    style = DsType.mono13,
-                    color = colors.labelPrimary,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                    color = colors.onSurface,
                     maxLines = 1,
                 )
             }
         }
         ContextMeter(breakdown, pressure, Modifier.fillMaxWidth(), barWidth = null)
         if (breakdown != null && breakdown.total > 0) {
-            Row(horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 // The bar's three slices are the shared ContextMeter's own palette; the legend has to
                 // name the same colours, so it reads them from the same primitives rather than
                 // inventing nearby tokens that would drift from the bar.
-                LegendDot(stringResource(R.string.chat_context_system), colors.labelTertiary)
-                LegendDot(stringResource(R.string.chat_context_tools), Ds.MeterTools)
-                LegendDot(stringResource(R.string.chat_context_messages), Ds.MeterMessages)
+                LegendDot(stringResource(R.string.chat_context_system), colors.onSurfaceVariant)
+                LegendDot(stringResource(R.string.chat_context_tools), colors.primary)
+                LegendDot(stringResource(R.string.chat_context_messages), colors.secondary)
             }
         }
         // Token totals and the cache hit rate live in the Usage card below; saying them twice in one panel is noise.
@@ -965,11 +966,12 @@ private fun ContextCard(
         if (meta.isNotEmpty()) {
             Text(
                 meta.joinToString(" · "),
-                style = DsType.mono12,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                color = colors.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
         }
     }
 }
@@ -980,11 +982,11 @@ private fun LegendDot(label: String, color: Color) {
         Box(
             Modifier
                 .size(6.dp)
-                .clip(DsShapes.pillFull)
+                .clip(CircleShape)
                 .background(color),
         )
-        Spacer(Modifier.width(DsSpacing.tiny))
-        Text(label, style = DsType.caption11, color = DsTheme.colors.labelTertiary, maxLines = 1)
+        Spacer(Modifier.width(4.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
 }
 
@@ -1072,7 +1074,7 @@ private fun PanelRow(
     value: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     Row(
         modifier = Modifier
@@ -1088,29 +1090,29 @@ private fun PanelRow(
                 },
             )
             .heightIn(min = 56.dp)
-            .padding(vertical = DsSpacing.small),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(
             icon,
             contentDescription = null,
             modifier = Modifier.size(20.dp),
-            tint = if (onClick != null) colors.labelSecondary else colors.labelTertiary,
+            tint = if (onClick != null) colors.onSurfaceVariant else colors.onSurfaceVariant,
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 title,
-                style = DsType.rowTitle,
-                color = if (onClick != null) colors.labelPrimary else colors.labelSecondary,
+                style = MaterialTheme.typography.titleSmall,
+                color = if (onClick != null) colors.onSurface else colors.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (subtitle != null) {
                 Text(
                     subtitle,
-                    style = DsType.small13,
-                    color = colors.labelTertiary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1119,8 +1121,8 @@ private fun PanelRow(
         value?.let {
             Text(
                 it,
-                style = DsType.small13,
-                color = colors.labelSecondary,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = 140.dp),
@@ -1131,7 +1133,7 @@ private fun PanelRow(
                 Icons.Filled.KeyboardArrowDown,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = -90f },
-                tint = colors.labelTertiary,
+                tint = colors.onSurfaceVariant,
             )
         }
     }
@@ -1203,7 +1205,7 @@ private fun ActivityGroup(
 @Composable
 private fun ActivityRow(
     icon: ImageVector,
-    iconTint: Color = DsTheme.colors.labelSecondary,
+    iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     title: String,
     subtitle: String?,
     clickable: Boolean,
@@ -1213,11 +1215,11 @@ private fun ActivityRow(
     trailing: (@Composable () -> Unit)? = null,
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val rotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
-        animationSpec = DsAnimations.chevron,
+        animationSpec = tween(200),
         label = "activityChevron",
     )
     Column(Modifier.fillMaxWidth()) {
@@ -1235,9 +1237,9 @@ private fun ActivityRow(
                     },
                 )
                 .heightIn(min = 56.dp)
-                .padding(vertical = DsSpacing.small),
+                .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = iconTint)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1246,16 +1248,16 @@ private fun ActivityRow(
                 val tappable = clickable && onClick != null
                 Text(
                     title,
-                    style = DsType.rowTitle,
-                    color = if (tappable || trailing != null) colors.labelPrimary else colors.labelSecondary,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (tappable || trailing != null) colors.onSurface else colors.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (subtitle != null) {
                     Text(
                         subtitle,
-                        style = DsType.small13,
-                        color = if (tappable || trailing != null) colors.labelSecondary else colors.labelTertiary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (tappable || trailing != null) colors.onSurfaceVariant else colors.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1269,21 +1271,21 @@ private fun ActivityRow(
                         if (expanded) R.string.ux_b_expanded else R.string.ux_b_collapsed,
                     ),
                     modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = rotation },
-                    tint = colors.labelTertiary,
+                    tint = colors.onSurfaceVariant,
                 )
             }
         }
         if (expandable && content != null) {
             AnimatedVisibility(
                 visible = expanded,
-                enter = expandVertically(DsAnimations.expand) + fadeIn(DsAnimations.fade),
-                exit = shrinkVertically(DsAnimations.expand) + fadeOut(DsAnimations.fade),
+                enter = expandVertically(tween(200)) + fadeIn(tween(200)),
+                exit = shrinkVertically(tween(200)) + fadeOut(tween(200)),
             ) {
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 32.dp, bottom = DsSpacing.medium),
-                    verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                        .padding(start = 32.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) { content() }
             }
         }
@@ -1292,7 +1294,7 @@ private fun ActivityRow(
 
 @Composable
 private fun GoalRow(goal: GoalSnapshot?, store: SessionStore, onFailed: (String?) -> Unit) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     var expanded by remember(goal?.revision) { mutableStateOf(false) }
     val phase = goal?.phase?.let { goalPhaseLabel(it) }
     val meta = goal?.let { snapshot ->
@@ -1305,7 +1307,7 @@ private fun GoalRow(goal: GoalSnapshot?, store: SessionStore, onFailed: (String?
     }
     ActivityRow(
         icon = FeatherIcons.Target,
-        iconTint = if (goal != null) colors.accent else colors.labelTertiary,
+        iconTint = if (goal != null) colors.primary else colors.onSurfaceVariant,
         title = stringResource(R.string.goal_title),
         subtitle = meta ?: stringResource(R.string.goal_none),
         clickable = goal != null,
@@ -1316,8 +1318,8 @@ private fun GoalRow(goal: GoalSnapshot?, store: SessionStore, onFailed: (String?
         if (goal != null) {
             Text(
                 goal.objective,
-                style = DsType.small13,
-                color = colors.labelSecondary,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = GoalTextMaxHeight)
@@ -1326,8 +1328,8 @@ private fun GoalRow(goal: GoalSnapshot?, store: SessionStore, onFailed: (String?
             goal.blockedReason?.let {
                 Text(
                     stringResource(R.string.goal_blocked_reason, it.message),
-                    style = DsType.caption11,
-                    color = colors.warnText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.tertiary,
                 )
             }
             // The verbs sit right under the objective. They used to be a second collapsed bar
@@ -1339,7 +1341,7 @@ private fun GoalRow(goal: GoalSnapshot?, store: SessionStore, onFailed: (String?
 
 @Composable
 private fun PlanModeRow(active: Boolean, busy: Boolean, onToggle: (Boolean) -> Unit) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     ActivityRow(
         icon = FeatherIcons.Map,
@@ -1355,12 +1357,12 @@ private fun PlanModeRow(active: Boolean, busy: Boolean, onToggle: (Boolean) -> U
                     onToggle(it)
                 },
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = colors.onAccent,
-                    checkedTrackColor = colors.accent,
-                    checkedBorderColor = colors.accent,
-                    uncheckedThumbColor = colors.labelTertiary,
-                    uncheckedTrackColor = colors.borderL3,
-                    uncheckedBorderColor = colors.borderL3,
+                    checkedThumbColor = colors.onPrimary,
+                    checkedTrackColor = colors.primary,
+                    checkedBorderColor = colors.primary,
+                    uncheckedThumbColor = colors.onSurfaceVariant,
+                    uncheckedTrackColor = colors.outlineVariant,
+                    uncheckedBorderColor = colors.outlineVariant,
                 ),
             )
         },
@@ -1380,7 +1382,7 @@ private fun JobsRow(
     onOpen: (JobView) -> Unit,
     onStop: (JobView) -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val running = jobs.count { it.finishedAt == null }
     var expanded by remember { mutableStateOf(false) }
     ActivityRow(
@@ -1396,7 +1398,7 @@ private fun JobsRow(
         expanded = expanded,
         onClick = if (jobs.isNotEmpty()) ({ expanded = !expanded }) else null,
         trailing = if (running > 0) {
-            { StateDot(StateDotState.Running) }
+            { Box(Modifier.size(8.dp).clip(CircleShape).background(colors.primary)) }
         } else {
             null
         },
@@ -1415,43 +1417,55 @@ private fun JobsRow(
                 modifier = if (controls) {
                     Modifier
                         .fillMaxWidth()
-                        .clip(DsShapes.row)
+                        .clip(MaterialTheme.shapes.small)
                         .clickable(role = Role.Button) { onOpen(job) }
                 } else {
                     Modifier.fillMaxWidth()
                 },
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                StateDot(jobStatusDot(job.status))
+                Box(
+                    Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(
+                            when (job.status) {
+                                JobStatus.RUNNING, JobStatus.STOPPING -> colors.primary
+                                JobStatus.FAILED -> colors.error
+                                else -> colors.onSurfaceVariant
+                            },
+                        ),
+                )
                 Column(Modifier.weight(1f)) {
                     Text(
                         job.label,
-                        style = DsType.small13,
-                        color = colors.labelPrimary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         (job.progress ?: job.detail)?.let { "${jobKindLabel(job.kind)} · $it" } ?: jobKindLabel(job.kind),
-                        style = DsType.caption11,
-                        color = colors.labelCaption,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Text(
                     formatDurationMs((job.finishedAt ?: now) - job.startedAt),
-                    style = DsType.caption11,
-                    color = colors.labelCaption,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant,
                 )
                 if (controls && job.status == JobStatus.RUNNING) {
-                    DsIconButton(
-                        icon = Icons.Filled.Stop,
-                        contentDescription = stringResource(R.string.jobs_stop),
-                        onClick = { onStop(job) },
-                        tint = colors.labelTertiary,
-                    )
+                    IconButton(onClick = { onStop(job) }) {
+                        Icon(
+                            Icons.Filled.Stop,
+                            contentDescription = stringResource(R.string.jobs_stop),
+                            tint = colors.onSurfaceVariant,
+                        )
+                    }
                 }
                 // The row opens the job's output, so it says so the way the other openable rows do.
                 if (controls) {
@@ -1459,7 +1473,7 @@ private fun JobsRow(
                         Icons.Filled.KeyboardArrowDown,
                         contentDescription = stringResource(R.string.details_open_output),
                         modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = -90f },
-                        tint = colors.labelTertiary,
+                        tint = colors.onSurfaceVariant,
                     )
                 }
             }
@@ -1469,7 +1483,7 @@ private fun JobsRow(
 
 @Composable
 private fun SubagentsRow(subagents: List<SubagentListEntry>, onOpen: (String) -> Unit) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     var expanded by remember { mutableStateOf(false) }
     val running = subagents.count { subagentRunning(it) }
     ActivityRow(
@@ -1485,7 +1499,7 @@ private fun SubagentsRow(subagents: List<SubagentListEntry>, onOpen: (String) ->
         expanded = expanded,
         onClick = if (subagents.isNotEmpty()) ({ expanded = !expanded }) else null,
         trailing = if (running > 0) {
-            { StateDot(StateDotState.Running) }
+            { Box(Modifier.size(8.dp).clip(CircleShape).background(colors.primary)) }
         } else {
             null
         },
@@ -1498,7 +1512,7 @@ private fun SubagentsRow(subagents: List<SubagentListEntry>, onOpen: (String) ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(DsShapes.row)
+                    .clip(MaterialTheme.shapes.small)
                     .then(
                         if (openable && id != null) {
                             Modifier.clickable(role = Role.Button) { onOpen(id) }
@@ -1506,19 +1520,21 @@ private fun SubagentsRow(subagents: List<SubagentListEntry>, onOpen: (String) ->
                             Modifier
                         },
                     )
-                    .padding(vertical = DsSpacing.xsmall),
+                    .padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                MascotMark(
-                    size = 22.dp,
-                    state = if (subagentRunning(entry)) MascotState.Working else MascotState.Idle,
-                )
+                Box(
+                    Modifier.size(22.dp).clip(CircleShape).background(colors.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(FeatherIcons.Users, contentDescription = null, modifier = Modifier.size(14.dp), tint = colors.onSurfaceVariant)
+                }
                 Column(Modifier.weight(1f)) {
                     Text(
                         subagentLabel(entry) ?: id.orEmpty(),
-                        style = DsType.small13,
-                        color = colors.labelPrimary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1527,8 +1543,8 @@ private fun SubagentsRow(subagents: List<SubagentListEntry>, onOpen: (String) ->
                             if (subagentRunning(entry)) R.string.subagents_running
                             else R.string.subagents_inactive,
                         ),
-                        style = DsType.caption11,
-                        color = colors.labelCaption,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant,
                     )
                 }
                 if (openable) {
@@ -1536,7 +1552,7 @@ private fun SubagentsRow(subagents: List<SubagentListEntry>, onOpen: (String) ->
                         Icons.Filled.KeyboardArrowDown,
                         contentDescription = stringResource(R.string.ink_panel_open_session),
                         modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = -90f },
-                        tint = colors.labelTertiary,
+                        tint = colors.onSurfaceVariant,
                     )
                 }
             }
@@ -1546,7 +1562,7 @@ private fun SubagentsRow(subagents: List<SubagentListEntry>, onOpen: (String) ->
 
 @Composable
 private fun QueueRow(queue: List<QueueItem>, onRemove: (QueueItem) -> Unit) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     var expanded by remember { mutableStateOf(false) }
     ActivityRow(
         icon = FeatherIcons.List,
@@ -1562,19 +1578,16 @@ private fun QueueRow(queue: List<QueueItem>, onRemove: (QueueItem) -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         item.previewText,
-                        style = DsType.small13,
-                        color = colors.labelPrimary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(item.placement, style = DsType.caption11, color = colors.labelCaption)
+                    Text(item.placement, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 }
-                DsButton(
-                    text = stringResource(R.string.common_remove),
-                    onClick = { onRemove(item) },
-                    variant = DsButtonVariant.Ghost,
-                    size = DsButtonSize.Small,
-                )
+                TextButton(onClick = { onRemove(item) }) {
+                    Text(stringResource(R.string.common_remove))
+                }
             }
         }
     }
@@ -1582,7 +1595,7 @@ private fun QueueRow(queue: List<QueueItem>, onRemove: (QueueItem) -> Unit) {
 
 @Composable
 private fun WorkflowRow(workflows: List<WorkflowView>) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     var expanded by remember { mutableStateOf(false) }
     ActivityRow(
         icon = FeatherIcons.Activity,
@@ -1598,27 +1611,34 @@ private fun WorkflowRow(workflows: List<WorkflowView>) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         workflow.name,
-                        style = DsType.small13,
-                        color = colors.labelPrimary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         stringResource(R.string.workflow_members, workflow.members),
-                        style = DsType.caption11,
-                        color = colors.labelCaption,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant,
                     )
                 }
-                DsPill(
-                    text = stringResource(
-                        when (workflow.status) {
-                            WorkflowStatus.Running -> R.string.workflow_running
-                            WorkflowStatus.Completed -> R.string.workflow_completed
-                            WorkflowStatus.Failed -> R.string.workflow_failed
-                        },
-                    ),
-                    warn = workflow.status == WorkflowStatus.Failed,
-                )
+                Surface(
+                    shape = CircleShape,
+                    color = if (workflow.status == WorkflowStatus.Failed) colors.tertiaryContainer else colors.secondaryContainer,
+                ) {
+                    Text(
+                        stringResource(
+                            when (workflow.status) {
+                                WorkflowStatus.Running -> R.string.workflow_running
+                                WorkflowStatus.Completed -> R.string.workflow_completed
+                                WorkflowStatus.Failed -> R.string.workflow_failed
+                            },
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (workflow.status == WorkflowStatus.Failed) colors.onTertiaryContainer else colors.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
             }
         }
     }
@@ -1630,20 +1650,25 @@ private fun WorkflowRow(workflows: List<WorkflowView>) {
 
 @Composable
 private fun HostCard(hostInfo: HostDescription?, host: HostConfig?, models: SessionModelsValue?) {
-    val colors = DsTheme.colors
-    DsCard(verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall)) {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 FeatherIcons.Server,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
-                tint = colors.labelSecondary,
+                tint = colors.onSurfaceVariant,
             )
-            Spacer(Modifier.width(DsSpacing.small))
+            Spacer(Modifier.width(8.dp))
             Text(
                 host?.name ?: stringResource(R.string.details_section_host),
-                style = DsType.rowTitle,
-                color = colors.labelPrimary,
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -1651,8 +1676,8 @@ private fun HostCard(hostInfo: HostDescription?, host: HostConfig?, models: Sess
             host?.let {
                 Text(
                     technicalDisplay(it.displayAddress),
-                    style = DsType.mono12,
-                    color = colors.labelTertiary,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                    color = colors.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1661,27 +1686,28 @@ private fun HostCard(hostInfo: HostDescription?, host: HostConfig?, models: Sess
         hostInfo?.home?.takeIf { it.isNotBlank() }?.let { home ->
             Text(
                 stringResource(R.string.connect_harness_home, technicalDisplay(home)),
-                style = DsType.mono12,
-                color = colors.labelSecondary,
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                color = colors.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
         Text(
             stringResource(R.string.connect_protocol_baseline, DshCore.PROTOCOL_BASELINE),
-            style = DsType.caption11,
-            color = colors.labelCaption,
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onSurfaceVariant,
         )
         // The model the host is serving is a host fact too: it says what the next session will run.
         modelDisplayName(models)?.let { name ->
-            Text(name, style = DsType.caption11, color = colors.labelCaption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         }
     }
 }
 
 @Composable
 private fun AutomationsCard(onClick: () -> Unit) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     Surface(
         onClick = {
@@ -1689,23 +1715,23 @@ private fun AutomationsCard(onClick: () -> Unit) {
             onClick()
         },
         modifier = Modifier.fillMaxWidth(),
-        shape = DsShapes.block,
-        color = colors.bgLayer1,
-        border = BorderStroke(1.dp, colors.borderL2),
+        shape = MaterialTheme.shapes.medium,
+        color = colors.surfaceContainerLow,
+        border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .padding(horizontal = DsSpacing.medium),
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(FeatherIcons.Zap, contentDescription = null, Modifier.size(20.dp), tint = colors.labelSecondary)
+            Icon(FeatherIcons.Zap, contentDescription = null, Modifier.size(20.dp), tint = colors.onSurfaceVariant)
             Text(
                 stringResource(R.string.harness_automations),
-                style = DsType.rowTitle,
-                color = colors.labelPrimary,
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.onSurface,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1714,7 +1740,7 @@ private fun AutomationsCard(onClick: () -> Unit) {
                 Icons.Filled.KeyboardArrowDown,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = -90f },
-                tint = colors.labelTertiary,
+                tint = colors.onSurfaceVariant,
             )
         }
     }

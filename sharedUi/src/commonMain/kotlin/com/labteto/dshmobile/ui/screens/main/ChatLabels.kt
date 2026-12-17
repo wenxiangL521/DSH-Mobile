@@ -1,8 +1,15 @@
 package com.labteto.dshmobile.ui.screens.main
 
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import com.labteto.dshmobile.shared.resources.Res
@@ -33,7 +40,6 @@ import com.labteto.dshmobile.core.wire.dto.GoalPhase
 import com.labteto.dshmobile.core.wire.dto.JobStatus
 import com.labteto.dshmobile.core.wire.dto.SubagentListEntry
 import com.labteto.dshmobile.ui.components.StateDotState
-import com.labteto.dshmobile.ui.theme.DsTheme
 
 /** Shared label and status mappings for the chat surface. */
 
@@ -199,7 +205,37 @@ fun composerFieldColors() = TextFieldDefaults.colors(
     focusedIndicatorColor = Color.Transparent,
     unfocusedIndicatorColor = Color.Transparent,
     disabledIndicatorColor = Color.Transparent,
-    cursorColor = DsTheme.colors.accent,
-    focusedTextColor = DsTheme.colors.labelPrimary,
-    unfocusedTextColor = DsTheme.colors.labelPrimary,
+    cursorColor = MaterialTheme.colorScheme.primary,
+    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
 )
+
+/** A Material 3 tonal status badge shared by the transcript's pills and chips. */
+@Composable
+internal fun StatusPill(
+    text: String,
+    modifier: Modifier = Modifier,
+    warn: Boolean = false,
+    selected: Boolean = false,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val container = when {
+        warn -> scheme.tertiaryContainer
+        selected -> scheme.secondaryContainer
+        else -> scheme.surfaceContainerHighest
+    }
+    val content = when {
+        warn -> scheme.onTertiaryContainer
+        selected -> scheme.onSecondaryContainer
+        else -> scheme.onSurfaceVariant
+    }
+    Surface(modifier = modifier, shape = MaterialTheme.shapes.small, color = container, contentColor = content) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+    }
+}

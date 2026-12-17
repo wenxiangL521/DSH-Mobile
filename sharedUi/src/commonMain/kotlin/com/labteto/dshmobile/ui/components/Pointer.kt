@@ -10,6 +10,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipBox
@@ -31,8 +32,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.Role
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.delay
 
 /*
@@ -141,7 +140,7 @@ fun HoverTooltip(
         content()
         return
     }
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val state = rememberTooltipState(isPersistent = true)
     val hovered by interactionSource.collectIsHoveredAsState()
     val pressed by interactionSource.collectIsPressedAsState()
@@ -156,8 +155,8 @@ fun HoverTooltip(
     TooltipBox(
         positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
         tooltip = {
-            PlainTooltip(containerColor = colors.toastBg, contentColor = colors.onToast) {
-                Text(text, style = DsType.small13)
+            PlainTooltip(containerColor = colors.inverseSurface, contentColor = colors.inverseOnSurface) {
+                Text(text, style = MaterialTheme.typography.bodySmall)
             }
         },
         state = state,
@@ -204,14 +203,13 @@ private val WheelStep = 48.dp
 /**
  * The 2dp accent outline a control wears while it has keyboard focus, or null while it does not.
  *
- * Material's `Surface(onClick = ...)` brings its own ripple, so the app-wide focus indication (see
- * `rememberAppIndication` in the app module) never reaches it; the controls built on it pass
- * this as their border instead. A clickable is only focusable in keyboard mode, so a touch screen
- * never shows it and a mouse click does not leave it behind.
+ * Material's `Surface(onClick = ...)` brings its own ripple; the controls built on it pass this as
+ * their border instead. A clickable is only focusable in keyboard mode, so a touch screen never
+ * shows it and a mouse click does not leave it behind.
  */
 @Composable
 fun rememberFocusBorder(interactionSource: InteractionSource): BorderStroke? {
     val focused by interactionSource.collectIsFocusedAsState()
-    val accent = DsTheme.colors.accent
+    val accent = MaterialTheme.colorScheme.primary
     return if (focused) BorderStroke(2.dp, accent) else null
 }

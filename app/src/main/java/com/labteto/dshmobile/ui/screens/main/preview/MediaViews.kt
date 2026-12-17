@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.labteto.dshmobile.ui.screens.main.preview
 
 import android.content.Context
@@ -16,6 +18,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -44,13 +48,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.ui.components.DetentCounter
-import com.labteto.dshmobile.ui.components.DsIconButton
 import com.labteto.dshmobile.ui.components.rememberHapticTicker
 import com.labteto.dshmobile.ui.screens.main.PreviewTab
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.delay
 import java.io.File
 
@@ -180,7 +179,7 @@ private fun VideoStage(file: File, state: PlayerState) {
 @Composable
 private fun AudioStage(file: File, state: PlayerState, name: String) {
     val context = LocalContext.current
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     DisposableEffect(file) {
         val focus = AudioFocus(context) { state.handle?.pause(); state.playing = false }
         val player = MediaPlayer()
@@ -227,20 +226,20 @@ private fun AudioStage(file: File, state: PlayerState, name: String) {
         }
     }
     Column(
-        Modifier.padding(DsSpacing.large),
+        Modifier.padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            Modifier.size(88.dp).clip(DsShapes.dialog).background(colors.bgLayer3),
+            Modifier.size(88.dp).clip(MaterialTheme.shapes.extraLarge).background(colors.surfaceContainerHigh),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(PreviewIcons.Music, contentDescription = null, tint = colors.accent, modifier = Modifier.size(44.dp))
+            Icon(PreviewIcons.Music, contentDescription = null, tint = colors.primary, modifier = Modifier.size(44.dp))
         }
         Text(
             name.substringAfterLast('/').substringAfterLast('\\'),
-            style = DsType.rowTitle,
-            color = colors.labelPrimary,
+            style = MaterialTheme.typography.titleSmall,
+            color = colors.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
@@ -278,7 +277,7 @@ private class AudioFocus(context: Context, private val onLost: () -> Unit) {
 
 @Composable
 private fun PlayerControls(state: PlayerState) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     // The seek bar ticks every 5% of the length while it is dragged, and settles on release.
     val ticker = rememberHapticTicker()
     val seekDetents = remember { DetentCounter(0.05f) }
@@ -291,14 +290,12 @@ private fun PlayerControls(state: PlayerState) {
     var dragging by remember { mutableStateOf<Float?>(null) }
     val total = state.duration.coerceAtLeast(1L)
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = DsSpacing.small),
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DsIconButton(
-            icon = if (state.playing) PreviewIcons.Pause else PreviewIcons.Play,
-            contentDescription = stringResource(if (state.playing) R.string.preview_pause else R.string.preview_play),
+        IconButton(
             onClick = {
-                val handle = state.handle ?: return@DsIconButton
+                val handle = state.handle ?: return@IconButton
                 if (state.playing) {
                     handle.pause()
                     state.playing = false
@@ -310,8 +307,13 @@ private fun PlayerControls(state: PlayerState) {
                 }
             },
             enabled = state.ready,
-            tint = colors.labelPrimary,
-        )
+        ) {
+            Icon(
+                if (state.playing) PreviewIcons.Pause else PreviewIcons.Play,
+                contentDescription = stringResource(if (state.playing) R.string.preview_pause else R.string.preview_play),
+                tint = colors.onSurface,
+            )
+        }
         val seekLabel = stringResource(R.string.preview_seek)
         Slider(
             value = dragging ?: (state.position.toFloat() / total).coerceIn(0f, 1f),
@@ -334,22 +336,22 @@ private fun PlayerControls(state: PlayerState) {
             },
             enabled = state.ready,
             colors = SliderDefaults.colors(
-                thumbColor = colors.accent,
-                activeTrackColor = colors.accent,
-                inactiveTrackColor = colors.borderL3,
-                disabledThumbColor = colors.labelDimmed,
-                disabledActiveTrackColor = colors.borderL3,
-                disabledInactiveTrackColor = colors.borderL2,
+                thumbColor = colors.primary,
+                activeTrackColor = colors.primary,
+                inactiveTrackColor = colors.outlineVariant,
+                disabledThumbColor = colors.onSurfaceVariant,
+                disabledActiveTrackColor = colors.outlineVariant,
+                disabledInactiveTrackColor = colors.outline,
             ),
             modifier = Modifier.weight(1f).semantics { contentDescription = seekLabel },
         )
         val shown = dragging?.let { (it * total).toLong() } ?: state.position
         Text(
             formatClock(shown) + " / " + formatClock(state.duration),
-            style = DsType.mono12,
-            color = colors.labelSecondary,
+            style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+            color = colors.onSurfaceVariant,
             maxLines = 1,
-            modifier = Modifier.padding(start = DsSpacing.xsmall, end = DsSpacing.small),
+            modifier = Modifier.padding(start = 6.dp, end = 8.dp),
         )
     }
 }

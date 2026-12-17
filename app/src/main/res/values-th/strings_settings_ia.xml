@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings IA: the seven category titles, their section titles and the archived page title. -->
+<resources>
+
+    <string name="settings_category_connection">การเชื่อมต่อและโฮสต์</string>
+    <string name="settings_category_appearance">รูปลักษณ์และการโต้ตอบ</string>
+    <string name="settings_category_models_voice">โมเดลและเสียง</string>
+    <string name="settings_category_extensions">ส่วนขยายและเครื่องมือ</string>
+    <string name="settings_category_runtime">รันไทม์ในตัว</string>
+    <string name="settings_category_data_updates">ข้อมูลและอัปเดต</string>
+    <string name="settings_category_about_support">เกี่ยวกับและการสนับสนุน</string>
+
+    <string name="settings_section_current_host">โฮสต์ปัจจุบัน</string>
+    <string name="settings_section_auto_connect">เชื่อมต่ออัตโนมัติ</string>
+    <string name="settings_section_background">เบื้องหลังและการแจ้งเตือน</string>
+
+    <string name="settings_section_harness_settings">การตั้งค่า harness</string>
+    <string name="settings_section_theme">ธีมและสี</string>
+    <string name="settings_section_text_touch">ข้อความและการสัมผัส</string>
+    <string name="settings_section_language">ภาษา</string>
+
+    <string name="settings_section_chat_display">การแสดงแชท</string>
+    <string name="settings_section_models_api_keys">โมเดลและคีย์ API</string>
+    <string name="settings_section_deepseek_account">บัญชี DeepSeek</string>
+    <string name="settings_section_balance">แสดงยอดเงิน</string>
+
+    <string name="settings_section_translation_dictation">การแปลและการพูดเป็นข้อความ</string>
+    <string name="settings_section_plugins_market">ปลั๊กอินและมาร์เก็ต</string>
+    <string name="settings_section_addons">ส่วนเสริม</string>
+
+    <string name="settings_section_automations">งานอัตโนมัติ</string>
+    <string name="settings_section_builtin_runtime">harness ในตัว</string>
+    <string name="settings_section_projects">โปรเจกต์ในโทรศัพท์เครื่องนี้</string>
+    <string name="settings_section_desktop">Desktop</string>
+
+    <string name="settings_section_termux">วิธีรันแบบอื่น (Termux)</string>
+    <string name="settings_section_session_data">เซสชันและโฮสต์</string>
+    <string name="settings_section_app_updates">อัปเดตแอป</string>
+    <string name="settings_section_about_version">เกี่ยวกับและเวอร์ชัน</string>
+
+    <string name="settings_section_support">การสนับสนุน</string>
+    <string name="settings_archived_page_title">เซสชันที่เก็บถาวร</string>
+</resources>

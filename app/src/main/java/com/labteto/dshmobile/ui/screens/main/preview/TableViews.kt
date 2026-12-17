@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.labteto.dshmobile.ui.screens.main.preview
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,9 +35,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.ui.screens.main.PreviewTab
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -52,7 +52,7 @@ internal fun TableSurface(
     surface: PreviewSurface,
     modifier: Modifier = Modifier,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val table = computedOffMain(text, extension) {
         parseDelimited(text, detectDelimiter(text, extension), keep = TABLE_ROW_CAP + 1)
     }
@@ -71,8 +71,8 @@ internal fun TableSurface(
     }
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
-    val cell = remember { DsType.mono12.copy(textDirection = TextDirection.Ltr) }
-    val header = remember { cell.copy(fontWeight = FontWeight.SemiBold) }
+    val cell = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace).copy(textDirection = TextDirection.Ltr)
+    val header = cell.copy(fontWeight = FontWeight.SemiBold)
     val charDp = remember(cell) {
         with(density) { (measurer.measure("0000000000", cell, softWrap = false, maxLines = 1).size.width / 10f).toDp() }
     }
@@ -84,7 +84,7 @@ internal fun TableSurface(
     val shown = data.size
     val all = (table.totalRecords - 1).coerceAtLeast(0)
 
-    Column(modifier, verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(DsSpacing.tiny)) {
+    Column(modifier, verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
         PreviewFrame(Modifier.weight(1f).fillMaxWidth(), framed = surface == PreviewSurface.Inline) {
             Box(Modifier.fillMaxSize().horizontalScroll(tab.scrollState("${surface.name}:table-h"))) {
                 LazyColumn(
@@ -93,7 +93,7 @@ internal fun TableSurface(
                 ) {
                     stickyHeader(key = "header") {
                         Row(
-                            Modifier.width(total).background(colors.bgLayer3),
+                            Modifier.width(total).background(colors.surfaceContainerHigh),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box(Modifier.width(gutter).height(36.dp))
@@ -102,7 +102,7 @@ internal fun TableSurface(
                                     Text(
                                         head.getOrElse(column) { "" },
                                         style = header,
-                                        color = colors.labelPrimary,
+                                        color = colors.onSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.width(widths[column].dp).padding(horizontal = 10.dp),
@@ -115,13 +115,13 @@ internal fun TableSurface(
                         Row(
                             Modifier
                                 .width(total)
-                                .background(if (index % 2 == 1) colors.bgLayer2 else Color.Transparent),
+                                .background(if (index % 2 == 1) colors.surfaceContainer else Color.Transparent),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 (index + 1).toString(),
                                 style = cell,
-                                color = colors.labelDimmed,
+                                color = colors.onSurfaceVariant,
                                 textAlign = TextAlign.End,
                                 maxLines = 1,
                                 modifier = Modifier.width(gutter).padding(end = 10.dp),
@@ -130,7 +130,7 @@ internal fun TableSurface(
                                 Text(
                                     row.getOrElse(column) { "" },
                                     style = cell,
-                                    color = colors.labelPrimary,
+                                    color = colors.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier
@@ -150,9 +150,9 @@ internal fun TableSurface(
         }
         Text(
             summary,
-            style = DsType.caption11,
-            color = colors.labelTertiary,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = DsSpacing.tiny),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
         )
     }
 }

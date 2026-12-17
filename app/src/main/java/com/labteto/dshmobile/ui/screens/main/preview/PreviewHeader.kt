@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.labteto.dshmobile.ui.screens.main.preview
 
 import androidx.compose.foundation.background
@@ -8,6 +10,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -16,6 +28,9 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,20 +42,10 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.R
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonSize
-import com.labteto.dshmobile.ui.components.DsButtonVariant
-import com.labteto.dshmobile.ui.components.DsIconButton
-import com.labteto.dshmobile.ui.components.DsIconMenu
-import com.labteto.dshmobile.ui.components.DsPill
 import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.components.MenuItem
 import com.labteto.dshmobile.ui.screens.main.PreviewTab
 import com.labteto.dshmobile.ui.screens.main.technicalDisplay
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 
 /** The glyph that stands for a kind of file. */
 internal fun kindIcon(kind: PreviewKind?): ImageVector = when (kind) {
@@ -62,43 +67,52 @@ internal fun kindIcon(kind: PreviewKind?): ImageVector = when (kind) {
  */
 @Composable
 internal fun FileIdentity(tab: PreviewTab, modifier: Modifier = Modifier, showFolder: Boolean = true) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val type = tab.type ?: typeFromName(tab.path)
     val (folder, name) = splitPath(tab.path)
     val facts = listOfNotNull(tab.stat?.bytes?.let { formatBytes(it) }, tab.detail).joinToString(" · ")
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium)) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(
-            Modifier.size(40.dp).clip(DsShapes.control).background(colors.bgLayer3),
+            Modifier.size(40.dp).clip(MaterialTheme.shapes.medium).background(colors.surfaceContainerHigh),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(kindIcon(type?.kind), contentDescription = null, tint = colors.labelSecondary, modifier = Modifier.size(20.dp))
+            Icon(kindIcon(type?.kind), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
         }
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DsSpacing.xsmall)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     technicalDisplay(name.ifEmpty { tab.path }),
-                    style = DsType.rowTitle,
-                    color = colors.labelPrimary,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 type?.let {
-                    DsPill(
-                        text = it.label ?: stringResource(
-                            if (it.kind == PreviewKind.Binary) R.string.preview_kind_binary else R.string.preview_kind_text,
-                        ),
-                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = colors.surfaceContainerHigh,
+                    ) {
+                        Text(
+                            it.label ?: stringResource(
+                                if (it.kind == PreviewKind.Binary) R.string.preview_kind_binary else R.string.preview_kind_text,
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
             if (showFolder && folder.isNotEmpty()) {
-                StartEllipsisText(folder, DsType.mono12, colors.labelTertiary)
+                StartEllipsisText(folder, MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace), colors.onSurfaceVariant)
             }
             if (facts.isNotEmpty()) {
                 Text(
                     facts,
-                    style = DsType.caption11,
-                    color = colors.labelCaption,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -143,37 +157,31 @@ internal fun PreviewHeader(
     commands: FileCommands,
     modifier: Modifier = Modifier,
 ) {
-    val colors = DsTheme.colors
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall)) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FileIdentity(tab)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DsSpacing.tiny)) {
-            DsButton(
-                text = stringResource(R.string.preview_open_full),
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Button(
                 onClick = { actions.onOpenFull?.invoke() },
                 modifier = Modifier.weight(1f),
                 enabled = tab.stat != null && actions.onOpenFull != null,
-                variant = DsButtonVariant.Primary,
-                size = DsButtonSize.Small,
-                icon = PreviewIcons.Expand,
-            )
-            commands.onCopy?.let { copy ->
-                DsIconButton(
-                    icon = Icons.Outlined.ContentCopy,
-                    contentDescription = stringResource(R.string.ink_files_copy_contents),
-                    onClick = copy,
-                    enabled = tab.text != null,
-                )
+            ) {
+                Icon(PreviewIcons.Expand, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.preview_open_full))
             }
-            DsIconButton(
-                icon = PreviewIcons.Download,
-                contentDescription = stringResource(R.string.preview_save_copy),
-                onClick = actions.onSave,
-                enabled = actions.canSave && !actions.saving,
-            )
-            FileMenu(commands, includeClose = true, tint = colors.labelSecondary)
+            commands.onCopy?.let { copy ->
+                IconButton(onClick = copy, enabled = tab.text != null) {
+                    Icon(Icons.Outlined.ContentCopy, contentDescription = stringResource(R.string.ink_files_copy_contents))
+                }
+            }
+            IconButton(onClick = actions.onSave, enabled = actions.canSave && !actions.saving) {
+                Icon(PreviewIcons.Download, contentDescription = stringResource(R.string.preview_save_copy))
+            }
+            FileMenu(commands, includeClose = true, tint = colors.onSurfaceVariant)
         }
         if (actions.saving) {
-            LinearProgressIndicator(Modifier.fillMaxWidth(), color = colors.accent, trackColor = colors.borderL1)
+            LinearProgressIndicator(Modifier.fillMaxWidth(), color = colors.primary, trackColor = colors.outlineVariant)
         }
     }
 }
@@ -191,11 +199,30 @@ internal fun FileMenu(
         add(MenuItem(stringResource(R.string.preview_copy_path), Icons.Outlined.ContentCopy, onClick = commands.onCopyPath))
         if (includeClose) add(MenuItem(stringResource(R.string.common_close), Icons.Filled.Close, onClick = commands.onClose))
     }
-    DsIconMenu(
-        icon = PreviewIcons.MoreVertical,
-        contentDescription = stringResource(R.string.preview_more_actions),
-        items = items,
-        modifier = modifier,
-        tint = tint,
-    )
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier) {
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                PreviewIcons.MoreVertical,
+                contentDescription = stringResource(R.string.preview_more_actions),
+                tint = tint,
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            items.forEach { item ->
+                val icon = item.icon
+                val leading: (@Composable () -> Unit)? = if (icon != null) {
+                    { Icon(icon, contentDescription = null) }
+                } else null
+                DropdownMenuItem(
+                    text = { Text(item.text) },
+                    leadingIcon = leading,
+                    onClick = {
+                        expanded = false
+                        item.onClick()
+                    },
+                )
+            }
+        }
+    }
 }

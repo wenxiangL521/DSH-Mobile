@@ -105,4 +105,8 @@
     <string name="hs_fail_rejected">El harness no aceptó eso. Se restauró tu valor anterior.</string>
     <string name="hs_fail_conflict">Esto se cambió en otro sitio. Se muestra el valor más reciente.</string>
     <string name="hs_fail_unreachable">No se pudo conectar con el harness. No se cambió nada.</string>
+    <string name="hs_group_account">Cuenta</string>
+    <string name="hs_group_tools">Herramientas</string>
+    <string name="hs_group_agent">Agente</string>
+    <string name="hs_group_data">Datos</string>
 </resources>

@@ -25,6 +25,7 @@
     <string name="connect_auto_last">重新连接上次使用的 harness</string>
     <string name="connect_auto_lan">在 Wi-Fi 下自动连接已发现的 harness</string>
     <string name="connect_auto_loopback">自动连接本设备上的 harness</string>
+    <string name="connect_auto_relay">在 Wi-Fi 下自动连接已配对的中继</string>
     <string name="connect_harness_home">主目录 %1$s</string>
     <string name="connect_protocol_baseline">协议 %1$s</string>
     <string name="connect_sign_in">登录</string>

@@ -1,13 +1,17 @@
 package com.labteto.dshmobile.ui.screens.main
 
-import com.labteto.dshmobile.ui.components.clickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,10 +31,6 @@ import com.labteto.dshmobile.ui.components.rememberDsHaptics
 import com.labteto.dshmobile.ui.media.LocalAttachmentScope
 import com.labteto.dshmobile.ui.rememberReasoningTranslationEngine
 import com.labteto.dshmobile.ui.LocalSessionStore
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -79,7 +79,7 @@ private fun ReasoningContentState(text: String, complete: Boolean, blockId: Stri
     val api = remember(owner, phase) { store.apiForHost(owner?.first) }
     val scope = rememberCoroutineScope()
     val haptics = rememberDsHaptics()
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val language = LocalConfiguration.current.locales[0].toLanguageTag()
     var limits by remember(owner, api) { mutableStateOf<TranslationLimits?>(null) }
     LaunchedEffect(api, owner) {
@@ -155,57 +155,63 @@ private fun ReasoningContentState(text: String, complete: Boolean, blockId: Stri
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SelectionContainer {
             Text((if (showTranslation) translated ?: text else text).trimEnd(),
-                style = DsType.small13,
-                color = colors.labelTertiary, softWrap = true)
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant, softWrap = true)
         }
         if (translationKey != null && api != null && owner != null && metadata != null) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text(
-                    when {
-                        busy -> stringResource(R.string.common_loading)
-                        failed && translated == null -> stringResource(R.string.common_retry)
-                        showTranslation -> stringResource(R.string.alpha2_original)
-                        else -> stringResource(R.string.alpha2_translate, translationProviderLabel(metadata.preferences.provider))
-                    },
-                    style = DsType.small13Strong,
-                    color = if (busy) colors.labelTertiary else colors.accent,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .clip(DsShapes.pill)
-                        .clickable(enabled = !busy, role = Role.Button) {
-                            val cached = translated ?: engine.peek(translationKey)
-                            if (cached != null) {
-                                // Translated already, by this block earlier or by the automatic pass:
-                                // switching is instant and sends nothing.
-                                haptics.selection()
-                                translated = cached
-                                showTranslation = !showTranslation
-                            } else {
-                                haptics.tap()
-                                scope.launch {
-                                    busy = true; failed = false
-                                    try {
-                                        translated = engine.translate(translationKey) {
-                                            fetch(api, owner.second, metadata, translationKey.targetLanguage)
-                                        }
-                                        showTranslation = true
-                                        haptics.confirm()
-                                    } catch (e: CancellationException) { throw e }
-                                    catch (e: Exception) { failed = true; haptics.reject() }
-                                    finally { busy = false }
-                                }
+                TextButton(
+                    onClick = {
+                        val cached = translated ?: engine.peek(translationKey)
+                        if (cached != null) {
+                            // Translated already, by this block earlier or by the automatic pass:
+                            // switching is instant and sends nothing.
+                            haptics.selection()
+                            translated = cached
+                            showTranslation = !showTranslation
+                        } else {
+                            haptics.tap()
+                            scope.launch {
+                                busy = true; failed = false
+                                try {
+                                    translated = engine.translate(translationKey) {
+                                        fetch(api, owner.second, metadata, translationKey.targetLanguage)
+                                    }
+                                    showTranslation = true
+                                    haptics.confirm()
+                                } catch (e: CancellationException) { throw e }
+                                catch (e: Exception) { failed = true; haptics.reject() }
+                                finally { busy = false }
                             }
                         }
-                        .heightIn(min = 32.dp)
-                        .padding(horizontal = DsSpacing.small),
-                )
+                    },
+                    enabled = !busy,
+                ) {
+                    if (busy) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(14.dp),
+                            strokeWidth = 2.dp,
+                        )
+                        androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
+                    }
+                    Text(
+                        when {
+                            busy -> stringResource(R.string.common_loading)
+                            failed && translated == null -> stringResource(R.string.common_retry)
+                            showTranslation -> stringResource(R.string.alpha2_original)
+                            else -> stringResource(R.string.alpha2_translate, translationProviderLabel(metadata.preferences.provider))
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             if (failed && translated == null) {
-                Text(stringResource(R.string.reasoning_translation_failed), color = colors.error, style = DsType.caption11)
+                Text(stringResource(R.string.reasoning_translation_failed), color = scheme.error, style = MaterialTheme.typography.labelSmall)
             }
         }
     }

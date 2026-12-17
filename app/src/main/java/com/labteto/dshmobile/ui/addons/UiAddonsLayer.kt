@@ -50,7 +50,7 @@ import com.labteto.dshmobile.ui.components.rememberDsHaptics
 import com.labteto.dshmobile.ui.rememberHostsStore
 import com.labteto.dshmobile.ui.screens.addons.UiAddonsScreen
 import com.labteto.dshmobile.ui.theme.LocalThemeCustomization
-import com.labteto.dshmobile.ui.theme.isDsDark
+import com.labteto.dshmobile.ui.theme.isDarkTheme
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -196,7 +196,7 @@ internal fun UiAddonsChat(covered: Boolean, content: @Composable () -> Unit) {
     }
     val store = LocalSessionStore.current
     val session by store.currentSessionId.collectAsStateWithLifecycle()
-    val dark = isDsDark(LocalThemeCustomization.current)
+    val dark = isDarkTheme(LocalThemeCustomization.current)
     // The app's layout direction, which follows the in-app locale (the activity handles locale and
     // layout direction changes itself, so a switch recomposes this instead of recreating the layer).
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -41,11 +42,6 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.withTimeoutOrNull
 
 /*
@@ -85,7 +81,6 @@ fun Modifier.holdable(label: String, enabled: Boolean = true, onHold: () -> Unit
     var pressed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         targetValue = if (pressed) 0.97f else 1f,
-        animationSpec = DsAnimations.pressScale,
         label = "holdScale",
     )
     Modifier
@@ -175,20 +170,20 @@ fun HoldMenu(
     preview: String? = null,
     monospacePreview: Boolean = false,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     DsBottomSheet(title = null, onDismiss = onDismiss, modifier = Modifier.testTag(HOLD_MENU_TAG)) {
         if (!preview.isNullOrBlank()) {
             Text(
                 preview,
-                style = if (monospacePreview) DsType.mono13 else DsType.small13,
-                color = colors.labelSecondary,
+                style = if (monospacePreview) MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace) else MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(DsShapes.block)
-                    .background(colors.bgModulePlatform)
-                    .padding(horizontal = DsSpacing.medium, vertical = DsSpacing.small),
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(colors.surfaceContainerHighest)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }
         Column {
@@ -207,28 +202,28 @@ const val HOLD_MENU_TAG = "hold-menu"
 
 @Composable
 private fun HoldMenuRow(action: HoldAction, onClick: () -> Unit) {
-    val colors = DsTheme.colors
-    val tint = if (action.danger) colors.error else colors.labelPrimary
+    val colors = MaterialTheme.colorScheme
+    val tint = if (action.danger) colors.error else colors.onSurface
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = DsSpacing.touchTarget)
-            .clip(DsShapes.row)
+            .heightIn(min = 48.dp)
+            .clip(MaterialTheme.shapes.medium)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = DsSpacing.small, vertical = DsSpacing.small),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             action.icon,
             contentDescription = null,
-            tint = if (action.danger) colors.error else colors.labelSecondary,
+            tint = if (action.danger) colors.error else colors.onSurfaceVariant,
             modifier = Modifier.size(20.dp),
         )
-        Spacer(Modifier.width(DsSpacing.medium))
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(action.label, style = DsType.rowTitle, color = tint)
+            Text(action.label, style = MaterialTheme.typography.titleSmall, color = tint)
             action.detail?.let {
-                Text(it, style = DsType.caption11, color = colors.labelTertiary)
+                Text(it, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             }
         }
     }

@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.labteto.dshmobile.ui.screens.runtime
 
 import android.content.ActivityNotFoundException
@@ -9,16 +11,23 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -38,6 +48,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.runtime.workspace.ExportFilter
@@ -50,21 +61,10 @@ import com.labteto.dshmobile.runtime.workspace.ProjectOperations
 import com.labteto.dshmobile.runtime.workspace.TransferProblem
 import com.labteto.dshmobile.runtime.workspace.WorkspaceTree
 import com.labteto.dshmobile.runtime.workspace.WorkspacesProvider
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonVariant
-import com.labteto.dshmobile.ui.components.DsDialog
-import com.labteto.dshmobile.ui.components.DsIconButton
 import com.labteto.dshmobile.ui.components.NoCopyTextToolbar
 import com.labteto.dshmobile.ui.components.SecureContent
-import com.labteto.dshmobile.ui.components.ToggleRow
-import com.labteto.dshmobile.ui.components.inkFieldFrame
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.screens.main.dialogTextFieldColors
 import com.labteto.dshmobile.ui.screens.main.preview.formatBytes
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -119,7 +119,6 @@ fun rememberProjectStarters(operations: ProjectOperations, open: Boolean, onStar
 
 @Composable
 private fun NewEmptyProjectDialog(operations: ProjectOperations, open: Boolean, onDismiss: () -> Unit, onCreated: (String) -> Unit) {
-    val colors = DsTheme.colors
     val haptics = rememberDsHaptics()
     val scope = rememberCoroutineScope()
     var name by rememberSaveable { mutableStateOf("") }
@@ -128,60 +127,65 @@ private fun NewEmptyProjectDialog(operations: ProjectOperations, open: Boolean, 
     var busy by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    DsDialog(
-        title = stringResource(R.string.projects_new_empty), onDismiss = onDismiss,
-        body = {
-            TextField(
-                value = name,
-                onValueChange = {
-                    name = it
-                    problem = null
-                    failed = false
+    val supporting: (@Composable () -> Unit)? = if (problem != null || failed) {
+        {
+            Text(
+                when {
+                    problem != null -> nameProblemText(problem!!)
+                    else -> stringResource(R.string.projects_change_failed)
                 },
-                modifier = Modifier.fillMaxWidth().inkFieldFrame().focusRequester(focus),
-                singleLine = true,
-                label = { Text(stringResource(R.string.projects_name_label), style = DsType.std14) },
-                isError = problem != null,
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
-                colors = dialogTextFieldColors(),
-                shape = DsShapes.control,
             )
-            problem?.let { Text(nameProblemText(it), style = DsType.small13, color = colors.error) }
-            if (failed) Text(stringResource(R.string.projects_change_failed), style = DsType.small13, color = colors.error)
-        },
-        actions = {
-            DialogButtons(
-                confirm = stringResource(R.string.projects_create),
-                enabled = name.isNotBlank() && !busy,
-                onDismiss = onDismiss,
-                onConfirm = {
-                    busy = true
-                    scope.launch {
-                        when (val r = operations.createEmpty(name, open)) {
-                            is ProjectOperations.CreateResult.Created -> {
-                                haptics.confirm()
-                                onCreated(r.project.name)
-                            }
-                            is ProjectOperations.CreateResult.Problem -> {
-                                haptics.reject()
-                                problem = r.problem
-                            }
-                            is ProjectOperations.CreateResult.Failed -> {
-                                haptics.reject()
-                                failed = true
-                            }
-                        }
-                        busy = false
+        }
+    } else {
+        null
+    }
+    RuntimeAlertDialog(
+        title = stringResource(R.string.projects_new_empty),
+        onDismissRequest = onDismiss,
+        confirmText = stringResource(R.string.projects_create),
+        confirmEnabled = name.isNotBlank() && !busy,
+        onConfirm = {
+            busy = true
+            scope.launch {
+                when (val r = operations.createEmpty(name, open)) {
+                    is ProjectOperations.CreateResult.Created -> {
+                        haptics.confirm()
+                        onCreated(r.project.name)
                     }
-                },
-            )
+                    is ProjectOperations.CreateResult.Problem -> {
+                        haptics.reject()
+                        problem = r.problem
+                    }
+                    is ProjectOperations.CreateResult.Failed -> {
+                        haptics.reject()
+                        failed = true
+                    }
+                }
+                busy = false
+            }
         },
-    )
+        dismissText = stringResource(R.string.common_cancel),
+    ) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = {
+                name = it
+                problem = null
+                failed = false
+            },
+            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            singleLine = true,
+            label = { Text(stringResource(R.string.projects_name_label)) },
+            isError = problem != null || failed,
+            supportingText = supporting,
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
+        )
+    }
 }
 
 @Composable
 private fun CloneDialog(operations: ProjectOperations, open: Boolean, onDismiss: () -> Unit, onStarted: () -> Unit) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     var url by rememberSaveable { mutableStateOf("") }
     var branch by rememberSaveable { mutableStateOf("") }
@@ -200,124 +204,132 @@ private fun CloneDialog(operations: ProjectOperations, open: Boolean, onDismiss:
     LaunchedEffect(check) {
         if (!nameEdited && check is GitClone.UrlCheck.Ok) name = check.suggestedName
     }
-    DsDialog(
-        title = stringResource(R.string.projects_clone), onDismiss = onDismiss,
-        body = {
-            if (private) SecureContent()
-            TextField(
-                value = url,
-                onValueChange = {
-                    url = it
-                    refused = false
-                },
-                modifier = Modifier.fillMaxWidth().inkFieldFrame().focusRequester(focus),
-                singleLine = true,
-                label = { Text(stringResource(R.string.projects_clone_url), style = DsType.std14) },
-                placeholder = { Text("https://github.com/owner/repo", style = DsType.mono12) },
-                isError = tried && check is GitClone.UrlCheck.Bad,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false, imeAction = ImeAction.Next),
-                textStyle = DsType.mono13.copy(color = colors.labelPrimary),
-                colors = dialogTextFieldColors(),
-                shape = DsShapes.control,
-            )
-            val bad = check as? GitClone.UrlCheck.Bad
-            if (bad != null && (tried || bad.problem == GitClone.UrlProblem.SSH_NOT_SUPPORTED || bad.problem == GitClone.UrlProblem.CREDENTIALS_IN_URL) && bad.problem != GitClone.UrlProblem.EMPTY) {
-                Text(urlProblemText(bad.problem), style = DsType.small13, color = colors.error)
-            }
-            TextField(
-                value = branch,
-                onValueChange = { branch = it },
-                modifier = Modifier.fillMaxWidth().inkFieldFrame(),
-                singleLine = true,
-                label = { Text(stringResource(R.string.projects_clone_branch), style = DsType.std14) },
-                isError = !branchOk,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false, imeAction = ImeAction.Next),
-                textStyle = DsType.mono13.copy(color = colors.labelPrimary),
-                colors = dialogTextFieldColors(),
-                shape = DsShapes.control,
-            )
-            if (!branchOk) Text(stringResource(R.string.projects_clone_bad_branch), style = DsType.small13, color = colors.error)
-            TextField(
-                value = name,
-                onValueChange = {
-                    name = it
-                    nameEdited = true
-                },
-                modifier = Modifier.fillMaxWidth().inkFieldFrame(),
-                singleLine = true,
-                label = { Text(stringResource(R.string.projects_name_label), style = DsType.std14) },
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
-                colors = dialogTextFieldColors(),
-                shape = DsShapes.control,
-            )
-            ToggleRow(stringResource(R.string.projects_clone_private), private, stringResource(R.string.projects_clone_private_hint)) {
-                private = !private
-                if (!private) token = ""
-            }
-            if (private) {
-                val toolbar = LocalTextToolbar.current
-                val safeToolbar = remember(toolbar) { NoCopyTextToolbar(toolbar) }
-                CompositionLocalProvider(LocalTextToolbar provides safeToolbar) {
-                    TextField(
-                        value = token,
-                        onValueChange = { token = it },
-                        modifier = Modifier.fillMaxWidth().inkFieldFrame(),
-                        singleLine = true,
-                        label = { Text(stringResource(R.string.projects_clone_token), style = DsType.std14) },
-                        visualTransformation = if (tokenShown) VisualTransformation.None else PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
-                        trailingIcon = {
-                            DsIconButton(
-                                icon = if (tokenShown) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                                contentDescription = stringResource(if (tokenShown) R.string.models_key_hide else R.string.models_key_show),
-                                onClick = {
-                                    haptics.tap()
-                                    tokenShown = !tokenShown
-                                },
-                                tint = colors.labelTertiary,
-                            )
-                        },
-                        textStyle = DsType.mono13.copy(color = colors.labelPrimary),
-                        colors = dialogTextFieldColors(),
-                        shape = DsShapes.control,
-                    )
+    RuntimeAlertDialog(
+        title = stringResource(R.string.projects_clone),
+        onDismissRequest = onDismiss,
+        confirmText = stringResource(R.string.projects_clone_start),
+        confirmEnabled = url.isNotBlank() && branchOk && name.isNotBlank(),
+        onConfirm = {
+            tried = true
+            val ok = check as? GitClone.UrlCheck.Ok
+            if (ok == null) {
+                haptics.reject()
+            } else {
+                val secret = if (private && token.isNotEmpty()) token.toCharArray() else null
+                if (operations.clone(ok, branch, name, secret, open)) {
+                    token = ""
+                    haptics.confirm()
+                    onStarted()
+                } else {
+                    secret?.fill('\u0000')
+                    haptics.reject()
+                    refused = true
                 }
-                Text(stringResource(R.string.projects_clone_token_hint), style = DsType.small13, color = colors.labelSecondary)
             }
-            if (refused) Text(stringResource(R.string.projects_in_use), style = DsType.small13, color = colors.error)
         },
-        actions = {
-            DialogButtons(
-                confirm = stringResource(R.string.projects_clone_start),
-                enabled = url.isNotBlank() && branchOk && name.isNotBlank(),
-                onDismiss = onDismiss,
-                onConfirm = {
-                    tried = true
-                    val ok = check as? GitClone.UrlCheck.Ok
-                    if (ok == null) {
-                        haptics.reject()
-                        return@DialogButtons
-                    }
-                    val secret = if (private && token.isNotEmpty()) token.toCharArray() else null
-                    if (operations.clone(ok, branch, name, secret, open)) {
-                        token = ""
-                        haptics.confirm()
-                        onStarted()
-                    } else {
-                        secret?.fill('\u0000')
-                        haptics.reject()
-                        refused = true
-                    }
-                },
+        dismissText = stringResource(R.string.common_cancel),
+    ) {
+        if (private) SecureContent()
+        val bad = check as? GitClone.UrlCheck.Bad
+        val showUrlError = bad != null && (tried || bad.problem == GitClone.UrlProblem.SSH_NOT_SUPPORTED || bad.problem == GitClone.UrlProblem.CREDENTIALS_IN_URL) && bad.problem != GitClone.UrlProblem.EMPTY
+        val urlSupporting: (@Composable () -> Unit)? = if (showUrlError && bad != null) {
+            { Text(urlProblemText(bad.problem)) }
+        } else {
+            null
+        }
+        val branchSupporting: (@Composable () -> Unit)? = if (!branchOk) {
+            { Text(stringResource(R.string.projects_clone_bad_branch)) }
+        } else {
+            null
+        }
+        OutlinedTextField(
+            value = url,
+            onValueChange = {
+                url = it
+                refused = false
+            },
+            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            singleLine = true,
+            label = { Text(stringResource(R.string.projects_clone_url)) },
+            placeholder = { Text("https://github.com/owner/repo", style = runtimeMonospace()) },
+            isError = tried && check is GitClone.UrlCheck.Bad,
+            supportingText = urlSupporting,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false, imeAction = ImeAction.Next),
+            textStyle = runtimeMonospace(),
+        )
+        OutlinedTextField(
+            value = branch,
+            onValueChange = { branch = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text(stringResource(R.string.projects_clone_branch)) },
+            isError = !branchOk,
+            supportingText = branchSupporting,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false, imeAction = ImeAction.Next),
+            textStyle = runtimeMonospace(),
+        )
+        OutlinedTextField(
+            value = name,
+            onValueChange = {
+                name = it
+                nameEdited = true
+            },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text(stringResource(R.string.projects_name_label)) },
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
+        )
+        RuntimeSwitchRow(
+            title = stringResource(R.string.projects_clone_private),
+            supporting = stringResource(R.string.projects_clone_private_hint),
+            checked = private,
+        ) {
+            private = !private
+            if (!private) token = ""
+        }
+        if (private) {
+            val toolbar = LocalTextToolbar.current
+            val safeToolbar = remember(toolbar) { NoCopyTextToolbar(toolbar) }
+            CompositionLocalProvider(LocalTextToolbar provides safeToolbar) {
+                OutlinedTextField(
+                    value = token,
+                    onValueChange = { token = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.projects_clone_token)) },
+                    visualTransformation = if (tokenShown) VisualTransformation.None else PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                    trailingIcon = {
+                        IconButton(onClick = {
+                            haptics.tap()
+                            tokenShown = !tokenShown
+                        }) {
+                            Icon(
+                                if (tokenShown) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                contentDescription = stringResource(if (tokenShown) R.string.models_key_hide else R.string.models_key_show),
+                                tint = colors.onSurfaceVariant,
+                            )
+                        }
+                    },
+                    supportingText = { Text(stringResource(R.string.projects_clone_token_hint)) },
+                    textStyle = runtimeMonospace(),
+                )
+            }
+        }
+        if (refused) {
+            Text(
+                stringResource(R.string.projects_in_use),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.error,
             )
-        },
-    )
+        }
+    }
 }
 
 /** "Share as .zip" and "Save a copy to the phone": which folders go along, then the zip or the picker. */
 @Composable
 fun ExportDialog(operations: ProjectOperations, project: String, saveCopy: Boolean, onDismiss: () -> Unit, onStarted: () -> Unit) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     var skipHeavy by rememberSaveable { mutableStateOf(true) }
     var includeGit by rememberSaveable { mutableStateOf(false) }
@@ -327,37 +339,45 @@ fun ExportDialog(operations: ProjectOperations, project: String, saveCopy: Boole
         if (uri == null) return@rememberLauncherForActivityResult
         if (operations.saveCopy(project, filter, uri)) onStarted() else refused = true
     }
-    DsDialog(
+    RuntimeAlertDialog(
         title = stringResource(if (saveCopy) R.string.projects_save_title else R.string.projects_share_title, project),
-        onDismiss = onDismiss,
-        body = {
-            ToggleRow(stringResource(R.string.projects_export_skip), skipHeavy, stringResource(R.string.projects_export_skip_hint)) { skipHeavy = !skipHeavy }
-            ToggleRow(stringResource(R.string.projects_export_git), includeGit, stringResource(R.string.projects_export_git_hint)) { includeGit = !includeGit }
+        onDismissRequest = onDismiss,
+        confirmText = stringResource(if (saveCopy) R.string.projects_save_choose else R.string.projects_export_make),
+        onConfirm = {
+            haptics.tap()
+            if (saveCopy) {
+                runCatching { picker.launch(null) }
+            } else if (operations.exportZip(project, filter)) {
+                onStarted()
+            } else {
+                refused = true
+            }
+        },
+        dismissText = stringResource(R.string.common_cancel),
+    ) {
+        RuntimeSwitchRow(
+            title = stringResource(R.string.projects_export_skip),
+            supporting = stringResource(R.string.projects_export_skip_hint),
+            checked = skipHeavy,
+        ) { skipHeavy = !skipHeavy }
+        RuntimeSwitchRow(
+            title = stringResource(R.string.projects_export_git),
+            supporting = stringResource(R.string.projects_export_git_hint),
+            checked = includeGit,
+        ) { includeGit = !includeGit }
+        Text(
+            stringResource(if (saveCopy) R.string.projects_save_note else R.string.projects_export_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+        )
+        if (refused) {
             Text(
-                stringResource(if (saveCopy) R.string.projects_save_note else R.string.projects_export_note),
-                style = DsType.small13,
-                color = colors.labelSecondary,
+                stringResource(R.string.projects_in_use),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.error,
             )
-            if (refused) Text(stringResource(R.string.projects_in_use), style = DsType.small13, color = colors.error)
-        },
-        actions = {
-            DialogButtons(
-                confirm = stringResource(if (saveCopy) R.string.projects_save_choose else R.string.projects_export_make),
-                enabled = true,
-                onDismiss = onDismiss,
-                onConfirm = {
-                    haptics.tap()
-                    if (saveCopy) {
-                        runCatching { picker.launch(null) }
-                    } else if (operations.exportZip(project, filter)) {
-                        onStarted()
-                    } else {
-                        refused = true
-                    }
-                },
-            )
-        },
-    )
+        }
+    }
 }
 
 /** Progress and result of the one project operation, with Cancel, Share and Open. */
@@ -366,7 +386,7 @@ fun ProjectJobDialog(operations: ProjectOperations, job: ProjectJob, onHide: () 
     val context = LocalContext.current
     val haptics = rememberDsHaptics()
     val scope = rememberCoroutineScope()
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     var shared by rememberSaveable(job) { mutableStateOf(false) }
     LaunchedEffect(job) {
         when (job) {
@@ -375,46 +395,51 @@ fun ProjectJobDialog(operations: ProjectOperations, job: ProjectJob, onHide: () 
             else -> Unit
         }
     }
-    DsDialog(
-        title = jobTitle(job),
-        onDismiss = {
+    AlertDialog(
+        onDismissRequest = {
             if (job !is ProjectJob.Running) operations.dismiss()
             onHide()
         },
-        body = { ProjectJobBody(job) },
-        actions = {
-            when (job) {
-                is ProjectJob.Running -> {
-                    DsButton(stringResource(R.string.projects_job_hide), onClick = onHide, variant = DsButtonVariant.Ghost)
-                    DsButton(stringResource(R.string.common_cancel), onClick = {
-                        haptics.tap()
-                        operations.cancel()
-                    }, variant = DsButtonVariant.Outline)
-                }
-                is ProjectJob.Done -> {
-                    DsButton(stringResource(R.string.common_done), onClick = {
+        title = { Text(jobTitle(job), style = MaterialTheme.typography.headlineSmall) },
+        text = { ProjectJobBody(job) },
+        confirmButton = {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                when (job) {
+                    is ProjectJob.Running -> {
+                        TextButton(onClick = onHide) { Text(stringResource(R.string.projects_job_hide)) }
+                        OutlinedButton(onClick = {
+                            haptics.tap()
+                            operations.cancel()
+                        }) { Text(stringResource(R.string.common_cancel)) }
+                    }
+                    is ProjectJob.Done -> {
+                        TextButton(onClick = {
+                            operations.dismiss()
+                            onHide()
+                        }) { Text(stringResource(R.string.common_done)) }
+                        if (job.kind == JobKind.EXPORT_ZIP && job.shareUri != null) {
+                            Button(onClick = {
+                                shared = true
+                                shareZip(context, job.shareUri, job.name)
+                            }) { Text(stringResource(R.string.projects_job_share)) }
+                        } else if (job.kind in CREATING && operations.onBuiltIn()) {
+                            Button(onClick = {
+                                scope.launch {
+                                    operations.openSession(WorkspaceTree.GUEST_ROOT + "/" + job.name)
+                                    operations.dismiss()
+                                    onOpened()
+                                }
+                            }) { Text(stringResource(R.string.projects_action_session)) }
+                        }
+                    }
+                    else -> Button(onClick = {
                         operations.dismiss()
                         onHide()
-                    }, variant = DsButtonVariant.Ghost)
-                    if (job.kind == JobKind.EXPORT_ZIP && job.shareUri != null) {
-                        DsButton(stringResource(R.string.projects_job_share), onClick = {
-                            shared = true
-                            shareZip(context, job.shareUri, job.name)
-                        }, variant = DsButtonVariant.Info)
-                    } else if (job.kind in CREATING && operations.onBuiltIn()) {
-                        DsButton(stringResource(R.string.projects_action_session), onClick = {
-                            scope.launch {
-                                operations.openSession(WorkspaceTree.GUEST_ROOT + "/" + job.name)
-                                operations.dismiss()
-                                onOpened()
-                            }
-                        }, variant = DsButtonVariant.Info)
-                    }
+                    }) { Text(stringResource(R.string.common_ok)) }
                 }
-                else -> DsButton(stringResource(R.string.common_ok), onClick = {
-                    operations.dismiss()
-                    onHide()
-                }, variant = DsButtonVariant.Ghost)
             }
         },
     )
@@ -429,29 +454,44 @@ fun ProjectJobDialog(operations: ProjectOperations, job: ProjectJob, onHide: () 
 
 @Composable
 internal fun ProjectJobBody(job: ProjectJob) {
-    val colors = DsTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (job) {
             is ProjectJob.Running -> {
                 RuntimeProgressBar(job.fraction, Modifier.fillMaxWidth())
                 val detail = job.clonePhase?.let { clonePhaseText(it) }
-                    ?: job.progress?.takeIf { it.bytesTotal > 0 }?.let { stringResource(R.string.projects_job_bytes, isolated(formatBytes(it.bytes)), isolated(formatBytes(it.bytesTotal))) }
+                    ?: job.progress?.takeIf { it.bytesTotal > 0 }?.let {
+                        stringResource(R.string.projects_job_bytes, isolated(formatBytes(it.bytes)), isolated(formatBytes(it.bytesTotal)))
+                    }
                     ?: stringResource(R.string.projects_job_preparing)
-                Text(detail, style = DsType.small13, color = colors.labelSecondary)
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
             is ProjectJob.Done -> {
-                Text(doneText(job), style = DsType.std14, color = colors.labelPrimary)
+                Text(doneText(job), style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
                 if (job.skippedLinks > 0) {
-                    Text(stringResource(R.string.projects_job_skipped_links, job.skippedLinks), style = DsType.small13, color = colors.labelSecondary)
+                    Text(
+                        stringResource(R.string.projects_job_skipped_links, job.skippedLinks),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                    )
                 }
             }
             is ProjectJob.Failed -> {
-                Text(failureText(job.failure), style = DsType.std14, color = colors.error)
+                Text(failureText(job.failure), style = MaterialTheme.typography.bodyMedium, color = colors.error)
                 (job.failure as? JobFailure.Clone)?.lastLine?.let {
-                    Text(stringResource(R.string.projects_fail_git_said, it), style = DsType.mono12, color = colors.labelTertiary, maxLines = 4)
+                    Text(
+                        stringResource(R.string.projects_fail_git_said, it),
+                        style = runtimeMonospace(),
+                        color = colors.onSurfaceVariant,
+                        maxLines = 4,
+                    )
                 }
             }
-            is ProjectJob.Cancelled -> Text(stringResource(R.string.projects_job_cancelled), style = DsType.std14, color = colors.labelSecondary)
+            is ProjectJob.Cancelled -> Text(
+                stringResource(R.string.projects_job_cancelled),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+            )
         }
     }
 }
@@ -538,14 +578,24 @@ private fun urlProblemText(problem: GitClone.UrlProblem): String = stringResourc
 @Composable
 internal fun DialogButtons(confirm: String, enabled: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit, danger: Boolean = false) {
     // A FlowRow, so two long labels at 320 dp with large text go on two lines instead of squeezing.
-    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-    androidx.compose.foundation.layout.FlowRow(
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.small, androidx.compose.ui.Alignment.End),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        DsButton(text = stringResource(R.string.common_cancel), onClick = onDismiss, variant = DsButtonVariant.Ghost)
-        DsButton(text = confirm, onClick = onConfirm, variant = if (danger) DsButtonVariant.Danger else DsButtonVariant.Info, enabled = enabled)
+        TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
+        Button(
+            onClick = onConfirm,
+            enabled = enabled,
+            colors = if (danger) {
+                ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                )
+            } else {
+                ButtonDefaults.buttonColors()
+            },
+        ) { Text(confirm) }
     }
 }
 

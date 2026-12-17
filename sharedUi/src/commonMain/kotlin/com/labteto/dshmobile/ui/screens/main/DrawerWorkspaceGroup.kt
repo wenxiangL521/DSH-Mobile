@@ -1,8 +1,11 @@
 package com.labteto.dshmobile.ui.screens.main
 
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,14 +13,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -32,26 +37,13 @@ import com.labteto.dshmobile.shared.resources.chatlist_move_up
 import com.labteto.dshmobile.shared.resources.chatlist_project_collapse
 import com.labteto.dshmobile.shared.resources.chatlist_project_expand
 import com.labteto.dshmobile.ui.components.DsIcons
-import com.labteto.dshmobile.ui.components.DsPill
-import com.labteto.dshmobile.ui.components.clickable
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSizes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * The "By project" list: projects in the harness's workspace order, each under a header that folds,
  * with its own sessions in the workspace's manual order. The sessions that belong to no workspace are
  * the last group.
- *
- * [blocks] are live while a unit is held. A group with no row that [passes] the filter is left out.
- * A workspace in [compactWindows] shows only its window, with Show more and Show less
- * ([onShowMore] gets how many rows are shown now). [rows] lays out one top-level session and whatever
- * is open under it. [onStep] is the screen reader's "Move up" and "Move down" for a project.
  */
 internal fun LazyListScope.workspaceGroups(
     blocks: List<SessionBlock>,
@@ -117,8 +109,7 @@ internal fun LazyListScope.workspaceGroups(
 /**
  * A project header in the "By project" list: a fold chevron, the project's name and how many sessions
  * it shows. A tap folds it. When projects can be reordered ([drag] non-null) a hold lifts it and the
- * same touch drags it; a header has no menu, so there is nothing else for a hold to do. A screen
- * reader gets "Move up" and "Move down" on the header.
+ * same touch drags it. A screen reader gets "Move up" and "Move down" on the header.
  */
 @Composable
 internal fun ProjectHeader(
@@ -131,36 +122,36 @@ internal fun ProjectHeader(
     drag: RowDrag?,
     modifier: Modifier = Modifier,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val chevron by animateFloatAsState(
         targetValue = if (collapsed) 0f else 90f,
-        animationSpec = DsAnimations.chevron,
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
         label = "projectChevron",
     )
     val moveUp = stringResource(Res.string.chatlist_move_up)
     val moveDown = stringResource(Res.string.chatlist_move_down)
     val toggleLabel = stringResource(if (collapsed) Res.string.chatlist_project_expand else Res.string.chatlist_project_collapse, title)
     val held = drag != null && reorder.draggedId == blockKey && reorder.groupKey == PROJECTS_GROUP
+    val shape = MaterialTheme.shapes.large
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = DsSpacing.small)
+            .padding(top = 4.dp, start = 4.dp, end = 4.dp)
             .reorderPresentation(reorder, if (drag != null) blockKey else null, blockKey)
-            .clip(DsShapes.row)
-            .background(if (held) colors.bgLayer2 else Color.Transparent)
-            .then(if (held) Modifier.border(1.dp, colors.borderL3, DsShapes.row) else Modifier),
+            .clip(shape)
+            .background(if (held) scheme.surfaceContainerHigh else androidx.compose.ui.graphics.Color.Transparent)
+            .then(if (held) Modifier.border(1.dp, scheme.outline, shape) else Modifier),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             modifier = Modifier
                 .weight(1f)
-                .heightIn(min = DsSizes.touchTarget)
+                .heightIn(min = 48.dp)
                 .clickable(role = Role.Button, onClickLabel = toggleLabel) {
                     haptics.tap()
                     onToggle()
                 }
-                // After the tap handler: once the hold is taken, the release is not read as a tap.
                 .then(if (drag != null) Modifier.reorderOnLongPress(reorder, drag.onPickUp) else Modifier)
                 .semantics {
                     if (drag != null) {
@@ -170,41 +161,52 @@ internal fun ProjectHeader(
                         }
                     }
                 }
-                .padding(horizontal = DsSpacing.small),
+                .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(
                 DsIcons.ChevronRight,
                 contentDescription = null,
-                tint = colors.labelTertiary,
-                modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = chevron },
+                tint = scheme.onSurfaceVariant,
+                modifier = Modifier
+                    .size(18.dp)
+                    .graphicsLayer { rotationZ = chevron },
             )
             Text(
-                title.uppercase(),
-                style = DsType.label12,
-                color = colors.labelSecondary,
+                title,
+                style = MaterialTheme.typography.labelLarge,
+                color = scheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            DsPill(text = count.toString())
+            Surface(
+                shape = CircleShape,
+                color = scheme.surfaceContainerHighest,
+                contentColor = scheme.onSurfaceVariant,
+            ) {
+                Text(
+                    count.toString(),
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+            }
         }
     }
 }
 
-/** A date group heading: the mock's quiet uppercase "TODAY". */
+/** A date group heading: the quiet section label over the rows of one day. */
 @Composable
 internal fun DateHeading(text: String, modifier: Modifier = Modifier) {
-    val colors = DsTheme.colors
     Text(
-        text.uppercase(),
-        style = DsType.label12,
-        color = colors.labelTertiary,
+        text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .fillMaxWidth()
-            .padding(bottom = 2.dp),
+            .padding(bottom = 4.dp),
     )
 }

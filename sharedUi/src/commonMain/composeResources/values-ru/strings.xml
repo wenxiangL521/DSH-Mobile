@@ -454,7 +454,7 @@
     <string name="ink_chat_steer_hint">Направьте агента…</string>
     <string name="ink_chat_streaming">Отвечает</string>
     <string name="ink_chat_today">Сегодня</string>
-    <string name="ink_chat_workspaces">Проекты</string>
+    <string name="ink_chat_workspaces">Рабочие пространства</string>
     <string name="ink_chat_yesterday">Вчера</string>
     <string name="ink_panel_permission_full_desc">Всё на компьютере. Без запросов подтверждения.</string>
     <string name="ink_panel_permission_readonly_desc">Читает файлы и отвечает. Ничего не меняется.</string>

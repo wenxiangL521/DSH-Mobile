@@ -383,7 +383,7 @@ class AdaptiveShellTest {
     @Test fun resizingWindowRestoresPreferredWidth() {
         val env = show(DpSize(1280.dp, 800.dp)) { preferredWidth = 700.dp; detailsShown = false }
         compose.runOnIdle { env.size = DpSize(800.dp, 700.dp) }
-        assertEquals(479f, compose.onNodeWithTag("list").getUnclippedBoundsInRoot().width.value, 0.5f)
+        assertEquals(399f, compose.onNodeWithTag("list").getUnclippedBoundsInRoot().width.value, 0.5f)
         compose.runOnIdle { env.size = DpSize(1280.dp, 800.dp) }
         assertEquals(700f, compose.onNodeWithTag("list").getUnclippedBoundsInRoot().width.value, 0.5f)
     }
@@ -527,8 +527,9 @@ class AdaptiveShellTest {
         assertEquals(ShellKind.ListDocked, plan.kind)
         val list = bounds("list")
         val chat = bounds("chat")
-        assertNear(0f, list.left)
-        assertNear(plan.listWidth.value, list.width)
+        assertNear(80f, bounds("shell-nav-rail").width, "the Material 3 navigation rail keeps its width")
+        assertNear(80f, list.left, "the list sits beside the navigation rail")
+        assertNear(plan.listWidth.value, list.width, "the list keeps the planned width")
         assertTrue("the chat starts where the list ends", chat.left.value >= list.right.value)
         assertNear(700f, chat.right)
         compose.onNodeWithTag("details").assertDoesNotExist()
@@ -540,7 +541,7 @@ class AdaptiveShellTest {
         val list = bounds("list")
         val chat = bounds("chat")
         val details = bounds("details")
-        assertNear(0f, list.left)
+        assertNear(80f, list.left, "the list sits beside the navigation rail")
         assertTrue(chat.left.value >= list.right.value)
         assertTrue(details.left.value >= chat.right.value - 0.5f)
         assertNear(1280f, details.right)
@@ -562,7 +563,7 @@ class AdaptiveShellTest {
         compose.runOnIdle { env.listShown = false }
         compose.waitForIdle()
         compose.onNodeWithTag("list").assertDoesNotExist()
-        assertNear(0f, bounds("chat").left)
+        assertNear(80f, bounds("chat").left, "the chat starts at the navigation rail")
         assertNear(700f, bounds("chat").right)
     }
 
@@ -599,7 +600,9 @@ class AdaptiveShellTest {
         show(DpSize(700.dp, 900.dp)) { rtl = true }
         val list = bounds("list")
         val chat = bounds("chat")
-        assertNear(700f, list.right)
+        val rail = bounds("shell-nav-rail")
+        assertNear(700f, rail.right)
+        assertNear(rail.left.value, list.right, "the list sits left of the navigation rail")
         assertTrue("the chat is to the list's left", chat.right.value <= list.left.value + 0.5f)
         assertNear(0f, chat.left)
     }

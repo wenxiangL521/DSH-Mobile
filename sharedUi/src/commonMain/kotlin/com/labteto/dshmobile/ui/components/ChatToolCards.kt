@@ -1,5 +1,9 @@
 package com.labteto.dshmobile.ui.components
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -124,10 +128,6 @@ import com.labteto.dshmobile.shared.resources.jobs_failed
 import com.labteto.dshmobile.shared.resources.jobs_killed
 import com.labteto.dshmobile.shared.resources.jobs_running
 import com.labteto.dshmobile.shared.resources.jobs_stopping
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 
 /**
  * What a card can do beyond showing its call, supplied by the transcript: open the job a background
@@ -304,26 +304,26 @@ private fun TodoMark.label(): String = when (this) {
 
 @Composable
 private fun TodoBody(card: TodoCard) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (!card.recorded) Caption(stringResource(Res.string.chat_tool_todo_not_saved))
         card.lines.forEach { line ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Text(
                     line.mark.glyph(),
-                    style = DsType.small13Strong,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
                     color = when (line.mark) {
-                        TodoMark.Completed -> colors.success
-                        TodoMark.InProgress -> colors.accent
-                        TodoMark.Pending -> colors.labelTertiary
+                        TodoMark.Completed -> scheme.tertiary
+                        TodoMark.InProgress -> scheme.primary
+                        TodoMark.Pending -> scheme.onSurfaceVariant
                     },
                     modifier = Modifier.width(20.dp),
                 )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         line.content,
-                        style = DsType.small13,
-                        color = if (line.change == TodoChange.Removed) colors.labelTertiary else colors.labelPrimary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (line.change == TodoChange.Removed) scheme.onSurfaceVariant else scheme.onSurface,
                     )
                     val note = when (line.change) {
                         TodoChange.Added -> stringResource(Res.string.chat_tool_todo_change_added) + " · " + line.mark.label()
@@ -343,24 +343,24 @@ private fun TodoBody(card: TodoCard) {
 
 @Composable
 private fun QuestionBody(card: QuestionCard) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         card.questions.forEach { q ->
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 q.header?.takeIf { it.isNotBlank() }?.let { Caption(it) }
-                Text(q.question, style = DsType.small13Strong, color = colors.labelPrimary)
+                Text(q.question, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium), color = scheme.onSurface)
                 val answers = q.answers
                 if (answers == null) {
                     q.options.forEach { option ->
-                        Text("·  $option", style = DsType.small13, color = colors.labelTertiary)
+                        Text("·  $option", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                     }
                 } else if (answers.isEmpty()) {
-                    Text(stringResource(Res.string.chat_tool_ask_not_answered), style = DsType.small13, color = colors.labelTertiary)
+                    Text(stringResource(Res.string.chat_tool_ask_not_answered), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                 } else {
                     Text(
                         stringResource(Res.string.chat_tool_ask_your_answer, answers.joinToString(", ")),
-                        style = DsType.small13,
-                        color = colors.labelSecondary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
                     )
                 }
             }
@@ -372,16 +372,16 @@ private fun QuestionBody(card: QuestionCard) {
 
 @Composable
 private fun SubagentBody(card: SubagentCard, actions: ToolCardActions) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        card.prompt?.let { Text(it, style = DsType.small13, color = colors.labelSecondary) }
+        card.prompt?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant) }
         // The model's name is the harness's text: its own left-to-right run after the app's label.
         card.model?.let {
             com.labteto.dshmobile.ui.screens.main.LabeledTechnicalText(
                 label = stringResource(Res.string.chat_tool_subagent_model_label),
                 value = it,
-                style = DsType.caption11,
-                color = colors.labelCaption,
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
             )
         }
         val running = actions.subagentRunning
@@ -394,7 +394,7 @@ private fun SubagentBody(card: SubagentCard, actions: ToolCardActions) {
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             StateDot(dot, size = 8.dp)
-            Text(card.subagentStateText(running), style = DsType.caption11Strong, color = colors.labelSecondary)
+            Text(card.subagentStateText(running), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium), color = scheme.onSurfaceVariant)
         }
         val open = actions.openSubagent
         if (open != null && card.childId != null) OpenRow(stringResource(Res.string.chat_tool_subagent_open), FeatherIcons.GitBranch, open)
@@ -403,10 +403,10 @@ private fun SubagentBody(card: SubagentCard, actions: ToolCardActions) {
 
 @Composable
 private fun SkillBody(card: SkillCard) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(technical(card.name), style = DsType.small13Strong.copy(fontFamily = DsType.codeFont), color = colors.labelPrimary)
-        card.description?.let { Text(it, style = DsType.small13, color = colors.labelSecondary) }
+        Text(technical(card.name), style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium).copy(fontFamily = FontFamily.Monospace), color = scheme.onSurface)
+        card.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant) }
         Caption(
             stringResource(
                 when (card.phase) {
@@ -421,9 +421,9 @@ private fun SkillBody(card: SkillCard) {
 
 @Composable
 private fun ImageBody(card: ImageCard) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(technical(card.path), style = DsType.mdCode, color = colors.labelSecondary)
+        Text(technical(card.path), style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = scheme.onSurfaceVariant)
         if (card.images.isEmpty()) Caption(stringResource(Res.string.chat_tool_image_none))
         card.images.forEach { image ->
             val size = shortFileSize(image.bytes.toLong())
@@ -434,7 +434,7 @@ private fun ImageBody(card: ImageCard) {
 
 @Composable
 private fun DetailsBody(card: DetailsCard) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (card.items.isEmpty()) {
             Caption(
@@ -455,14 +455,14 @@ private fun DetailsBody(card: DetailsCard) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DetailItemView(item: DetailItem, index: Int) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         LabelWithChip {
             if (item.title.isNotEmpty()) {
                 Text(
                     if (item.technicalTitle) technical(item.title) else item.title,
-                    style = if (item.technicalTitle) DsType.small13Strong.copy(fontFamily = DsType.codeFont) else DsType.small13Strong,
-                    color = colors.labelPrimary,
+                    style = if (item.technicalTitle) MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium).copy(fontFamily = FontFamily.Monospace) else MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                    color = scheme.onSurface,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.align(Alignment.CenterVertically),
@@ -474,17 +474,17 @@ private fun DetailItemView(item: DetailItem, index: Int) {
         item.fields.forEach { field ->
             Caption(stringResource(Res.string.chat_tool_field_value, fieldLabelText(field.label), fieldValueText(field.value)))
         }
-        item.description?.let { Text(it, style = DsType.small13, color = colors.labelSecondary) }
+        item.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant) }
         item.code?.takeIf { it.isNotEmpty() }?.let { code ->
             androidx.compose.foundation.layout.Box(
                 Modifier
                     .fillMaxWidth()
-                    .clip(DsShapes.row)
-                    .background(colors.bgLayer2)
-                    .border(1.dp, colors.borderL1, DsShapes.row)
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(scheme.surfaceContainerHigh)
+                    .border(1.dp, scheme.outlineVariant, MaterialTheme.shapes.medium)
                     .padding(10.dp),
             ) {
-                CodeText(code, blockId = "item$index", fadeColor = colors.bgLayer2)
+                CodeText(code, blockId = "item$index", fadeColor = scheme.surfaceContainerHigh)
             }
         }
     }
@@ -548,22 +548,22 @@ private fun LabelWithChip(content: @Composable FlowRowScope.() -> Unit) {
 /** A state in words on a tinted pill: the word carries the state, the tint only repeats it. */
 @Composable
 private fun StateChip(text: String, tone: Tone, modifier: Modifier = Modifier) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val (foreground, background) = when (tone) {
-        Tone.Success -> colors.success to colors.successTertiary
-        Tone.Error -> colors.error to colors.errorTertiary
-        Tone.Warning -> colors.warnLabel to colors.warnTertiary
-        Tone.Info -> colors.accent to colors.accentTertiary
-        Tone.Neutral -> colors.labelSecondary to colors.bgLayer3
+        Tone.Success -> scheme.onTertiaryContainer to scheme.tertiaryContainer
+        Tone.Error -> scheme.onErrorContainer to scheme.errorContainer
+        Tone.Warning -> scheme.onSecondaryContainer to scheme.secondaryContainer
+        Tone.Info -> scheme.onPrimaryContainer to scheme.primaryContainer
+        Tone.Neutral -> scheme.onSurfaceVariant to scheme.surfaceContainerHighest
     }
     // A chip is one word or two: it is never squeezed to fewer letters. Where it is longer than the
     // line it wraps within the chip instead.
     Text(
         text,
-        style = DsType.caption11Strong,
+        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
         color = foreground,
         modifier = modifier
-            .clip(DsShapes.pillFull)
+            .clip(MaterialTheme.shapes.extraLarge)
             .background(background)
             .padding(horizontal = 8.dp, vertical = 2.dp),
     )
@@ -628,15 +628,15 @@ private fun repeatText(rule: ScheduleRepeat): String = when (rule) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun BackgroundJobLine(card: ToolCardView.TerminalCard, actions: ToolCardActions) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         // The label and the state chip wrap onto separate lines when they do not fit side by side (a
         // large text size): the chip used to be squeezed to one letter instead.
         LabelWithChip {
             Text(
                 stringResource(if (card.running == true) Res.string.chat_tool_background_starting else Res.string.chat_tool_background),
-                style = DsType.small13,
-                color = colors.labelSecondary,
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.CenterVertically),
             )
             actions.jobState?.let { StateChip(it, if (actions.jobRunning) Tone.Info else Tone.Neutral, Modifier.align(Alignment.CenterVertically)) }
@@ -650,7 +650,7 @@ internal fun BackgroundJobLine(card: ToolCardView.TerminalCard, actions: ToolCar
 
 @Composable
 private fun Caption(text: String) {
-    Text(text, style = DsType.caption11, color = DsTheme.colors.labelCaption)
+    Text(text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /**
@@ -659,20 +659,20 @@ private fun Caption(text: String) {
  */
 @Composable
 private fun OpenRow(label: String, icon: ImageVector, onClick: () -> Unit) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = DsSpacing.touchTarget)
-            .clip(DsShapes.row)
-            .border(1.dp, colors.borderL2, DsShapes.row)
+            .heightIn(min = 48.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .border(1.dp, scheme.outline, MaterialTheme.shapes.medium)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(16.dp))
+        Icon(icon, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(8.dp))
-        Text(label, style = DsType.small13Strong, color = colors.accent, modifier = Modifier.weight(1f))
-        Icon(FeatherIcons.ChevronRight, contentDescription = null, tint = colors.labelTertiary, modifier = Modifier.size(14.dp))
+        Text(label, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium), color = scheme.primary, modifier = Modifier.weight(1f))
+        Icon(FeatherIcons.ChevronRight, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
     }
 }

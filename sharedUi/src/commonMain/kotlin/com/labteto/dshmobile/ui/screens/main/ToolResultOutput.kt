@@ -1,7 +1,5 @@
 package com.labteto.dshmobile.ui.screens.main
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +7,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.shared.resources.Res
@@ -29,16 +28,11 @@ import com.labteto.dshmobile.core.session.ToolResultReading
 import com.labteto.dshmobile.core.session.readToolResult
 import com.labteto.dshmobile.ui.components.CodeText
 import com.labteto.dshmobile.ui.components.DisclosureRow
-import com.labteto.dshmobile.ui.components.DsProgress
 import com.labteto.dshmobile.ui.components.OutputViewerDialog
 import com.labteto.dshmobile.ui.components.WrapToggle
 import com.labteto.dshmobile.ui.components.hasLongLine
 import com.labteto.dshmobile.ui.components.rememberCodeWrap
 import com.labteto.dshmobile.ui.components.rememberCopier
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
@@ -75,7 +69,7 @@ fun ToolResultOutput(
     /** What the viewer is titled; the call's own title where there is one. */
     viewerTitle: String = stringResource(Res.string.chat_output_placeholder),
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     // A result of megabytes is read off the main thread: unwrapping its protocol layers walks all of it.
     val huge = remember(content) { isHugeResult(content) }
     var read by remember(content) { mutableStateOf<ToolResultReading?>(if (huge) null else readToolResult(content)) }
@@ -83,7 +77,11 @@ fun ToolResultOutput(
     val reading = read
     if (reading == null) {
         // Still being read: a thin bar for a result that is a megabyte or more, nothing for one with no text.
-        if (huge) DsProgress(modifier.padding(vertical = DsSpacing.small))
+        if (huge) LinearProgressIndicator(
+            modifier = modifier.padding(vertical = 8.dp),
+            color = scheme.primary,
+            trackColor = scheme.surfaceContainerHighest,
+        )
         return
     }
     val copy = rememberCopier()
@@ -93,36 +91,40 @@ fun ToolResultOutput(
     val clipped = shown.length != full.length
     var viewer by remember(content) { mutableStateOf(false) }
     val wrap = rememberCodeWrap(blockId)
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         // Wraps rather than clips, for a long label in some of the app's languages.
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (label != null) {
                 // The actions' text sits at the top of their 32dp tap area; 2dp lines the caption's
                 // middle up with theirs.
                 Text(
                     label,
-                    style = DsType.caption11,
-                    color = colors.labelCaption,
-                    modifier = Modifier.padding(top = 2.dp, end = DsSpacing.tiny),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp, end = 2.dp),
                 )
             }
             JsonAction(stringResource(Res.string.common_copy)) { copy(full) }
             if (hasLongLine(shown)) WrapToggle(wrap)
         }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .clip(DsShapes.row)
-                .background(colors.codeBlockBg)
-                .border(1.dp, colors.borderL1, DsShapes.row)
-                // 12dp inside the transcript's 16dp: the scrolling text starts 28dp from the screen
-                // edge, clear of the edge band the drawer and the Details panel are swiped from.
-                .padding(12.dp),
+        androidx.compose.material3.Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.medium,
+            color = scheme.surfaceContainerHighest,
+            border = androidx.compose.foundation.BorderStroke(1.dp, scheme.outlineVariant),
         ) {
-            CodeText(shown, blockId = blockId, fadeColor = colors.codeBlockBg, wrap = wrap, showToggle = false)
+            Box(Modifier.padding(12.dp)) {
+                CodeText(
+                    shown,
+                    blockId = blockId,
+                    fadeColor = scheme.surfaceContainerHighest,
+                    wrap = wrap,
+                    showToggle = false,
+                )
+            }
         }
         if (clipped) ClippedNote { viewer = true }
     }
@@ -159,13 +161,13 @@ internal const val HUGE_RESULT_CHARS = 200_000
 fun ClippedNote(onShowAll: () -> Unit) {
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
             stringResource(Res.string.work_steps_clipped),
-            style = DsType.caption11,
-            color = DsTheme.colors.labelCaption,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 2.dp),
         )
         JsonAction(stringResource(Res.string.work_steps_show_all), onShowAll)
@@ -186,7 +188,6 @@ fun ToolResultOutputRow(
 ) {
     var expanded by remember(content) { mutableStateOf(false) }
     DisclosureRow(title = title, expanded = expanded, onToggle = { expanded = !expanded }) {
-        ToolResultOutput(content, Modifier.padding(start = DsSpacing.medium), blockId = blockId, viewerTitle = viewerTitle)
+        ToolResultOutput(content, Modifier.padding(start = 16.dp), blockId = blockId, viewerTitle = viewerTitle)
     }
 }
-

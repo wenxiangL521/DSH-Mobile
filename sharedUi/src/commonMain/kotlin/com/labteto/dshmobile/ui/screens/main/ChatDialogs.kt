@@ -3,13 +3,19 @@ package com.labteto.dshmobile.ui.screens.main
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,17 +38,44 @@ import com.labteto.dshmobile.shared.resources.archive_busy_body
 import com.labteto.dshmobile.shared.resources.archive_busy_confirm
 import com.labteto.dshmobile.shared.resources.archive_busy_title
 import com.labteto.dshmobile.shared.resources.common_cancel
+import com.labteto.dshmobile.shared.resources.common_close
 import com.labteto.dshmobile.shared.resources.common_save
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonVariant
-import com.labteto.dshmobile.ui.components.DsDialog
-import com.labteto.dshmobile.ui.components.inkFieldFrame
 import com.labteto.dshmobile.ui.components.localizedCount
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import org.jetbrains.compose.resources.stringResource
+
+/** A general Material 3 dialog shell whose body is a scrolling column of rows. */
+@Composable
+internal fun PickerDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                title,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                content = content,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(Res.string.common_close))
+            }
+        },
+    )
+}
 
 /** A single-field rename dialog, shared by the session and workspace rename paths. */
 @Composable
@@ -53,32 +87,41 @@ fun RenameDialog(
     multiline: Boolean = false,
 ) {
     var text by remember(initial) { mutableStateOf(initial) }
-    DsDialog(title = title, onDismiss = onDismiss) {
-        TextField(
-            value = text,
-            onValueChange = { text = it },
-            modifier = Modifier.fillMaxWidth().inkFieldFrame(),
-            singleLine = !multiline,
-            minLines = if (multiline) 3 else 1,
-            placeholder = { Text(title, style = DsType.std14) },
-            colors = dialogTextFieldColors(),
-            shape = DsShapes.control,
-        )
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            DsButton(
-                text = stringResource(Res.string.common_cancel),
-                onClick = onDismiss,
-                variant = DsButtonVariant.Ghost,
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                title,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
             )
-            Spacer(Modifier.width(DsSpacing.small))
-            DsButton(
-                text = stringResource(Res.string.common_save),
+        },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = !multiline,
+                minLines = if (multiline) 3 else 1,
+                placeholder = {
+                    Text(title, style = MaterialTheme.typography.bodyLarge)
+                },
+            )
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(Res.string.common_cancel))
+            }
+        },
+        confirmButton = {
+            TextButton(
                 onClick = { onConfirm(text.trim()) },
-                variant = DsButtonVariant.Info,
                 enabled = text.isNotBlank(),
-            )
-        }
-    }
+            ) {
+                Text(stringResource(Res.string.common_save))
+            }
+        },
+    )
 }
 
 /** A destructive confirmation with an explanatory body. */
@@ -90,17 +133,34 @@ fun ConfirmDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    DsDialog(
-        title = title,
-        onDismiss = onDismiss,
-        body = { Text(body, style = DsType.std14, color = DsTheme.colors.labelSecondary) },
-        actions = {
-            DsButton(
-                text = stringResource(Res.string.common_cancel),
-                onClick = onDismiss,
-                variant = DsButtonVariant.Ghost,
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                title,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
             )
-            DsButton(text = confirmLabel, onClick = onConfirm, variant = DsButtonVariant.Danger)
+        },
+        text = {
+            Text(
+                body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(Res.string.common_cancel))
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) {
+                Text(confirmLabel)
+            }
         },
     )
 }
@@ -118,26 +178,47 @@ fun ArchiveBusyDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    val colors = DsTheme.colors
-    DsDialog(
-        title = stringResource(Res.string.archive_busy_title),
-        onDismiss = onDismiss,
-        body = {
-            Text(stringResource(Res.string.archive_busy_body), style = DsType.std14, color = colors.labelSecondary)
-            if (busy.activity.isNotEmpty()) ArchiveActivityList(busy.activity)
-            Text(stringResource(Res.string.archive_busy_after), style = DsType.std14, color = colors.labelSecondary)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                stringResource(Res.string.archive_busy_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
         },
-        actions = {
-            DsButton(
-                text = stringResource(Res.string.common_cancel),
-                onClick = onDismiss,
-                variant = DsButtonVariant.Ghost,
-            )
-            DsButton(
-                text = stringResource(Res.string.archive_busy_confirm),
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    stringResource(Res.string.archive_busy_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (busy.activity.isNotEmpty()) ArchiveActivityList(busy.activity)
+                Text(
+                    stringResource(Res.string.archive_busy_after),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(Res.string.common_cancel))
+            }
+        },
+        confirmButton = {
+            TextButton(
                 onClick = onConfirm,
-                variant = DsButtonVariant.Danger,
-            )
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) {
+                Text(stringResource(Res.string.archive_busy_confirm))
+            }
         },
     )
 }
@@ -154,48 +235,53 @@ private const val ARCHIVE_ITEMS_SHOWN = 4
  */
 @Composable
 private fun ArchiveActivityList(activity: List<com.labteto.dshmobile.core.wire.dto.SessionActivity>) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     // Commands read left to right whatever the interface language is.
-    val commandStyle = DsType.mono12.copy(textDirection = TextDirection.Ltr)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(DsShapes.control)
-            .background(colors.bgLayer1)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    val commandStyle = MaterialTheme.typography.bodySmall.copy(
+        fontFamily = FontFamily.Monospace,
+        textDirection = TextDirection.Ltr,
+    )
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = scheme.surfaceContainerHighest,
     ) {
-        activity.forEach { entry ->
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    when (entry.kind) {
-                        "turn" -> stringResource(Res.string.archive_activity_turn)
-                        "subagent" -> stringResource(Res.string.archive_activity_subagent)
-                        "job" -> stringResource(Res.string.archive_activity_job)
-                        "schedule" -> stringResource(Res.string.archive_activity_schedule)
-                        // A family this build does not know: the host's own word beats saying nothing.
-                        else -> entry.kind
-                    },
-                    style = DsType.small13,
-                    color = colors.labelPrimary,
-                )
-                val labelled = entry.items.mapNotNull { it.label?.trim()?.takeIf(String::isNotEmpty) }
-                labelled.take(ARCHIVE_ITEMS_SHOWN).forEach { label ->
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            activity.forEach { entry ->
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        label.take(ARCHIVE_LABEL_CHARS),
-                        style = commandStyle,
-                        color = colors.labelSecondary,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
+                        when (entry.kind) {
+                            "turn" -> stringResource(Res.string.archive_activity_turn)
+                            "subagent" -> stringResource(Res.string.archive_activity_subagent)
+                            "job" -> stringResource(Res.string.archive_activity_job)
+                            "schedule" -> stringResource(Res.string.archive_activity_schedule)
+                            // A family this build does not know: the host's own word beats saying nothing.
+                            else -> entry.kind
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurface,
                     )
-                }
-                val hidden = labelled.size - ARCHIVE_ITEMS_SHOWN
-                if (hidden > 0) {
-                    Text(
-                        stringResource(Res.string.archive_activity_more, localizedCount(hidden)),
-                        style = DsType.caption11,
-                        color = colors.labelCaption,
-                    )
+                    val labelled = entry.items.mapNotNull { it.label?.trim()?.takeIf(String::isNotEmpty) }
+                    labelled.take(ARCHIVE_ITEMS_SHOWN).forEach { label ->
+                        Text(
+                            label.take(ARCHIVE_LABEL_CHARS),
+                            style = commandStyle,
+                            color = scheme.onSurfaceVariant,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    val hidden = labelled.size - ARCHIVE_ITEMS_SHOWN
+                    if (hidden > 0) {
+                        Text(
+                            stringResource(Res.string.archive_activity_more, localizedCount(hidden)),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = scheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }

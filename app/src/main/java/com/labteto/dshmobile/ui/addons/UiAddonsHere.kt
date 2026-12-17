@@ -12,7 +12,9 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,42 +27,25 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.labteto.dshmobile.R
-import com.labteto.dshmobile.ui.components.DsSwitch
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 
 /** Test tag on the Details card's switch row. */
 internal const val UI_ADDONS_HERE_TAG = "ui-addons-here"
 
-/**
- * The chat's own add-on switch, in its Details: show the add-ons in this chat, or hide them here.
- *
- * The same mark the hold menu on an add-on sets, and the way to undo it: once hidden there is
- * nothing over the chat left to hold. It is also the way for anyone who cannot hold an add-on
- * (TalkBack, a keyboard): every native control stays reachable by swiping through the chat anyway,
- * and this takes the add-ons out of the picture altogether. Nothing shows where add-ons cannot
- * appear for this host (no companion, the device switch off, no item for the phone) or no session
- * is open. Laid out like the other Details rows: icon, words, and the switch, with the whole row
- * as its target.
- */
 @Composable
 internal fun UiAddonsHereCard(sessionId: String?) {
     val host = LocalUiAddonsHost.current ?: return
     val offered by host.offered.collectAsStateWithLifecycle()
-    // Read so the switch follows a hide from the hold menu, or from another window, at once.
     val hiddenKeys by host.hiddenKeys.collectAsStateWithLifecycle()
     if (!offered || sessionId == null) return
     val shown = remember(hiddenKeys, sessionId) { !host.hiddenIn(sessionId) }
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = DsShapes.block,
-        color = colors.bgLayer1,
-        border = BorderStroke(1.dp, colors.borderL2),
+        shape = MaterialTheme.shapes.medium,
+        color = scheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
     ) {
         Row(
             Modifier
@@ -71,16 +56,16 @@ internal fun UiAddonsHereCard(sessionId: String?) {
                     host.setHiddenIn(sessionId, !it)
                 }
                 .heightIn(min = 56.dp)
-                .padding(horizontal = DsSpacing.medium, vertical = DsSpacing.small),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(Icons.Outlined.Extension, contentDescription = null, Modifier.size(20.dp), tint = colors.labelSecondary)
+            Icon(Icons.Outlined.Extension, contentDescription = null, Modifier.size(20.dp), tint = scheme.onSurfaceVariant)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.ua_here_switch), style = DsType.rowTitle, color = colors.labelPrimary)
-                Text(stringResource(R.string.ua_here_hint), style = DsType.small13, color = colors.labelTertiary)
+                Text(stringResource(R.string.ua_here_switch), style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+                Text(stringResource(R.string.ua_here_hint), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
-            DsSwitch(checked = shown, onCheckedChange = null)
+            Switch(checked = shown, onCheckedChange = null)
         }
     }
 }

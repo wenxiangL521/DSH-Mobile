@@ -12,8 +12,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.labteto.dshmobile.ui.components.StateDot
 import com.labteto.dshmobile.ui.components.StateDotState
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +30,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,14 +54,9 @@ import com.labteto.dshmobile.core.session.ChatNode
 import com.labteto.dshmobile.core.session.ConversationSnapshot
 import com.labteto.dshmobile.core.session.TurnStartNode
 import com.labteto.dshmobile.core.session.UserMessageNode
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonSize
-import com.labteto.dshmobile.ui.components.DsButtonVariant
 import com.labteto.dshmobile.ui.components.EmptyHero
 import com.labteto.dshmobile.ui.components.clearSelectionOnTap
 import com.labteto.dshmobile.ui.components.skeleton
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import com.labteto.dshmobile.shared.resources.Res
@@ -517,8 +513,8 @@ fun ChatTranscript(
     // between. Shown only once the reader is clearly away, so it does not flicker in on a nudge.
     AnimatedVisibility(
         visible = awayFromTail && displayRows.isNotEmpty(),
-        enter = DsAnimations.popEnter,
-        exit = DsAnimations.popExit,
+        enter = androidx.compose.animation.fadeIn(),
+        exit = androidx.compose.animation.fadeOut(),
         modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 12.dp + bottomInset),
     ) {
         JumpToLatestButton(
@@ -575,7 +571,7 @@ private fun transcriptRowKey(row: TranscriptRow): Any {
 /** A round "back to the newest message" button, with a count of what arrived while away. */
 @Composable
 private fun JumpToLatestButton(unseen: Int, running: Boolean, onClick: () -> Unit) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val label = if (unseen > 0) {
         pluralStringResource(Res.plurals.chat_jump_latest_new, unseen, localizedCount(unseen))
     } else {
@@ -583,9 +579,9 @@ private fun JumpToLatestButton(unseen: Int, running: Boolean, onClick: () -> Uni
     }
     Surface(
         onClick = onClick,
-        shape = DsShapes.pillFull,
-        color = colors.bgLayer2,
-        border = BorderStroke(1.dp, colors.borderL2),
+        shape = CircleShape,
+        color = scheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
         shadowElevation = 6.dp,
         modifier = Modifier.semantics { contentDescription = label },
     ) {
@@ -601,15 +597,15 @@ private fun JumpToLatestButton(unseen: Int, running: Boolean, onClick: () -> Uni
             if (unseen > 0) {
                 Text(
                     pluralStringResource(Res.plurals.chat_jump_latest_new, unseen, localizedCount(unseen)),
-                    style = DsType.small13Strong,
-                    color = colors.accent,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = scheme.primary,
                     maxLines = 1,
                 )
             }
             Icon(
                 DsIcons.ArrowDownward,
                 contentDescription = null,
-                tint = colors.labelSecondary,
+                tint = scheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -638,23 +634,15 @@ fun LoadOlderRow(
     offerManual: Boolean,
     onRetry: () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     when {
-        failed -> DsButton(
-            text = stringResource(Res.string.chat_load_older_retry),
-            onClick = onRetry,
-            variant = DsButtonVariant.Ghost,
-            size = DsButtonSize.Small,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        failed -> TextButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(Res.string.chat_load_older_retry), style = MaterialTheme.typography.labelLarge)
+        }
 
-        offerManual && !loading -> DsButton(
-            text = stringResource(Res.string.chat_load_older),
-            onClick = onRetry,
-            variant = DsButtonVariant.Ghost,
-            size = DsButtonSize.Small,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        offerManual && !loading -> TextButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(Res.string.chat_load_older), style = MaterialTheme.typography.labelLarge)
+        }
 
         loading -> Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -664,13 +652,13 @@ fun LoadOlderRow(
             CircularProgressIndicator(
                 modifier = Modifier.size(14.dp),
                 strokeWidth = 2.dp,
-                color = colors.labelTertiary,
+                color = scheme.onSurfaceVariant,
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 stringResource(Res.string.chat_loading_older),
-                style = DsType.caption11,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
             )
         }
 
@@ -681,7 +669,7 @@ fun LoadOlderRow(
 /** Placeholder bubbles while a session's history loads, instead of an empty white screen. */
 @Composable
 private fun TranscriptSkeleton(modifier: Modifier = Modifier) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -693,7 +681,7 @@ private fun TranscriptSkeleton(modifier: Modifier = Modifier) {
                 Modifier
                     .fillMaxWidth(fraction)
                     .height(14.dp)
-                    .skeleton(colors.bgLayer2, colors.hover),
+                    .skeleton(scheme.surfaceContainerHigh, scheme.surfaceContainerHighest),
             )
         }
     }

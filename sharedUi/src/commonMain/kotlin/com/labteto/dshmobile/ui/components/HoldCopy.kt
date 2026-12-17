@@ -1,15 +1,14 @@
 package com.labteto.dshmobile.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -22,9 +21,6 @@ import com.labteto.dshmobile.shared.resources.common_copied
 import com.labteto.dshmobile.shared.resources.common_error
 import com.labteto.dshmobile.shared.resources.hold_copy_all
 import com.labteto.dshmobile.shared.resources.hold_select_text
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import org.jetbrains.compose.resources.stringResource
 
 // The hold gesture itself (holdable, clickableWithHold, HoldMenu) is in Hold.kt. This is the copy to the
@@ -73,33 +69,28 @@ internal expect fun rememberCopyNotice(): (ok: Boolean, message: String) -> Unit
  */
 @Composable
 fun SelectTextDialog(text: String, onDismiss: () -> Unit) {
-    val colors = DsTheme.colors
     val copy = rememberCopier()
-    DsDialog(title = stringResource(Res.string.hold_select_text), onDismiss = onDismiss) {
-        SelectionContainer(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(max = 420.dp)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            Text(text, style = DsType.bubbleText, color = colors.labelPrimary)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            DsButton(
-                text = stringResource(Res.string.common_close),
-                onClick = onDismiss,
-                variant = DsButtonVariant.Ghost,
-            )
-            Spacer(Modifier.width(DsSpacing.small))
-            DsButton(
-                text = stringResource(Res.string.hold_copy_all),
-                onClick = {
-                    copy(text)
-                    onDismiss()
-                },
-                variant = DsButtonVariant.Info,
-            )
-        }
-    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.hold_select_text)) },
+        text = {
+            SelectionContainer(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                copy(text)
+                onDismiss()
+            }) { Text(stringResource(Res.string.hold_copy_all)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_close)) }
+        },
+    )
 }
-

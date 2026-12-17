@@ -24,7 +24,7 @@ import com.labteto.dshmobile.ui.screens.runtime.RuntimeControlPage
 import com.labteto.dshmobile.ui.screens.runtime.RuntimeSetupPage
 import com.labteto.dshmobile.ui.screens.runtime.RuntimeSystem
 import com.labteto.dshmobile.ui.screens.runtime.TermuxDisclosure
-import com.labteto.dshmobile.ui.theme.DsSpacing
+import androidx.compose.ui.unit.dp
 
 /**
  * The GitHub distribution's built-in harness on the Connect screen: its card (with Termux behind
@@ -92,7 +92,7 @@ fun rememberBuiltInConnect(viewModel: ConnectViewModel, state: ConnectUiState): 
             if (card == null) {
                 thisPhoneCard(recordAttempt)
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.medium)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     BuiltInHarnessCard(
                         card = card,
                         builtIn = state.builtIn,

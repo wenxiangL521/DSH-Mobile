@@ -1,4 +1,8 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.labteto.dshmobile.ui.screens.main.preview
+
+import androidx.compose.ui.unit.dp
 
 import android.webkit.WebView
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +17,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,21 +42,13 @@ import com.labteto.dshmobile.core.markdown.MarkdownPages
 import com.labteto.dshmobile.core.session.PreviewLink
 import com.labteto.dshmobile.core.session.classifyPreviewLink
 import com.labteto.dshmobile.data.SessionStore
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonVariant
-import com.labteto.dshmobile.ui.components.DsDialog
 import com.labteto.dshmobile.ui.components.LocalFileOpener
 import com.labteto.dshmobile.ui.components.LocalFolderOpener
-import com.labteto.dshmobile.ui.components.ToggleRow
 import com.labteto.dshmobile.ui.components.isFolderReference
 import com.labteto.dshmobile.ui.screens.main.ComposerKey
 import com.labteto.dshmobile.ui.screens.main.DocumentMarkdown
 import com.labteto.dshmobile.ui.screens.main.PreviewTab
 import com.labteto.dshmobile.ui.screens.main.documentFrontmatter
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
-import com.labteto.dshmobile.ui.theme.isDsDark
 import java.util.Locale
 
 /**
@@ -71,12 +74,12 @@ internal fun MarkdownPageView(
     // A phone with no web view installed cannot show this; the Compose renderer still can.
     if (!webViewAvailable()) {
         SelectionContainer(
-            modifier.fillMaxSize().verticalScroll(if (full) tab.scrollState("Full:md") else tab.scroll).padding(DsSpacing.medium),
+            modifier.fillMaxSize().verticalScroll(if (full) tab.scrollState("Full:md") else tab.scroll).padding(12.dp),
         ) { DocumentMarkdown(text) }
         return
     }
-    val colors = DsTheme.colors
-    val dark = isDsDark(DsTheme.appearance)
+    val colors = MaterialTheme.colorScheme
+    val dark = isSystemInDarkTheme()
     var showWebImages by remember(tab.path) { mutableStateOf(false) }
     var pendingLink by remember(tab.path) { mutableStateOf<String?>(null) }
     val frontmatterLabel = stringResource(R.string.harness_frontmatter)
@@ -84,15 +87,15 @@ internal fun MarkdownPageView(
     val theme = remember(colors, dark) {
         MarkdownPageTheme(
             dark = dark,
-            background = colors.bgLayer1.css(),
-            text = colors.labelPrimary.css(),
-            textSecondary = colors.labelSecondary.css(),
-            link = colors.accent.css(),
-            border = colors.borderL2.css(),
-            codeBackground = colors.bgLayer2.css(),
-            quoteBar = colors.borderL3.css(),
-            pillBackground = colors.bgLayer3.css(),
-            pillText = colors.labelSecondary.css(),
+            background = colors.surface.css(),
+            text = colors.onSurface.css(),
+            textSecondary = colors.onSurfaceVariant.css(),
+            link = colors.primary.css(),
+            border = colors.outline.css(),
+            codeBackground = colors.surfaceContainer.css(),
+            quoteBar = colors.outlineVariant.css(),
+            pillBackground = colors.surfaceContainerHigh.css(),
+            pillText = colors.onSurfaceVariant.css(),
         )
     }
     val page = remember(text, theme, showWebImages, frontmatterLabel, imageLabel) {
@@ -113,12 +116,19 @@ internal fun MarkdownPageView(
     val documentUrlPath = "/workspace/" + tab.path.replace('\\', '/').removePrefix("/")
     Column(modifier.fillMaxSize()) {
         if (page.remoteImages.isNotEmpty()) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = DsSpacing.small, vertical = DsSpacing.tiny)) {
-                ToggleRow(
-                    label = stringResource(R.string.preview_md_web_images),
-                    checked = showWebImages,
-                    onChange = { showWebImages = !showWebImages },
-                )
+            Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(R.string.preview_md_web_images),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(
+                        checked = showWebImages,
+                        onCheckedChange = { showWebImages = it },
+                    )
+                }
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -130,7 +140,7 @@ internal fun MarkdownPageView(
                 mime = "text/html",
                 zoomable = full,
                 webImages = showWebImages,
-                backgroundColor = colors.bgLayer1.toArgb(),
+                backgroundColor = colors.surface.toArgb(),
                 onLink = { url ->
                     when (val link = classifyPreviewLink(url, documentUrlPath)) {
                         is PreviewLink.Workspace -> if (isFolderReference(link.path)) openFolder(link.path) else openFile(link.path)
@@ -147,25 +157,28 @@ internal fun MarkdownPageView(
 /** Says where a link goes before the app is left. */
 @Composable
 private fun OpenLinkDialog(url: String, onDismiss: () -> Unit) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val uriHandler = LocalUriHandler.current
-    DsDialog(title = stringResource(R.string.preview_link_title), onDismiss = onDismiss) {
-        Text(url, style = DsType.mono12, color = colors.labelPrimary)
-        Text(stringResource(R.string.preview_link_body), style = DsType.std14, color = colors.labelSecondary)
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            DsButton(text = stringResource(R.string.common_cancel), onClick = onDismiss, variant = DsButtonVariant.Ghost)
-            Spacer(Modifier.width(DsSpacing.small))
-            DsButton(
-                text = stringResource(R.string.preview_link_open),
-                onClick = {
-                    // An address nothing on the phone can open must not take the app down.
-                    runCatching { uriHandler.openUri(url) }
-                    onDismiss()
-                },
-                variant = DsButtonVariant.Primary,
-            )
-        }
-    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.preview_link_title), style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(url, style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace), color = colors.onSurface)
+                Text(stringResource(R.string.preview_link_body), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                // An address nothing on the phone can open must not take the app down.
+                runCatching { uriHandler.openUri(url) }
+                onDismiss()
+            }) { Text(stringResource(R.string.preview_link_open)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
+        },
+    )
 }
 
 private fun webViewAvailable(): Boolean =

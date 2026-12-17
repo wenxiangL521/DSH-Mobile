@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings IA: the seven category titles, their section titles and the archived page title. -->
+<resources>
+
+    <string name="settings_category_connection">连接与主机</string>
+    <string name="settings_category_appearance">外观与交互</string>
+    <string name="settings_category_models_voice">模型与语音</string>
+    <string name="settings_category_extensions">扩展与工具</string>
+    <string name="settings_category_runtime">内置运行时</string>
+    <string name="settings_category_data_updates">数据与更新</string>
+    <string name="settings_category_about_support">关于与支持</string>
+
+    <string name="settings_section_current_host">当前主机</string>
+    <string name="settings_section_auto_connect">自动连接</string>
+    <string name="settings_section_background">后台与通知</string>
+
+    <string name="settings_section_harness_settings">harness 设置</string>
+    <string name="settings_section_theme">主题与颜色</string>
+    <string name="settings_section_text_touch">文字与触感</string>
+    <string name="settings_section_language">语言</string>
+
+    <string name="settings_section_chat_display">聊天显示</string>
+    <string name="settings_section_models_api_keys">模型与 API 密钥</string>
+    <string name="settings_section_deepseek_account">DeepSeek 账号</string>
+    <string name="settings_section_balance">余额显示</string>
+
+    <string name="settings_section_translation_dictation">翻译与听写</string>
+    <string name="settings_section_plugins_market">插件与市场</string>
+    <string name="settings_section_addons">界面扩展</string>
+
+    <string name="settings_section_automations">自动化</string>
+    <string name="settings_section_builtin_runtime">内置 harness</string>
+    <string name="settings_section_projects">这部手机上的项目</string>
+    <string name="settings_section_desktop">桌面</string>
+
+    <string name="settings_section_termux">其他运行方式（Termux）</string>
+    <string name="settings_section_session_data">会话与主机数据</string>
+    <string name="settings_section_app_updates">应用更新</string>
+    <string name="settings_section_about_version">关于与版本</string>
+
+    <string name="settings_section_support">支持</string>
+    <string name="settings_archived_page_title">已归档会话</string>
+</resources>

@@ -7,18 +7,25 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,14 +64,7 @@ import com.labteto.dshmobile.runtime.builtInChatNotice
 import com.labteto.dshmobile.runtime.rememberBuiltInRuntimeEntryPoint
 import com.labteto.dshmobile.runtime.runtimeActionLabel
 import com.labteto.dshmobile.runtime.runtimeIssueText
-import com.labteto.dshmobile.ui.components.DsIcons
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.screens.connect.ConnectButtonVariant
-import com.labteto.dshmobile.ui.screens.connect.DsConnectButton
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import com.labteto.dshmobile.update.UpdateChecker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -276,18 +276,19 @@ fun BuiltInChatNotice(
 
 private const val CHAT_DEFAULT_PORT = 3080
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BuiltInChatNoticeStrip(
     notice: ChatNotice?,
     onRestart: () -> Unit,
     onShowLog: () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     AnimatedVisibility(
         visible = notice != null,
-        enter = fadeIn(DsAnimations.fade) + expandVertically(DsAnimations.expand),
-        exit = fadeOut(DsAnimations.fade) + shrinkVertically(DsAnimations.expand),
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
     ) {
         // Held through the exit, so the words do not vanish before the strip has folded away.
         val shown = notice ?: return@AnimatedVisibility
@@ -295,26 +296,28 @@ private fun BuiltInChatNoticeStrip(
         // Calm: amber, as for anything the app can put right with one tap. Red only for a start
         // that already failed, where the tap may not be enough.
         val alarm = shown.kind == ChatNoticeKind.StartFailed
-        Surface(
-            color = if (alarm) colors.errorTertiary else colors.warnTertiary,
-            border = BorderStroke(1.dp, if (alarm) colors.errorBorder else colors.warnBorder),
+        Card(
+            colors = CardDefaults.cardColors(
+                containerColor = if (alarm) colors.errorContainer else colors.tertiaryContainer,
+                contentColor = if (alarm) colors.onErrorContainer else colors.onTertiaryContainer,
+            ),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = DsSpacing.comfortable, vertical = DsSpacing.small)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
                     .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-                verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(verticalAlignment = Alignment.Top) {
-                    val tint = if (alarm) colors.error else colors.warnLabel
+                    val tint = if (alarm) colors.onErrorContainer else colors.onTertiaryContainer
                     if (live) {
-                        CircularProgressIndicator(Modifier.padding(top = 2.dp).size(14.dp), color = tint, strokeWidth = 2.dp)
+                        CircularProgressIndicator(Modifier.padding(top = 2.dp).size(18.dp), color = tint, strokeWidth = 2.dp)
                     } else {
-                        Icon(DsIcons.Warning, contentDescription = null, tint = tint, modifier = Modifier.padding(top = 1.dp).size(16.dp))
+                        Icon(Icons.Filled.Warning, contentDescription = null, tint = tint, modifier = Modifier.padding(top = 1.dp).size(18.dp))
                     }
-                    Spacer(Modifier.width(DsSpacing.small))
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         when (shown.kind) {
                             ChatNoticeKind.Crashed -> stringResource(R.string.runtime_chat_crashed)
@@ -323,32 +326,28 @@ private fun BuiltInChatNoticeStrip(
                             ChatNoticeKind.Updating -> stringResource(R.string.runtime_chat_updating)
                             ChatNoticeKind.StartFailed -> shown.issue?.let { runtimeIssueText(it) }.orEmpty()
                         },
-                        style = DsType.small13,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = tint,
                         modifier = Modifier.weight(1f),
                     )
                 }
                 if (!live) {
-                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                    androidx.compose.foundation.layout.FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
-                        verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        DsConnectButton(
-                            text = runtimeActionLabel(RuntimeAction.Restart),
+                        Button(
                             onClick = {
                                 haptics.confirm()
                                 onRestart()
                             },
-                        )
-                        DsConnectButton(
-                            text = runtimeActionLabel(RuntimeAction.ShowLog),
+                        ) { Text(runtimeActionLabel(RuntimeAction.Restart)) }
+                        OutlinedButton(
                             onClick = {
                                 haptics.tap()
                                 onShowLog()
                             },
-                            variant = ConnectButtonVariant.Outline,
-                        )
+                        ) { Text(runtimeActionLabel(RuntimeAction.ShowLog)) }
                     }
                 }
             }

@@ -25,6 +25,7 @@
     <string name="connect_auto_last">เชื่อมต่อใหม่กับ harness ที่ใช้ล่าสุด</string>
     <string name="connect_auto_lan">เชื่อมต่ออัตโนมัติกับ harness ที่พบผ่าน Wi-Fi</string>
     <string name="connect_auto_loopback">เชื่อมต่ออัตโนมัติกับ harness บนอุปกรณ์นี้</string>
+    <string name="connect_auto_relay">เชื่อมต่อรีเลย์ที่จับคู่ไว้อัตโนมัติเมื่ออยู่บน Wi-Fi</string>
     <string name="connect_harness_home">โฮม %1$s</string>
     <string name="connect_protocol_baseline">โปรโตคอล %1$s</string>
     <string name="connect_sign_in">ลงชื่อเข้าใช้</string>

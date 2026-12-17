@@ -1,11 +1,18 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.labteto.dshmobile.ui.screens.main
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,38 +22,29 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.R
-import com.labteto.dshmobile.core.wire.dto.*
+import com.labteto.dshmobile.core.wire.dto.MessageFeedbackDeleteRequest
+import com.labteto.dshmobile.core.wire.dto.MessageFeedbackFailure
+import com.labteto.dshmobile.core.wire.dto.MessageFeedbackItem
+import com.labteto.dshmobile.core.wire.dto.MessageFeedbackPutRequest
 import com.labteto.dshmobile.data.SessionStore
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonVariant
-import com.labteto.dshmobile.ui.components.DsDialog
-import com.labteto.dshmobile.ui.components.inkFieldFrame
-import com.labteto.dshmobile.ui.components.DsIconButton
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
-import kotlinx.coroutines.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 /**
  * Thumbs up/down on one message: loads the current rating when there is one, writes or removes it,
  * and keeps a conflict recoverable by holding the host's returned version.
- *
- * Ink treatment: a dialog plate rather than a platform alert, the same field styling as the rest
- * of the app, and explicit save/cancel/remove actions.
  */
 @Composable
 internal fun FeedbackDialog(store: SessionStore, key: ComposerKey, messageId: String, positive: Boolean, onDismiss: () -> Unit) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     var note by remember(key, messageId) { mutableStateOf("") }
     var current by remember(key, messageId) { mutableStateOf<MessageFeedbackItem?>(null) }
     var busy by remember { mutableStateOf(true) }
     var loaded by remember { mutableStateOf(false) }
-    // What went wrong, as a kind rather than the host's raw code: the reader is told in words, and a
-    // code such as `version-conflict` or an empty string never reaches the screen.
     var problem by remember { mutableStateOf<FeedbackProblem?>(null) }
     val scope = rememberCoroutineScope()
     suspend fun refresh() {
@@ -91,77 +89,79 @@ internal fun FeedbackDialog(store: SessionStore, key: ComposerKey, messageId: St
         catch (e: Exception) { problem = feedbackProblemOf(e) }
         finally { busy = false }
     }
-    // Dismissal is never locked. The dialog used to ignore back, a tap outside and Cancel while the
-    // rating loaded, so a stalled host held the reader inside it. Leaving drops the composition,
-    // which cancels the load or save that was in flight along with it.
-    DsDialog(
-        title = stringResource(if (positive) R.string.chat_feedback_up else R.string.chat_feedback_down),
-        onDismiss = onDismiss,
-    ) {
-        TextField(
-            value = note,
-            onValueChange = { note = it },
-            modifier = Modifier.fillMaxWidth().inkFieldFrame(),
-            enabled = !busy,
-            label = { Text(stringResource(R.string.feedback_note), style = DsType.caption11) },
-            textStyle = DsType.std14,
-            colors = dialogTextFieldColors(),
-            shape = DsShapes.control,
-        )
-        problem?.let { Text(stringResource(it.messageRes), color = colors.error, style = DsType.small13) }
-        if (!loaded && !busy) {
-            Row(horizontalArrangement = Arrangement.spacedBy(DsSpacing.xsmall)) {
-                DsButton(
-                    text = stringResource(R.string.common_retry),
-                    onClick = {
-                        busy = true
-                        scope.launch {
-                            try { refresh(); problem = null }
-                            catch (e: CancellationException) { throw e }
-                            catch (e: Exception) { problem = feedbackProblemOf(e) }
-                            finally { busy = false }
-                        }
-                    },
-                    variant = DsButtonVariant.Outline,
-                )
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
-            if (current != null) {
-                DsButton(
-                    text = stringResource(R.string.common_remove),
-                    onClick = { submit(true) },
-                    enabled = !busy,
-                    variant = DsButtonVariant.Outline,
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(stringResource(if (positive) R.string.chat_feedback_up else R.string.chat_feedback_down))
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
                     modifier = Modifier.fillMaxWidth(),
+                    enabled = !busy,
+                    label = { Text(stringResource(R.string.feedback_note), style = MaterialTheme.typography.labelSmall) },
+                    textStyle = MaterialTheme.typography.bodyMedium,
+                    shape = MaterialTheme.shapes.small,
                 )
+                problem?.let {
+                    Text(
+                        stringResource(it.messageRes),
+                        color = scheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                if (!loaded && !busy) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                busy = true
+                                scope.launch {
+                                    try { refresh(); problem = null }
+                                    catch (e: CancellationException) { throw e }
+                                    catch (e: Exception) { problem = feedbackProblemOf(e) }
+                                    finally { busy = false }
+                                }
+                            },
+                        ) {
+                            Text(stringResource(R.string.common_retry))
+                        }
+                    }
+                }
+                if (current != null) {
+                    OutlinedButton(
+                        onClick = { submit(true) },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.common_remove))
+                    }
+                }
             }
-            DsButton(
-                text = stringResource(R.string.feedback_send),
+        },
+        confirmButton = {
+            Button(
                 onClick = { submit(false) },
                 enabled = !busy && loaded,
-                variant = DsButtonVariant.Primary,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            DsButton(
-                text = stringResource(R.string.common_cancel),
-                onClick = onDismiss,
-                variant = DsButtonVariant.Ghost,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
+            ) {
+                Text(stringResource(R.string.feedback_send))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_cancel))
+            }
+        },
+        shape = MaterialTheme.shapes.large,
+        containerColor = scheme.surfaceContainerHigh,
+    )
 }
 
 /** Why a feedback call did not go through, in terms the reader can act on. */
 internal enum class FeedbackProblem(val messageRes: Int) {
-    /** The rating was changed somewhere else while this dialog was open. */
     Conflict(R.string.feedback_error_conflict),
-
-    /** There is no connection to the harness right now. */
     Offline(R.string.common_offline),
-
-    /** Anything else: the host refused or the call failed in a way there is no better word for. */
     Generic(R.string.feedback_error_generic),
 }
 

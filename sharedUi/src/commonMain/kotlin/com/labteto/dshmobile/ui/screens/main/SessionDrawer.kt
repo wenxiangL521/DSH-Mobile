@@ -2,6 +2,7 @@ package com.labteto.dshmobile.ui.screens.main
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -19,6 +21,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,10 +37,14 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -48,6 +58,7 @@ import com.labteto.dshmobile.data.anchorAfterMove
 import com.labteto.dshmobile.data.failureNotice
 import com.labteto.dshmobile.data.moveByStep
 import com.labteto.dshmobile.shared.resources.Res
+import com.labteto.dshmobile.shared.resources.chat_context_tools
 import com.labteto.dshmobile.shared.resources.chatlist_archived
 import com.labteto.dshmobile.shared.resources.chatlist_archived_none
 import com.labteto.dshmobile.shared.resources.chatlist_empty
@@ -63,12 +74,14 @@ import com.labteto.dshmobile.shared.resources.chatlist_reorder_scope
 import com.labteto.dshmobile.shared.resources.chatlist_search_empty
 import com.labteto.dshmobile.shared.resources.chatlist_search_refine
 import com.labteto.dshmobile.shared.resources.common_search
+import com.labteto.dshmobile.shared.resources.harness_automations
 import com.labteto.dshmobile.shared.resources.ink_chat_sessions
+import com.labteto.dshmobile.shared.resources.ink_chat_workspaces
+import com.labteto.dshmobile.shared.resources.projects_title
 import com.labteto.dshmobile.shared.resources.questions_answer_refused
 import com.labteto.dshmobile.shared.resources.questions_answer_unsent
 import com.labteto.dshmobile.ui.LocalSessionStore
-import com.labteto.dshmobile.ui.components.DsIconButton
-import com.labteto.dshmobile.ui.components.DsToastHost
+import com.labteto.dshmobile.ui.components.DsIcons
 import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.components.PlatformBackHandler
 import com.labteto.dshmobile.ui.components.PullToRefreshIndicator
@@ -77,9 +90,6 @@ import com.labteto.dshmobile.ui.components.rememberDsToast
 import com.labteto.dshmobile.ui.components.rememberPullToRefresh
 import com.labteto.dshmobile.ui.input.AppShortcut
 import com.labteto.dshmobile.ui.input.LocalShortcutRouter
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -159,6 +169,12 @@ class DrawerProjects(
     val workspaceExtras: @Composable (onDismiss: () -> Unit) -> WorkspaceListExtras,
 )
 
+/** A platform's Desktop entry in the Tools section: the label and the action that opens the viewer. */
+class DrawerDesktop(
+    val label: String,
+    val onOpen: () -> Unit,
+)
+
 /**
  * The sessions drawer: the Ink redesign's "Sessions" screen.
  *
@@ -203,8 +219,14 @@ fun SessionDrawer(
     features: MainFeatures = MainFeatures.Android,
     onDisconnect: () -> Unit = {},
     pinControl: (@Composable () -> Unit)? = null,
+    newSessionRequest: Boolean = false,
+    onNewSessionRequestHandled: () -> Unit = {},
+    searchRequest: Boolean = false,
+    onSearchRequestHandled: () -> Unit = {},
+    desktop: DrawerDesktop? = null,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
     val haptics = rememberDsHaptics()
     val store = LocalSessionStore.current
     val automationAvailable by store.automationAvailable.collectAsStateWithLifecycle()
@@ -275,6 +297,20 @@ fun SessionDrawer(
             }
         }
     }
+    LaunchedEffect(newSessionRequest) {
+        if (newSessionRequest) {
+            onNewSessionRequestHandled()
+            dialogs.newSession = true
+        }
+    }
+    LaunchedEffect(searchRequest) {
+        if (searchRequest) {
+            onSearchRequestHandled()
+            searchOpen = true
+            searchFocusTick++
+        }
+    }
+    var toolsOpen by rememberSaveable { mutableStateOf(false) }
     // Subagent disclosure is independent of compact workspace expansion and keyed by host.
     val collapsed = remember(hostKey) { mutableStateMapOf<String, Boolean>() }
     val hapticsTap = { haptics.tap() }
@@ -561,31 +597,22 @@ fun SessionDrawer(
             foldedActionCount = 2,
         ) { sortFolded ->
             val pickSort: (String) -> Unit = { next -> scope.launch { prefs.setSessionSort(next) } }
-            // Search, sort and more are one family: bare 48dp icon buttons with a circular press, all
-            // outline glyphs. (Sort and more used to be a bare clickable box, so their press was a
-            // rectangle next to search's circle.)
-            DsIconButton(
-                icon = FeatherIcons.Search,
-                contentDescription = stringResource(Res.string.common_search),
-                onClick = {
-                    searchOpen = !searchOpen
-                    if (!searchOpen) query = ""
-                },
-                tint = colors.labelTertiary,
-                iconSize = 20.dp,
-                selected = searchOpen,
-            )
+            IconButton(onClick = {
+                searchOpen = !searchOpen
+                if (!searchOpen) query = ""
+            }) {
+                Icon(
+                    FeatherIcons.Search,
+                    contentDescription = stringResource(Res.string.common_search),
+                    tint = if (searchOpen) scheme.primary else scheme.onSurfaceVariant,
+                )
+            }
             if (!sortFolded) SortButton(sort, pickSort)
             MoreMenu(
-                automationAvailable = automationAvailable != false && onOpenAutomations != null,
                 onNewSession = { dialogs.newSession = true },
                 onNewWorkspace = { dialogs.newWorkspace = true },
-                onWorkspaces = { dialogs.workspaces = true },
-                onProjects = projects?.onOpen,
-                onAutomations = onOpenAutomations ?: {},
                 onRefresh = refresh::start,
                 onDisconnect = if (features.disconnect) onDisconnect else null,
-                // With no room for the Sort button its three orders are in this menu instead.
                 sort = if (sortFolded) sort else null,
                 onSort = pickSort,
             )
@@ -662,9 +689,9 @@ fun SessionDrawer(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(colors.sidebar)
+                .background(scheme.surfaceContainerLow)
                 .safeDrawingPadding()
-                .padding(horizontal = DsSpacing.comfortable)
+                .padding(horizontal = 16.dp)
                 // Kept, state and all, but not drawn while the opened card has the drawer.
                 .notPlacedWhen(needsYouExpanded),
         ) {
@@ -678,7 +705,7 @@ fun SessionDrawer(
                 onSettings = if (features.settings) onOpenSettings else null,
                 pinControl = pinControl,
                 // A drawer on its side has no height to spare: the gear is the row.
-                modifier = Modifier.padding(top = if (shortDrawer) 0.dp else DsSpacing.small),
+                modifier = Modifier.padding(top = if (shortDrawer) 0.dp else 8.dp),
             )
 
             // ---- Title, quick filters, the one session that needs a person, search --------------------
@@ -689,13 +716,13 @@ fun SessionDrawer(
                 AnimatedVisibility(visible = needsYouSession != null && query.isBlank()) {
                     val session = needsYouSession
                     if (session != null) {
-                        Column(Modifier.padding(top = DsSpacing.small)) { needsYouCard(session, false) }
+                        Column(Modifier.padding(top = 8.dp)) { needsYouCard(session, false) }
                     }
                 }
                 searchField()
             }
 
-            Spacer(Modifier.height(if (shortDrawer) 4.dp else DsSpacing.small))
+            Spacer(Modifier.height(if (shortDrawer) 4.dp else 8.dp))
 
             Box(Modifier.weight(1f)) {
                 LazyColumn(
@@ -745,18 +772,18 @@ fun SessionDrawer(
                         item(key = "search-header") {
                             Text(
                                 stringResource(Res.string.common_search).uppercase(),
-                                style = DsType.label12,
-                                color = colors.labelTertiary,
-                                modifier = Modifier.padding(vertical = DsSpacing.xsmall),
+                                style = typography.labelLarge,
+                                color = scheme.onSurfaceVariant,
+                                modifier = Modifier.padding(vertical = 4.dp),
                             )
                         }
                         if (searchHits.items.isEmpty()) {
                             item(key = "search-empty") {
                                 Text(
                                     stringResource(Res.string.chatlist_search_empty),
-                                    style = DsType.std14,
-                                    color = colors.labelTertiary,
-                                    modifier = Modifier.padding(vertical = DsSpacing.small),
+                                    style = typography.bodyMedium,
+                                    color = scheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(vertical = 8.dp),
                                 )
                             }
                         }
@@ -767,9 +794,9 @@ fun SessionDrawer(
                             item(key = "search-more") {
                                 Text(
                                     stringResource(Res.string.chatlist_search_refine),
-                                    style = DsType.caption11,
-                                    color = colors.labelCaption,
-                                    modifier = Modifier.padding(vertical = DsSpacing.xsmall),
+                                    style = typography.bodySmall,
+                                    color = scheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(vertical = 4.dp),
                                 )
                             }
                         }
@@ -778,7 +805,7 @@ fun SessionDrawer(
 
                     if (filter == DrawerFilter.Archived) {
                         item(key = "archived-header") {
-                            DateHeading(stringResource(Res.string.chatlist_archived), Modifier.padding(top = DsSpacing.xsmall))
+                            DateHeading(stringResource(Res.string.chatlist_archived), Modifier.padding(top = 4.dp))
                         }
                         if (archivedSessions.isEmpty()) {
                             item(key = "archived-empty") {
@@ -786,9 +813,9 @@ fun SessionDrawer(
                                 // query on this list for anything to have failed to match.
                                 Text(
                                     stringResource(Res.string.chatlist_archived_none),
-                                    style = DsType.std14,
-                                    color = colors.labelTertiary,
-                                    modifier = Modifier.padding(vertical = DsSpacing.small),
+                                    style = typography.bodyMedium,
+                                    color = scheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(vertical = 8.dp),
                                 )
                             }
                         }
@@ -893,7 +920,7 @@ fun SessionDrawer(
                         item(key = "pinned-header") {
                             DateHeading(
                                 stringResource(Res.string.chatlist_pinned),
-                                Modifier.padding(top = DsSpacing.xsmall).reorderPresentation(reorder, null, null),
+                                Modifier.padding(top = 4.dp).reorderPresentation(reorder, null, null),
                             )
                         }
                         itemsIndexed(pinnedRows, key = { _, session -> "pinned-${session.sessionId}" }) { index, session ->
@@ -952,7 +979,7 @@ fun SessionDrawer(
                                 DateHeading(
                                     stringResource(Res.string.ink_chat_sessions),
                                     Modifier
-                                        .padding(top = DsSpacing.small)
+                                        .padding(top = 8.dp)
                                         .animateItem(fadeInSpec = null, fadeOutSpec = null)
                                         .reorderPresentation(reorder, null, null),
                                 )
@@ -966,7 +993,7 @@ fun SessionDrawer(
                                     DateHeading(
                                         calendar.label(group.day),
                                         Modifier
-                                            .padding(top = DsSpacing.small)
+                                            .padding(top = 8.dp)
                                             .animateItem(fadeInSpec = null, fadeOutSpec = null)
                                             .reorderPresentation(reorder, null, null),
                                     )
@@ -981,9 +1008,9 @@ fun SessionDrawer(
                         item(key = "empty") {
                             Text(
                                 stringResource(if (filter == DrawerFilter.All) Res.string.chatlist_empty else Res.string.chatlist_search_empty),
-                                style = DsType.std14,
-                                color = colors.labelTertiary,
-                                modifier = Modifier.padding(vertical = DsSpacing.large),
+                                style = typography.bodyMedium,
+                                color = scheme.onSurfaceVariant,
+                                modifier = Modifier.padding(vertical = 24.dp),
                             )
                         }
                     }
@@ -1022,7 +1049,83 @@ fun SessionDrawer(
 
                 // A drop the harness refused, or an approval it did not take: said here, where the
                 // person is looking, rather than on a chat banner behind the drawer.
-                DsToastHost(toast, modifier = Modifier.align(Alignment.TopCenter), belowStatusBar = false)
+                M3ToastHost(toast, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth())
+            }
+
+            // ---- Tools: management destinations, kept out of the More menu ----------------------
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clip(MaterialTheme.shapes.large)
+                    .clickable {
+                        toolsOpen = !toolsOpen
+                    }
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    stringResource(Res.string.chat_context_tools),
+                    style = typography.labelLarge,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    DsIcons.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = scheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = if (toolsOpen) 180f else 0f },
+                )
+            }
+            if (toolsOpen) {
+                Column(Modifier.fillMaxWidth()) {
+                    NavigationDrawerItem(
+                        label = { Text(stringResource(Res.string.ink_chat_workspaces)) },
+                        icon = { Icon(FeatherIcons.Folder, contentDescription = null) },
+                        selected = false,
+                        onClick = { dialogs.workspaces = true },
+                        modifier = Modifier.testTag("drawer-tool-workspaces"),
+                    )
+                    if (automationAvailable != false && onOpenAutomations != null) {
+                        NavigationDrawerItem(
+                            label = { Text(stringResource(Res.string.harness_automations)) },
+                            icon = { Icon(FeatherIcons.Zap, contentDescription = null) },
+                            selected = false,
+                            onClick = { onOpenAutomations() },
+                            modifier = Modifier.testTag("drawer-tool-automations"),
+                        )
+                    }
+                    projects?.let { p ->
+                        NavigationDrawerItem(
+                            label = { Text(stringResource(Res.string.projects_title)) },
+                            icon = { Icon(DsIcons.FolderOpen, contentDescription = null) },
+                            selected = false,
+                            onClick = p.onOpen,
+                            modifier = Modifier.testTag("drawer-tool-projects"),
+                        )
+                    }
+                    NavigationDrawerItem(
+                        label = { Text(stringResource(Res.string.chatlist_archived)) },
+                        icon = { Icon(DsIcons.Archive, contentDescription = null) },
+                        selected = filter == DrawerFilter.Archived,
+                        onClick = {
+                            searchOpen = false
+                            query = ""
+                            filter = DrawerFilter.Archived
+                        },
+                        modifier = Modifier.testTag("drawer-tool-archived"),
+                    )
+                    desktop?.let { d ->
+                        NavigationDrawerItem(
+                            label = { Text(d.label) },
+                            icon = { Icon(FeatherIcons.Monitor, contentDescription = null) },
+                            selected = false,
+                            onClick = d.onOpen,
+                            modifier = Modifier.testTag("drawer-tool-desktop"),
+                        )
+                    }
+                }
             }
 
             // ---- Start a task ---------------------------------------------------------------------
@@ -1031,7 +1134,7 @@ fun SessionDrawer(
                 onClick = { hapticsTap(); dialogs.newSession = true },
                 compact = shortDrawer,
             )
-            Spacer(Modifier.height(if (shortDrawer) 4.dp else DsSpacing.small))
+            Spacer(Modifier.height(if (shortDrawer) 4.dp else 8.dp))
         }
 
 
@@ -1041,13 +1144,13 @@ fun SessionDrawer(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(colors.sidebar)
+                    .background(scheme.surfaceContainerLow)
                     .safeDrawingPadding()
-                    .padding(horizontal = DsSpacing.comfortable, vertical = DsSpacing.small),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 Box(Modifier.align(Alignment.TopCenter)) { needsYouCard(expandedSession, true) }
                 // The column's own host is not drawn while the column is hidden, and a refused approval must still say so.
-                DsToastHost(toast, modifier = Modifier.align(Alignment.TopCenter), belowStatusBar = false)
+                M3ToastHost(toast, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth())
             }
         }
     }

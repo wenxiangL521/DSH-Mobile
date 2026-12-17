@@ -1,25 +1,13 @@
 package com.labteto.dshmobile.ui.screens.main
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.connection.HostsStore
+import com.labteto.dshmobile.distribution.rememberDrawerDesktop
 import com.labteto.dshmobile.distribution.rememberDrawerProjects
-import com.labteto.dshmobile.ui.components.DsIconMenu
-import com.labteto.dshmobile.ui.components.MenuItem
 import com.labteto.dshmobile.ui.rememberHostsStore
 import java.time.Instant
 import java.time.LocalDate
@@ -34,7 +22,7 @@ import kotlinx.coroutines.flow.Flow
  * [SessionDrawer] is the drawer itself and reads nothing that is Android's. This host gives it what
  * only Android has: the phone-side preferences in [HostsStore], the calendar from `java.time`, the
  * TalkBack announcement through the view, and, in the GitHub distribution, the built-in harness's
- * projects (start, clone, import, export), whose job dialog and page `rememberDrawerProjects` shows.
+ * projects and the Desktop entry.
  */
 @Composable
 fun ChatListDrawer(
@@ -42,13 +30,16 @@ fun ChatListDrawer(
     onOpenSettings: () -> Unit,
     onOpenAutomations: () -> Unit = {},
     pinControl: (@Composable () -> Unit)? = null,
+    newSessionRequest: Boolean = false,
+    onNewSessionRequestHandled: () -> Unit = {},
+    searchRequest: Boolean = false,
+    onSearchRequestHandled: () -> Unit = {},
 ) {
     val hostsStore = rememberHostsStore()
     val prefs = remember(hostsStore) { HostsStoreDrawerPrefs(hostsStore) }
     val dialogs = remember { SessionDrawerDialogs() }
-    // The built-in harness's projects (the GitHub distribution only; null on Google Play).
     val projects = rememberDrawerProjects(dialogs, onClose)
-    // Where a moved row landed, said to TalkBack through the view.
+    val desktop = rememberDrawerDesktop()
     val view = LocalView.current
     val moveAnnounceFormat = stringResource(R.string.chatlist_move_announce)
 
@@ -64,6 +55,11 @@ fun ChatListDrawer(
             view.announceForAccessibility(String.format(moveAnnounceFormat, position, size))
         },
         projects = projects,
+        newSessionRequest = newSessionRequest,
+        onNewSessionRequestHandled = onNewSessionRequestHandled,
+        searchRequest = searchRequest,
+        onSearchRequestHandled = onSearchRequestHandled,
+        desktop = desktop,
     )
 }
 
@@ -87,10 +83,6 @@ private class HostsStoreDrawerPrefs(private val hosts: HostsStore) : SessionDraw
         hosts.setProjectCollapsed(hostKey, projectKey, collapsed)
     }
 }
-
-// ---------------------------------------------------------------------------
-// The calendar of the date headings
-// ---------------------------------------------------------------------------
 
 private val dayFormatter: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
 

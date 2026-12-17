@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.labteto.dshmobile.ui.screens.main.preview
 
 import androidx.compose.foundation.background
@@ -16,7 +18,19 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,16 +57,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.R
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonSize
-import com.labteto.dshmobile.ui.components.DsButtonVariant
-import com.labteto.dshmobile.ui.components.DsIconButton
-import com.labteto.dshmobile.ui.components.DsSearchField
 import com.labteto.dshmobile.ui.screens.main.PreviewTab
-import com.labteto.dshmobile.ui.theme.DsColors
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -76,14 +81,14 @@ internal class FindState {
     }
 }
 
-/** The colour a token is drawn in. */
-internal fun tokenColor(kind: TokenKind, colors: DsColors): Color = when (kind) {
-    TokenKind.Keyword -> colors.syntaxKeyword
-    TokenKind.String -> colors.syntaxString
-    TokenKind.Number -> colors.syntaxConstant
-    TokenKind.Comment -> colors.syntaxComment
-    TokenKind.Function -> colors.syntaxFunction
-    TokenKind.Key, TokenKind.Attribute -> colors.syntaxParameter
+/** The colour a token is drawn in, from the Material 3 colour roles. */
+internal fun tokenColor(kind: TokenKind, colors: androidx.compose.material3.ColorScheme): Color = when (kind) {
+    TokenKind.Keyword -> colors.primary
+    TokenKind.String -> colors.tertiary
+    TokenKind.Number -> colors.secondary
+    TokenKind.Comment -> colors.onSurfaceVariant
+    TokenKind.Function -> colors.primary
+    TokenKind.Key, TokenKind.Attribute -> colors.secondary
 }
 
 /** One row's text with its syntax colours and any find highlights laid over it. */
@@ -93,7 +98,7 @@ internal fun styledCode(
     plain: Boolean,
     matches: List<TextMatch>?,
     current: TextMatch?,
-    colors: DsColors,
+    colors: androidx.compose.material3.ColorScheme,
 ): AnnotatedString {
     if (plain && matches.isNullOrEmpty()) return AnnotatedString(text)
     val builder = AnnotatedString.Builder(text)
@@ -107,7 +112,7 @@ internal fun styledCode(
         val end = match.end.coerceIn(start, text.length)
         if (end > start) {
             val alpha = if (match == current) 0.65f else 0.28f
-            builder.addStyle(SpanStyle(background = colors.warn.copy(alpha = alpha)), start, end)
+            builder.addStyle(SpanStyle(background = colors.tertiary.copy(alpha = alpha)), start, end)
         }
     }
     return builder.toAnnotatedString()
@@ -138,15 +143,15 @@ internal fun CodeView(
     find: FindState? = null,
     onNearEnd: (() -> Unit)? = null,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val density = LocalDensity.current
-    val style = remember { DsType.mono12.copy(textDirection = TextDirection.Ltr) }
+    val style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace).copy(textDirection = TextDirection.Ltr)
     val measurer = rememberTextMeasurer()
     val charPx = remember(style) { measurer.measure("0000000000", style, softWrap = false, maxLines = 1).size.width / 10f }
     val digits = remember(lines) { (lines.lastOrNull()?.number ?: 1).toString().length.coerceAtLeast(2) }
     val numberWidth = if (numbers) with(density) { (charPx * digits).toDp() } + 16.dp else 0.dp
     val widest = remember(lines) { lines.maxOfOrNull { it.text.length } ?: 0 }
-    val rowWidth = numberWidth + with(density) { (charPx * widest).toDp() } + DsSpacing.large
+    val rowWidth = numberWidth + with(density) { (charPx * widest).toDp() } + 20.dp
     val byLine = remember(find?.matches) { find?.matches?.groupBy { it.line } ?: emptyMap() }
     val current = find?.current
 
@@ -167,9 +172,9 @@ internal fun CodeView(
     val list: @Composable () -> Unit = {
         SelectionContainer {
             LazyColumn(
-                (if (wrap) Modifier.fillMaxSize() else Modifier.width(rowWidth + DsSpacing.small * 2).fillMaxHeight()),
+                (if (wrap) Modifier.fillMaxSize() else Modifier.width(rowWidth + 8.dp * 2).fillMaxHeight()),
                 state = listState,
-                contentPadding = PaddingValues(vertical = DsSpacing.small, horizontal = DsSpacing.small),
+                contentPadding = PaddingValues(vertical = 8.dp, horizontal = 8.dp),
             ) {
                 itemsIndexed(lines, key = { index, _ -> index }) { index, line ->
                     CodeRow(
@@ -207,20 +212,20 @@ private fun CodeRow(
     matches: List<TextMatch>?,
     current: TextMatch?,
     style: TextStyle,
-    colors: DsColors,
+    colors: androidx.compose.material3.ColorScheme,
 ) {
     val shade = when (kind) {
-        DiffLineKind.Added -> colors.successTertiary
-        DiffLineKind.Removed -> colors.errorTertiary
-        DiffLineKind.Hunk -> colors.accentTertiary
+        DiffLineKind.Added -> colors.primaryContainer
+        DiffLineKind.Removed -> colors.errorContainer
+        DiffLineKind.Hunk -> colors.primaryContainer
         else -> Color.Transparent
     }
     val ink = when (kind) {
-        DiffLineKind.Added -> colors.success
+        DiffLineKind.Added -> colors.primary
         DiffLineKind.Removed -> colors.error
-        DiffLineKind.Hunk -> colors.accent
-        DiffLineKind.FileHeader, DiffLineKind.Meta -> colors.labelSecondary
-        else -> colors.labelPrimary
+        DiffLineKind.Hunk -> colors.primary
+        DiffLineKind.FileHeader, DiffLineKind.Meta -> colors.onSurfaceVariant
+        else -> colors.onSurface
     }
     val text = remember(line.text, language, kind, matches, current, colors) {
         styledCode(line.text, language, kind != null, matches, current, colors)
@@ -232,7 +237,7 @@ private fun CodeRow(
             Text(
                 if (line.continuation) "" else line.number.toString(),
                 style = style,
-                color = colors.labelDimmed,
+                color = colors.onSurfaceVariant,
                 textAlign = TextAlign.End,
                 maxLines = 1,
                 softWrap = false,
@@ -284,7 +289,7 @@ internal fun CodeSurface(
             find.index = find.index.coerceIn(0, (found.matches.size - 1).coerceAtLeast(0))
         }
     }
-    PreviewFrame(modifier, background = DsTheme.colors.codeBlockBg, framed = surface == PreviewSurface.Inline) {
+    PreviewFrame(modifier, background = MaterialTheme.colorScheme.surfaceContainerLowest, framed = surface == PreviewSurface.Inline) {
         CodeView(
             lines = lines,
             language = language,
@@ -302,16 +307,21 @@ internal fun CodeSurface(
 /** The find field with its match count and the two step buttons. */
 @Composable
 internal fun FindBar(find: FindState, partial: Boolean, modifier: Modifier = Modifier) {
-    val colors = DsTheme.colors
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny)) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            DsSearchField(
+            val focusRequester = remember { FocusRequester() }
+            LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
+            OutlinedTextField(
                 value = find.query,
                 onValueChange = { find.query = it },
-                placeholder = stringResource(R.string.preview_find_placeholder),
-                modifier = Modifier.weight(1f),
-                autoFocus = true,
-                onSearch = find::next,
+                placeholder = { Text(stringResource(R.string.preview_find_placeholder)) },
+                modifier = Modifier.weight(1f).focusRequester(focusRequester),
+                singleLine = true,
+                shape = MaterialTheme.shapes.medium,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { find.next() }),
+                textStyle = MaterialTheme.typography.bodySmall,
             )
             val label = when {
                 find.query.isEmpty() -> ""
@@ -321,31 +331,25 @@ internal fun FindBar(find: FindState, partial: Boolean, modifier: Modifier = Mod
             if (label.isNotEmpty()) {
                 Text(
                     label,
-                    style = DsType.mono12,
-                    color = colors.labelSecondary,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                    color = colors.onSurfaceVariant,
                     maxLines = 1,
-                    modifier = Modifier.padding(horizontal = DsSpacing.xsmall),
+                    modifier = Modifier.padding(horizontal = 6.dp),
                 )
             }
-            DsIconButton(
-                icon = PreviewIcons.ChevronUp,
-                contentDescription = stringResource(R.string.preview_find_previous),
-                onClick = find::previous,
-                enabled = find.matches.isNotEmpty(),
-            )
-            DsIconButton(
-                icon = PreviewIcons.ChevronDown,
-                contentDescription = stringResource(R.string.preview_find_next),
-                onClick = find::next,
-                enabled = find.matches.isNotEmpty(),
-            )
+            IconButton(onClick = find::previous, enabled = find.matches.isNotEmpty()) {
+                Icon(PreviewIcons.ChevronUp, contentDescription = stringResource(R.string.preview_find_previous))
+            }
+            IconButton(onClick = find::next, enabled = find.matches.isNotEmpty()) {
+                Icon(PreviewIcons.ChevronDown, contentDescription = stringResource(R.string.preview_find_next))
+            }
         }
         if (partial) {
             Text(
                 stringResource(R.string.preview_find_partial),
-                style = DsType.caption11,
-                color = colors.labelTertiary,
-                modifier = Modifier.padding(horizontal = DsSpacing.tiny),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
     }
@@ -361,18 +365,15 @@ internal fun PagedFooter(tab: PreviewTab, loader: PreviewLoader, modifier: Modif
     if (tab.capped) {
         Text(
             stringResource(R.string.preview_text_truncated, formatBytes(MAX_PREVIEW_TEXT.toLong())),
-            style = DsType.caption11,
-            color = DsTheme.colors.warnLabel,
-            modifier = modifier.padding(horizontal = DsSpacing.tiny),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onTertiaryContainer,
+            modifier = modifier.padding(horizontal = 4.dp),
         )
     } else {
-        DsButton(
-            text = stringResource(R.string.panel_more),
+        OutlinedButton(
             onClick = { loader.load(true) },
             modifier = modifier.fillMaxWidth(),
             enabled = !tab.busy,
-            variant = DsButtonVariant.Outline,
-            size = DsButtonSize.Small,
-        )
+        ) { Text(stringResource(R.string.panel_more)) }
     }
 }

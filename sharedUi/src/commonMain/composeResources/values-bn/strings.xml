@@ -454,7 +454,7 @@
     <string name="ink_chat_steer_hint">এজেন্টকে নির্দেশ দিন…</string>
     <string name="ink_chat_streaming">স্ট্রিমিং</string>
     <string name="ink_chat_today">আজ</string>
-    <string name="ink_chat_workspaces">প্রজেক্ট</string>
+    <string name="ink_chat_workspaces">ওয়ার্কস্পেস</string>
     <string name="ink_chat_yesterday">গতকাল</string>
     <string name="ink_panel_permission_full_desc">কম্পিউটারে সবকিছু করতে পারে। অনুমোদন চায় না।</string>
     <string name="ink_panel_permission_readonly_desc">ফাইল পড়ে উত্তর দেয়। কিছুই বদলায় না।</string>

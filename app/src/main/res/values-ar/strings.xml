@@ -25,6 +25,7 @@
     <string name="connect_auto_last">إعادة الاتصال بآخر harness مستخدم</string>
     <string name="connect_auto_lan">الاتصال تلقائيًا بـ harness المكتشف عبر Wi-Fi</string>
     <string name="connect_auto_loopback">الاتصال تلقائيًا بـ harness على هذا الجهاز</string>
+    <string name="connect_auto_relay">الاتصال تلقائيًا بمُرحِّل مقترن عبر الواي فاي</string>
     <string name="connect_harness_home">المجلد الرئيسي %1$s</string>
     <string name="connect_protocol_baseline">البروتوكول %1$s</string>
     <string name="connect_sign_in">تسجيل الدخول</string>

@@ -3,12 +3,8 @@ package com.labteto.dshmobile.ui.screens.settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import com.labteto.dshmobile.ui.components.clickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,49 +13,48 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.rememberCoroutineScope
-import com.labteto.dshmobile.ui.components.DsButtonSize
-import com.labteto.dshmobile.ui.components.FeatherIcons
-import com.labteto.dshmobile.distribution.BuiltInSettingsSection
-import com.labteto.dshmobile.distribution.SupportSettingsRows
-import com.labteto.dshmobile.distribution.UpdateSettingsRows
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import com.labteto.dshmobile.ui.components.DsSegment
-import com.labteto.dshmobile.ui.components.DsSegmented
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +62,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -78,63 +77,48 @@ import com.labteto.dshmobile.connection.ConnectionPhase
 import com.labteto.dshmobile.connection.ConnectionUiState
 import com.labteto.dshmobile.connection.DELIVERY_QUEUE
 import com.labteto.dshmobile.connection.DELIVERY_STEER
+import com.labteto.dshmobile.connection.WorkStepDisplay
 import com.labteto.dshmobile.connection.normalizeDeliveryMode
 import com.labteto.dshmobile.core.DshCore
 import com.labteto.dshmobile.core.wire.dto.PluginFiberPhase
 import com.labteto.dshmobile.core.wire.dto.PluginInventoryEntry
 import com.labteto.dshmobile.core.wire.dto.PluginInventorySnapshot
+import com.labteto.dshmobile.distribution.BuiltInSettingsSection
+import com.labteto.dshmobile.distribution.Distribution
+import com.labteto.dshmobile.distribution.SupportSettingsRows
+import com.labteto.dshmobile.distribution.UpdateSettingsRows
 import com.labteto.dshmobile.termux.HarnessControl
 import com.labteto.dshmobile.termux.TermuxPaths
+import com.labteto.dshmobile.ui.LocalSessionStore
+import com.labteto.dshmobile.ui.screens.addons.UiAddonsScreen
+import com.labteto.dshmobile.ui.screens.addons.UiAddonsSettingsCardContent
 import com.labteto.dshmobile.ui.screens.connect.LoopbackStatus
 import com.labteto.dshmobile.ui.screens.connect.harnessFailureCommand
 import com.labteto.dshmobile.ui.screens.connect.harnessFailureMessage
 import com.labteto.dshmobile.ui.screens.connect.loopbackStatusText
-import com.labteto.dshmobile.ui.screens.main.ConfirmDialog
-import com.labteto.dshmobile.ui.components.DisclosureRow
-import com.labteto.dshmobile.ui.components.DsBottomSheet
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonVariant
-import com.labteto.dshmobile.ui.components.DsDialog
-import com.labteto.dshmobile.ui.components.DsIconButton
-import com.labteto.dshmobile.ui.components.DsMenu
-import com.labteto.dshmobile.ui.components.DsSearchField
-import com.labteto.dshmobile.ui.components.DsToastHost
-import com.labteto.dshmobile.ui.components.MascotMark
-import com.labteto.dshmobile.ui.components.MascotState
-import com.labteto.dshmobile.ui.components.MenuItem
-import com.labteto.dshmobile.ui.components.SectionHeader
-import com.labteto.dshmobile.ui.components.StateDot
-import com.labteto.dshmobile.ui.components.StateDotState
-import com.labteto.dshmobile.ui.components.ToggleRow
-import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.components.rememberDsToast
-import com.labteto.dshmobile.ui.LocalSessionStore
-import com.labteto.dshmobile.ui.theme.AccentPalette
-import com.labteto.dshmobile.ui.theme.CUSTOM_ACCENT_KEY
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSizes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
+import com.labteto.dshmobile.ui.screens.harnesssettings.HarnessSettingsRow
+import com.labteto.dshmobile.ui.screens.harnesssettings.HarnessSettingsScreen
+import com.labteto.dshmobile.ui.screens.main.ArchivedSessions
+import com.labteto.dshmobile.ui.screens.main.AutomationScreen
+import com.labteto.dshmobile.ui.screens.main.PluginManagerScreen
+import com.labteto.dshmobile.ui.screens.main.technicalDisplay
+import com.labteto.dshmobile.ui.screens.models.ModelsSettingsRow
 import com.labteto.dshmobile.ui.theme.FontSizeOption
 import com.labteto.dshmobile.ui.theme.HapticStrength
-import com.labteto.dshmobile.ui.theme.ThemeCustomization
 import com.labteto.dshmobile.ui.theme.ThemePreference
-import com.labteto.dshmobile.ui.theme.deriveAccentRamp
-import com.labteto.dshmobile.ui.theme.isDsDark
-import com.labteto.dshmobile.ui.theme.parseAccentHex
-import com.labteto.dshmobile.ui.theme.resolveCustomAccent
-import com.labteto.dshmobile.ui.theme.toAccentHex
+import com.labteto.dshmobile.ui.theme.storageKey
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
- * App settings, grouped into cards.
- *
- * Only the top group is genuinely the app's own; connection, harness facts and data are all about
- * the *link* to a harness. Keeping the read-only notice scoped to the harness group matters —
- * blanket-labelling the whole screen read-only, as it used to, tells users their own preferences
- * cannot be changed when they plainly can.
+ * App settings, grouped into the seven Material 3 categories from the settings information
+ * architecture. Each category is one block of a single lazy list, with its sections in the order
+ * [SettingsCategory.sections] declares and the M3 components rendered directly from
+ * [MaterialTheme]. The legacy connection, harness and data rows keep their behaviour; the old
+ * appearance-only theme controls are gone, while the theme mode, text size and haptics settings
+ * remain.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val settings by viewModel.state.collectAsStateWithLifecycle()
@@ -144,484 +128,807 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
     val pluginManagementAvailable by store.pluginManagementAvailable.collectAsStateWithLifecycle()
     val harnessSettingsAvailable by store.harnessSettingsAvailable.collectAsStateWithLifecycle()
     val accountAvailable by store.accountAvailable.collectAsStateWithLifecycle()
-    val colors = DsTheme.colors
-    val toast = rememberDsToast()
+    val uiAddonsAvailable by store.uiAddonsAvailable.collectAsStateWithLifecycle()
+    val automationAvailable by store.automationAvailable.collectAsStateWithLifecycle()
+    val rememberedHosts by viewModel.rememberedHostCount.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val hostsCleared = stringResource(R.string.settings_forget_hosts_done)
+    val sessionsCleared = stringResource(R.string.settings_clear_last_sessions_done)
+    val unsupportedAutomation = stringResource(R.string.ux_b_automation_unavailable)
     var showDisconnectDialog by remember { mutableStateOf(false) }
     // Saveable: a text size, display size, theme or language change recreates the activity, and the
     // page should still be open afterwards. The confirmations below are not: they ask about a deletion.
     var pluginsOpen by rememberSaveable { mutableStateOf(false) }
-    // Saveable for the same reason: Harness settings comes back after the activity is recreated. What
-    // is typed on its pages is not saved (a key entry comes back closed and empty), and the area closes
-    // itself when the harness it was opened for is gone.
     var harnessSettingsOpen by rememberSaveable { mutableStateOf(false) }
-    // Saveable for the same reason. Offered only while the harness has the dsh-ui-sync companion.
     var addonsOpen by rememberSaveable { mutableStateOf(false) }
-    val uiAddonsAvailable by store.uiAddonsAvailable.collectAsStateWithLifecycle()
-    // Settings and the archive are two different jobs: one is configuration, the other is a list to
-    // search and restore from. A tab each keeps the settings reachable without scrolling past a
-    // list that can be long, and the archive gets the whole height to be scrolled in.
-    var page by rememberSaveable { mutableStateOf(PAGE_SETTINGS) }
-    BackHandler(onBack = onClose)
-
-    val hostsCleared = stringResource(R.string.settings_forget_hosts_done)
-    val sessionsCleared = stringResource(R.string.settings_clear_last_sessions_done)
-    val rememberedHosts by viewModel.rememberedHostCount.collectAsStateWithLifecycle()
+    var automationsOpen by rememberSaveable { mutableStateOf(false) }
+    var archivedOpen by rememberSaveable { mutableStateOf(false) }
     var confirmForget by remember { mutableStateOf(false) }
     var confirmClearSessions by remember { mutableStateOf(false) }
-
-    if (confirmForget) {
-        ConfirmDialog(
-            title = stringResource(R.string.settings_forget_hosts_confirm_title),
-            body = pluralStringResource(R.plurals.settings_forget_hosts_confirm_body, rememberedHosts, rememberedHosts),
-            confirmLabel = stringResource(R.string.settings_forget_hosts_confirm_action),
-            onDismiss = { confirmForget = false },
-            onConfirm = {
-                confirmForget = false
-                viewModel.forgetHosts { toast.second(hostsCleared) }
-            },
-        )
-    }
-    if (confirmClearSessions) {
-        ConfirmDialog(
-            title = stringResource(R.string.settings_clear_last_sessions_confirm_title),
-            body = stringResource(R.string.settings_clear_last_sessions_confirm_body),
-            confirmLabel = stringResource(R.string.settings_clear_last_sessions_confirm_action),
-            onDismiss = { confirmClearSessions = false },
-            onConfirm = {
-                confirmClearSessions = false
-                viewModel.clearLastSessions { toast.second(sessionsCleared) }
-            },
-        )
-    }
 
     // Fetched on open rather than kept live: the inventory only changes when the harness is
     // restarted with a different composition, and nothing pushes that over the wire.
     LaunchedEffect(Unit) { store.refreshPlugins() }
+    LaunchedEffect(automationAvailable, automationsOpen) {
+        if (automationAvailable == false && automationsOpen) {
+            automationsOpen = false
+            snackbarHostState.showSnackbar(unsupportedAutomation)
+        }
+    }
+    BackHandler { if (archivedOpen) archivedOpen = false else onClose() }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = colors.bgBase) {
-        Box {
+    val onForgetHosts: () -> Unit = {
+        // Nothing remembered means nothing to lose, so no question to ask.
+        if (rememberedHosts > 0) {
+            confirmForget = true
+        } else {
+            viewModel.forgetHosts { scope.launch { snackbarHostState.showSnackbar(hostsCleared) } }
+        }
+    }
+    val onClearLastSessions: () -> Unit = { confirmClearSessions = true }
+
+    if (archivedOpen) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            stringResource(R.string.settings_archived_page_title),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = { archivedOpen = false }) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.common_back),
+                            )
+                        }
+                    },
+                )
+            },
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+        ) { padding ->
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .safeDrawingPadding()
-                    .padding(horizontal = DsSpacing.comfortable, vertical = DsSpacing.medium),
-                verticalArrangement = Arrangement.spacedBy(DsSpacing.comfortable),
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    DsIconButton(
-                        icon = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.common_back),
-                        onClick = onClose,
-                        tint = colors.labelPrimary,
-                    )
-                    Spacer(Modifier.width(DsSpacing.small))
-                    // The rest of the row, not the word's own measured width: with the display
-                    // style's negative letter spacing, Arabic shapes a few pixels wider than it
-                    // measures, and "الإعدادات" broke before its last letter.
-                    Text(
-                        stringResource(R.string.settings_title),
-                        style = DsType.display24,
-                        color = colors.labelPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                DsSegmented(
-                    segments = listOf(
-                        DsSegment(PAGE_SETTINGS, stringResource(R.string.settings_title)),
-                        DsSegment(PAGE_ARCHIVED, stringResource(R.string.chatlist_archived)),
-                    ),
-                    selectedKey = page,
-                    onSelect = { page = it },
-                    role = Role.Tab,
-                )
-
-                if (page == PAGE_ARCHIVED) {
-                    Column(
-                        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
-                    ) {
-                        com.labteto.dshmobile.ui.screens.main.ArchivedSessions(store)
-                    }
-                } else Column(
-                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(DsSpacing.comfortable),
-                ) {
-
-                SettingsCard(stringResource(R.string.settings_general)) {
-                    LanguageRow(settings) { tag -> viewModel.set { it.copy(localeOverride = tag) } }
-                    BalanceCurrencyRow(settings) { choice -> viewModel.set { it.copy(balanceCurrency = choice) } }
-                }
-
-                // The customizable theme: scheme, accent, OLED canvas, text size and touch feedback.
-                // Its own card and its own heading because it is the one group that restyles
-                // everything else on screen as you use it.
-                AppearanceCard(settings) { transform -> viewModel.set(transform) }
-
-                SettingsCard(stringResource(R.string.settings_chat)) {
-                    ToggleRow(
-                        stringResource(R.string.settings_follow_streaming),
-                        settings.followStreamingReply,
-                        stringResource(R.string.settings_follow_streaming_hint),
-                    ) { viewModel.set { it.copy(followStreamingReply = !it.followStreamingReply) } }
-                    Text(
-                        stringResource(R.string.settings_default_delivery_mode),
-                        style = DsType.label12,
-                        color = colors.labelTertiary,
-                        modifier = Modifier.padding(top = DsSpacing.small),
-                    )
-                    // The composer's own labels, not copies: the same two modes must not be named
-                    // differently in the sheet and here, in any of the eleven languages.
-                    DsSegmented(
-                        segments = listOf(
-                            DsSegment(DELIVERY_QUEUE, stringResource(R.string.chat_composer_queue)),
-                            DsSegment(DELIVERY_STEER, stringResource(R.string.chat_composer_steer)),
-                        ),
-                        selectedKey = normalizeDeliveryMode(settings.defaultDeliveryMode),
-                        onSelect = { mode -> viewModel.set { it.copy(defaultDeliveryMode = mode) } },
-                        stretch = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(
-                        stringResource(R.string.settings_default_delivery_mode_hint),
-                        style = DsType.caption11,
-                        color = colors.labelTertiary,
-                    )
-                    WorkStepDisplayPicker(
-                        selected = com.labteto.dshmobile.connection.WorkStepDisplay.of(settings.workStepDisplay),
-                        onSelect = { level -> viewModel.set { it.copy(workStepDisplay = level.key) } },
-                    )
-                    AutoTranslateReasoningRow(settings.autoTranslateReasoning) {
-                        viewModel.set { it.copy(autoTranslateReasoning = !it.autoTranslateReasoning) }
-                    }
-                    DictationSettingsRows(settings) { transform -> viewModel.set(transform) }
-                }
-
-                SettingsCard(stringResource(R.string.settings_connection)) {
-                    ConnectionSection(connectionState, onDisconnect = { showDisconnectDialog = true })
-                    ToggleRow(
-                        stringResource(R.string.connect_auto_last),
-                        settings.autoConnectLast,
-                    ) { viewModel.set { it.copy(autoConnectLast = !it.autoConnectLast) } }
-                    ToggleRow(
-                        stringResource(R.string.connect_auto_lan),
-                        settings.autoConnectLan,
-                    ) { viewModel.set { it.copy(autoConnectLan = !it.autoConnectLan) } }
-                    ToggleRow(
-                        stringResource(R.string.connect_auto_loopback),
-                        settings.autoConnectLoopback,
-                    ) { viewModel.set { it.copy(autoConnectLoopback = !it.autoConnectLoopback) } }
-                }
-
-                // What the connected harness answers with, in any connection mode: its providers
-                // and their keys, written to the harness and kept there.
-                if (connectionState.phase == ConnectionPhase.CONNECTED) {
-                    SettingsCard(stringResource(R.string.models_title)) {
-                        com.labteto.dshmobile.ui.screens.models.ModelsSettingsRow()
-                    }
-                    // What the harness keeps for itself: web search, shell limits, subagents and more.
-                    // Hidden only once the harness has said it has neither the settings call nor the account
-                    // calls, which are the other thing this area holds (DeepSeek sign-in).
-                    if (harnessSettingsAvailable != false || accountAvailable != false) {
-                        SettingsCard(stringResource(R.string.hs_title)) {
-                            com.labteto.dshmobile.ui.screens.harnesssettings.HarnessSettingsRow { harnessSettingsOpen = true }
-                        }
-                    }
-                }
-
-                // The built-in harness first: on a phone that can run it, it is the main way.
-                val builtInSupported = BuiltInSettingsSection(viewModel, settings)
-
-                // Only on a phone that has Termux: everything on this card goes through it.
-                if (viewModel.termuxInstalled) {
-                    val harnessControl by viewModel.harnessControl.collectAsStateWithLifecycle()
-                    val loopback by viewModel.loopback.collectAsStateWithLifecycle()
-                    val loopbackPort by viewModel.loopbackPort.collectAsStateWithLifecycle()
-                    val context = LocalContext.current
-                    // Which button opened the permission dialog; saveable for the same reason as
-                    // on the connect card — it can outlive a rotation.
-                    var pendingStop by rememberSaveable { mutableStateOf(false) }
-                    val permissionLauncher = rememberLauncherForActivityResult(
-                        ActivityResultContracts.RequestPermission(),
-                    ) { granted ->
-                        if (granted) {
-                            if (pendingStop) viewModel.stopHarness() else viewModel.startHarness()
-                        }
-                    }
-                    LaunchedEffect(Unit) { viewModel.refreshLoopback() }
-                    TermuxCard(
-                        // Beside the built-in harness, this card is the Termux one and says so.
-                        title = stringResource(if (builtInSupported) R.string.runtime_termux_heading else R.string.settings_termux),
-                        settings = settings,
-                        control = harnessControl,
-                        loopback = loopback,
-                        port = loopbackPort,
-                        onStart = {
-                            if (viewModel.hasTermuxPermission()) {
-                                viewModel.startHarness()
-                            } else {
-                                pendingStop = false
-                                permissionLauncher.launch(TermuxPaths.PERMISSION)
-                            }
-                        },
-                        onStop = {
-                            if (viewModel.hasTermuxPermission()) viewModel.stopHarness()
-                            else {
-                                pendingStop = true
-                                permissionLauncher.launch(TermuxPaths.PERMISSION)
-                            }
-                        },
-                        onOpenTermux = {
-                            viewModel.openTermuxIntent()?.let { intent -> runCatching { context.startActivity(intent) } }
-                        },
-                        onAcknowledge = viewModel::acknowledgeHarnessControl,
-                        onToggleAutoStart = {
-                            viewModel.set { it.copy(autoStartLoopbackHarness = !it.autoStartLoopbackHarness) }
-                        },
-                    )
-                }
-
-                SettingsCard(stringResource(R.string.settings_notifications)) {
-                    ToggleRow(
-                        stringResource(R.string.settings_notifications_turn),
-                        settings.notifyTurnComplete,
-                        stringResource(R.string.settings_notifications_turn_hint),
-                    ) { viewModel.set { it.copy(notifyTurnComplete = !it.notifyTurnComplete) } }
-                    ToggleRow(
-                        stringResource(R.string.settings_notifications_goal),
-                        settings.notifyGoal,
-                        stringResource(R.string.settings_notifications_goal_hint),
-                    ) { viewModel.set { it.copy(notifyGoal = !it.notifyGoal) } }
-                    ToggleRow(
-                        stringResource(R.string.settings_notifications_action),
-                        settings.notifyNeedsAction,
-                        stringResource(R.string.settings_notifications_action_hint),
-                    ) { viewModel.set { it.copy(notifyNeedsAction = !it.notifyNeedsAction) } }
-                    ToggleRow(
-                        stringResource(R.string.settings_background),
-                        settings.keepConnectedInBackground,
-                        stringResource(R.string.settings_background_hint),
-                    ) { viewModel.set { it.copy(keepConnectedInBackground = !it.keepConnectedInBackground) } }
-                }
-
-                SettingsCard(stringResource(R.string.settings_harness)) {
-                    connectionState.description?.let { host ->
-                        // Only the home directory survives from `host.describe`; the version and
-                        // attached-session count are not published by 0.1.2 at all. About already
-                        // shows the protocol baseline, so it is not repeated here.
-                        LabelledValue(
-                            stringResource(R.string.settings_host_info),
-                            host.home,
-                        )
-                    }
-                    Text(
-                        stringResource(R.string.settings_readonly_banner),
-                        style = DsType.caption11,
-                        color = colors.warnLabel,
-                    )
-                }
-
-                // Desktop web plugin items drawn over the chat: this phone's own switch, and where
-                // each item shows (kept on the harness). Beside Plugins, which they come from.
-                if (uiAddonsAvailable == true) {
-                    SettingsCard(stringResource(R.string.ua_title)) {
-                        com.labteto.dshmobile.ui.screens.addons.UiAddonsSettingsCardContent(
-                            settings = settings,
-                            onToggle = { on -> viewModel.set { it.copy(showUiAddons = on) } },
-                            onOpen = { addonsOpen = true },
-                        )
-                    }
-                }
-
-                // Its own card rather than an addition to the harness one above: that card's
-                // read-only banner is scoped to the facts it shows, and plugins are a different
-                // subject managed through the pluginManager capability.
-                if (pluginManagementAvailable != false) {
-                    SettingsCard(stringResource(R.string.settings_plugins)) {
-                        Row(Modifier.fillMaxWidth().heightIn(min = DsSpacing.touchTarget)
-                            .clickable { pluginsOpen = true }, verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.ux_a_manage_plugins), Modifier.weight(1f), style = DsType.std14, color = colors.labelSecondary)
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.labelTertiary)
-                        }
-                        if (plugins == null) Text(stringResource(R.string.common_loading), style = DsType.small13, color = colors.labelTertiary)
-                    }
-                } else plugins?.let { PluginsCard(it) { pluginsOpen = true } }
-
-                SettingsCard(stringResource(R.string.settings_data)) {
-                    // Both ask first. Forgetting the harnesses also drops every relay credential, so
-                    // each relay needs a fresh QR pairing, and neither can be taken back.
-                    DsButton(
-                        text = stringResource(R.string.settings_forget_hosts),
-                        onClick = {
-                            // Nothing remembered means nothing to lose, so no question to ask.
-                            if (rememberedHosts > 0) confirmForget = true
-                            else viewModel.forgetHosts { toast.second(hostsCleared) }
-                        },
-                        variant = DsButtonVariant.Danger,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    DsButton(
-                        text = stringResource(R.string.settings_clear_last_sessions),
-                        onClick = { confirmClearSessions = true },
-                        variant = DsButtonVariant.Ghost,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
-                SettingsCard(stringResource(R.string.settings_about)) {
-                    Text(
-                        stringResource(
-                            R.string.settings_about_version,
-                            BuildConfig.VERSION_NAME,
-                            DshCore.PROTOCOL_BASELINE,
-                        ),
-                        style = DsType.small13,
-                        color = colors.labelTertiary,
-                    )
-                    // The update switches, the check on demand and the in-app update: the GitHub distribution only.
-                    UpdateSettingsRows(settings, viewModel::set)
-                    // Optional tips (Google Play) or GitHub Sponsors (GitHub); never anything that unlocks a feature.
-                    SupportSettingsRows()
-                }
-
-                Spacer(Modifier.height(DsSpacing.xlarge))
-                }
+                ArchivedSessions(store)
             }
-            DsToastHost(toast, modifier = Modifier.fillMaxWidth())
         }
-    }
-
-    if (pluginsOpen) {
-        if (pluginManagementAvailable == false) plugins?.let { PluginsSheet(it, onDismiss = { pluginsOpen = false }) }
-        else com.labteto.dshmobile.ui.screens.main.PluginManagerScreen(onClose = { pluginsOpen = false }, onDraftOpened = { pluginsOpen = false; onClose() })
-    }
-
-    if (harnessSettingsOpen) {
-        com.labteto.dshmobile.ui.screens.harnesssettings.HarnessSettingsScreen(onClose = { harnessSettingsOpen = false })
-    }
-
-    if (addonsOpen) {
-        com.labteto.dshmobile.ui.screens.addons.UiAddonsScreen(settings, onClose = { addonsOpen = false })
+    } else {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            stringResource(R.string.settings_title),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onClose) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.common_back),
+                            )
+                        }
+                    },
+                )
+            },
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+        ) { padding ->
+            LazyColumn(modifier = Modifier.fillMaxSize().padding(padding)) {
+                SETTINGS_CATEGORIES.forEach { category ->
+                    item(key = "category-${category.key}", contentType = "settings-category") {
+                        SettingsCategoryHeader(category.titleRes)
+                    }
+                    category.sections.forEach { section ->
+                        item(key = "section-${section.key}", contentType = "settings-section") {
+                            when (section) {
+                                SettingsSection.CurrentHost -> CurrentHostSection(connectionState) {
+                                    showDisconnectDialog = true
+                                }
+                                SettingsSection.AutoConnect -> AutoConnectSection(
+                                    settings = settings,
+                                    onSet = viewModel::set,
+                                    termuxInstalled = viewModel.termuxInstalled,
+                                )
+                                SettingsSection.BackgroundNotifications -> BackgroundNotificationsSection(
+                                    settings = settings,
+                                    onSet = viewModel::set,
+                                )
+                                SettingsSection.HarnessSettings -> HarnessSettingsSection(
+                                    connected = connectionState.phase == ConnectionPhase.CONNECTED,
+                                    available = harnessSettingsAvailable != false || accountAvailable != false,
+                                    onOpen = { harnessSettingsOpen = true },
+                                )
+                                SettingsSection.Theme -> ThemeSection(settings = settings, onSet = viewModel::set)
+                                SettingsSection.TextTouch -> TextTouchSection(settings = settings, onSet = viewModel::set)
+                                SettingsSection.Language -> LanguageSection(settings = settings) { tag ->
+                                    viewModel.set { it.copy(localeOverride = tag) }
+                                }
+                                SettingsSection.ChatDisplay -> ChatDisplaySection(settings = settings, onSet = viewModel::set)
+                                SettingsSection.ModelsApiKeys -> ModelsApiKeysSection(
+                                    connected = connectionState.phase == ConnectionPhase.CONNECTED,
+                                )
+                                // DeepSeek sign-in stays in the Harness settings subpage, which owns the
+                                // account controller; a second row here would duplicate that entry.
+                                SettingsSection.DeepSeekAccount -> Unit
+                                SettingsSection.Balance -> BalanceSection(settings = settings) { choice ->
+                                    viewModel.set { it.copy(balanceCurrency = choice) }
+                                }
+                                SettingsSection.TranslationDictation -> TranslationDictationSection(
+                                    settings = settings,
+                                    onSet = viewModel::set,
+                                )
+                                SettingsSection.PluginsMarket -> PluginsMarketSection(
+                                    pluginManagementAvailable = pluginManagementAvailable,
+                                    plugins = plugins,
+                                    onOpen = { pluginsOpen = true },
+                                )
+                                SettingsSection.Addons -> if (uiAddonsAvailable == true) {
+                                    SettingsSectionHeader(SettingsSection.Addons.titleRes)
+                                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                                        UiAddonsSettingsCardContent(
+                                            settings = settings,
+                                            onToggle = { on -> viewModel.set { it.copy(showUiAddons = on) } },
+                                            onOpen = { addonsOpen = true },
+                                        )
+                                    }
+                                }
+                                SettingsSection.Automations -> if (automationAvailable != false) {
+                                    SettingsSectionHeader(SettingsSection.Automations.titleRes)
+                                    SettingsActionRow(
+                                        title = stringResource(R.string.harness_automations),
+                                        supporting = stringResource(R.string.ink_files_automations_intro),
+                                        onClick = { automationsOpen = true },
+                                    )
+                                }
+                                // The built-in runtime card carries its own Projects and Desktop rows, so those
+                                // two sections are not repeated here (one entry per destination).
+                                SettingsSection.BuiltInRuntime -> if (!Distribution.isPlay) {
+                                    SettingsSectionHeader(SettingsSection.BuiltInRuntime.titleRes)
+                                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                                        BuiltInSettingsSection(viewModel, settings)
+                                    }
+                                }
+                                SettingsSection.Projects -> Unit
+                                SettingsSection.Desktop -> Unit
+                                SettingsSection.Termux -> TermuxSettingsSection(viewModel)
+                                SettingsSection.SessionData -> SessionDataSection(
+                                    onArchived = { archivedOpen = true },
+                                    onForgetHosts = onForgetHosts,
+                                    onClearLastSessions = onClearLastSessions,
+                                )
+                                SettingsSection.AppUpdates -> if (!Distribution.isPlay) {
+                                    SettingsSectionHeader(SettingsSection.AppUpdates.titleRes)
+                                    UpdateSettingsRows(settings, viewModel::set)
+                                }
+                                SettingsSection.AboutVersion -> AboutVersionSection()
+                                SettingsSection.Support -> SupportSection()
+                            }
+                        }
+                    }
+                }
+                item(key = "settings-bottom-spacer") { Spacer(Modifier.height(24.dp)) }
+            }
+        }
     }
 
     if (showDisconnectDialog) {
-        DsDialog(
-            title = stringResource(R.string.settings_connection_disconnect_confirm),
-            onDismiss = { showDisconnectDialog = false },
-        ) {
-            Text(
-                stringResource(R.string.settings_connection_disconnect_message),
-                style = DsType.std14,
-                color = colors.labelSecondary,
-                modifier = Modifier.padding(bottom = DsSpacing.medium),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
-                DsButton(
-                    text = stringResource(R.string.settings_connection_disconnect),
+        AlertDialog(
+            onDismissRequest = { showDisconnectDialog = false },
+            title = { Text(stringResource(R.string.settings_connection_disconnect_confirm)) },
+            text = { Text(stringResource(R.string.settings_connection_disconnect_message)) },
+            confirmButton = {
+                TextButton(
                     onClick = {
-                        viewModel.disconnect()
                         showDisconnectDialog = false
+                        viewModel.disconnect()
                         onClose()
                     },
-                    variant = DsButtonVariant.Danger,
+                ) {
+                    Text(
+                        stringResource(R.string.settings_connection_disconnect),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDisconnectDialog = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
+    }
+    if (confirmForget) {
+        AlertDialog(
+            onDismissRequest = { confirmForget = false },
+            title = { Text(stringResource(R.string.settings_forget_hosts_confirm_title)) },
+            text = {
+                Text(
+                    pluralStringResource(
+                        R.plurals.settings_forget_hosts_confirm_body,
+                        rememberedHosts,
+                        rememberedHosts,
+                    ),
                 )
-                DsButton(
-                    text = stringResource(R.string.common_cancel),
-                    onClick = { showDisconnectDialog = false },
-                    variant = DsButtonVariant.Ghost,
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmForget = false
+                        viewModel.forgetHosts {
+                            scope.launch { snackbarHostState.showSnackbar(hostsCleared) }
+                        }
+                    },
+                ) {
+                    Text(
+                        stringResource(R.string.settings_forget_hosts_confirm_action),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmForget = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
+    }
+    if (confirmClearSessions) {
+        AlertDialog(
+            onDismissRequest = { confirmClearSessions = false },
+            title = { Text(stringResource(R.string.settings_clear_last_sessions_confirm_title)) },
+            text = { Text(stringResource(R.string.settings_clear_last_sessions_confirm_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmClearSessions = false
+                        viewModel.clearLastSessions {
+                            scope.launch { snackbarHostState.showSnackbar(sessionsCleared) }
+                        }
+                    },
+                ) {
+                    Text(
+                        stringResource(R.string.settings_clear_last_sessions_confirm_action),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClearSessions = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
+    }
+
+    if (pluginsOpen) {
+        if (pluginManagementAvailable == false) {
+            plugins?.let { inventory ->
+                PluginsSheet(inventory, onDismiss = { pluginsOpen = false })
+            }
+        } else {
+            PluginManagerScreen(
+                onClose = { pluginsOpen = false },
+                onDraftOpened = {
+                    pluginsOpen = false
+                    onClose()
+                },
+            )
+        }
+    }
+    if (harnessSettingsOpen) {
+        HarnessSettingsScreen(onClose = { harnessSettingsOpen = false })
+    }
+    if (addonsOpen) {
+        UiAddonsScreen(settings, onClose = { addonsOpen = false })
+    }
+    if (automationsOpen) {
+        AutomationScreen(sessionId = null, onClose = { automationsOpen = false })
+    }
+}
+
+@Composable
+private fun CurrentHostSection(state: ConnectionUiState, onDisconnect: () -> Unit) {
+    SettingsSectionHeader(SettingsSection.CurrentHost.titleRes)
+    val isConnected = state.phase == ConnectionPhase.CONNECTED ||
+        state.phase == ConnectionPhase.RECONNECTING
+    val statusText = when (state.phase) {
+        ConnectionPhase.CONNECTED -> stringResource(R.string.common_connected)
+        ConnectionPhase.RECONNECTING -> stringResource(R.string.common_reconnecting)
+        ConnectionPhase.CONNECTING -> stringResource(R.string.common_loading)
+        else -> stringResource(R.string.common_offline)
+    }
+    val statusColor = when (state.phase) {
+        ConnectionPhase.CONNECTED -> MaterialTheme.colorScheme.primary
+        ConnectionPhase.RECONNECTING, ConnectionPhase.CONNECTING -> MaterialTheme.colorScheme.tertiary
+        else -> MaterialTheme.colorScheme.outline
+    }
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.settings_connection_status), style = MaterialTheme.typography.bodyLarge) },
+        trailingContent = {
+            androidx.compose.foundation.layout.Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(statusColor))
+                Text(statusText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
+    SettingsDivider()
+    val host = state.host
+    if (isConnected && host != null) {
+        SettingsInfoRow(stringResource(R.string.settings_connection_host), host.authority)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            OutlinedButton(
+                onClick = onDisconnect,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) {
+                Text(stringResource(R.string.settings_connection_disconnect))
+            }
+        }
+    }
+    state.description?.let { description ->
+        SettingsInfoRow(stringResource(R.string.settings_host_info), description.home)
+    }
+    SettingsHintText(stringResource(R.string.settings_readonly_banner))
+}
+
+@Composable
+private fun AutoConnectSection(
+    settings: AppSettings,
+    onSet: ((AppSettings) -> AppSettings) -> Unit,
+    termuxInstalled: Boolean,
+) {
+    SettingsSectionHeader(SettingsSection.AutoConnect.titleRes)
+    SettingsSwitchRow(
+        title = stringResource(R.string.connect_auto_last),
+        checked = settings.autoConnectLast,
+        onCheckedChange = { onSet { it.copy(autoConnectLast = !it.autoConnectLast) } },
+    )
+    SettingsSwitchRow(
+        title = stringResource(R.string.connect_auto_lan),
+        checked = settings.autoConnectLan,
+        onCheckedChange = { onSet { it.copy(autoConnectLan = !it.autoConnectLan) } },
+    )
+    SettingsSwitchRow(
+        title = stringResource(R.string.connect_auto_loopback),
+        checked = settings.autoConnectLoopback,
+        onCheckedChange = { onSet { it.copy(autoConnectLoopback = !it.autoConnectLoopback) } },
+    )
+    SettingsSwitchRow(
+        title = stringResource(R.string.connect_auto_relay),
+        checked = settings.autoConnectRelay,
+        onCheckedChange = { onSet { it.copy(autoConnectRelay = !it.autoConnectRelay) } },
+    )
+    if (!Distribution.isPlay) {
+        SettingsSwitchRow(
+            title = stringResource(R.string.runtime_switch_auto_start),
+            checked = settings.autoStartBuiltInHarness,
+            onCheckedChange = { onSet { it.copy(autoStartBuiltInHarness = !it.autoStartBuiltInHarness) } },
+            supporting = stringResource(R.string.runtime_switch_auto_start_hint),
+        )
+    }
+    if (termuxInstalled) {
+        SettingsSwitchRow(
+            title = stringResource(R.string.connect_auto_start_loopback),
+            checked = settings.autoStartLoopbackHarness,
+            onCheckedChange = { onSet { it.copy(autoStartLoopbackHarness = !it.autoStartLoopbackHarness) } },
+            supporting = stringResource(R.string.connect_auto_start_loopback_hint),
+        )
+    }
+}
+
+@Composable
+private fun BackgroundNotificationsSection(
+    settings: AppSettings,
+    onSet: ((AppSettings) -> AppSettings) -> Unit,
+) {
+    SettingsSectionHeader(SettingsSection.BackgroundNotifications.titleRes)
+    SettingsSwitchRow(
+        title = stringResource(R.string.settings_background),
+        checked = settings.keepConnectedInBackground,
+        onCheckedChange = { onSet { it.copy(keepConnectedInBackground = !it.keepConnectedInBackground) } },
+        supporting = stringResource(R.string.settings_background_hint),
+    )
+    SettingsSwitchRow(
+        title = stringResource(R.string.settings_notifications_turn),
+        checked = settings.notifyTurnComplete,
+        onCheckedChange = { onSet { it.copy(notifyTurnComplete = !it.notifyTurnComplete) } },
+        supporting = stringResource(R.string.settings_notifications_turn_hint),
+    )
+    SettingsSwitchRow(
+        title = stringResource(R.string.settings_notifications_goal),
+        checked = settings.notifyGoal,
+        onCheckedChange = { onSet { it.copy(notifyGoal = !it.notifyGoal) } },
+        supporting = stringResource(R.string.settings_notifications_goal_hint),
+    )
+    SettingsSwitchRow(
+        title = stringResource(R.string.settings_notifications_action),
+        checked = settings.notifyNeedsAction,
+        onCheckedChange = { onSet { it.copy(notifyNeedsAction = !it.notifyNeedsAction) } },
+        supporting = stringResource(R.string.settings_notifications_action_hint),
+    )
+}
+
+@Composable
+private fun HarnessSettingsSection(connected: Boolean, available: Boolean, onOpen: () -> Unit) {
+    if (!connected || !available) return
+    SettingsSectionHeader(SettingsSection.HarnessSettings.titleRes)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        HarnessSettingsRow(onOpen = onOpen)
+    }
+}
+
+@Composable
+private fun ThemeSection(settings: AppSettings, onSet: ((AppSettings) -> AppSettings) -> Unit) {
+    val preference = ThemePreference.of(settings.themePreference)
+    SettingsSectionHeader(SettingsSection.Theme.titleRes)
+    SettingsSegmentedChoice(
+        options = listOf(
+            SettingsChoice(ThemePreference.LIGHT.storageKey, stringResource(R.string.settings_appearance_light)),
+            SettingsChoice(ThemePreference.DARK.storageKey, stringResource(R.string.settings_appearance_dark)),
+            SettingsChoice(ThemePreference.SYSTEM.storageKey, stringResource(R.string.settings_appearance_system)),
+        ),
+        selectedKey = preference.storageKey,
+        onSelect = { mode -> onSet { it.copy(themePreference = mode) } },
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+    )
+    TextButton(
+        onClick = {
+            onSet {
+                it.copy(
+                    fontSize = FontSizeOption.Default.key,
+                    hapticsEnabled = true,
+                    hapticStrength = HapticStrength.Normal.key,
+                )
+            }
+        },
+        modifier = Modifier.padding(horizontal = 8.dp),
+    ) {
+        Text(stringResource(R.string.appearance_reset))
+    }
+}
+
+@Composable
+private fun TextTouchSection(settings: AppSettings, onSet: ((AppSettings) -> AppSettings) -> Unit) {
+    val fontSize = FontSizeOption.of(settings.fontSize)
+    SettingsSectionHeader(SettingsSection.TextTouch.titleRes)
+    SettingsFieldLabel(stringResource(R.string.appearance_text_size))
+    SettingsSegmentedChoice(
+        options = listOf(
+            SettingsChoice(FontSizeOption.Compact.key, stringResource(R.string.appearance_text_size_compact)),
+            SettingsChoice(FontSizeOption.Default.key, stringResource(R.string.appearance_text_size_default)),
+            SettingsChoice(FontSizeOption.Large.key, stringResource(R.string.appearance_text_size_large)),
+            SettingsChoice(FontSizeOption.Larger.key, stringResource(R.string.appearance_text_size_larger)),
+        ),
+        selectedKey = fontSize.key,
+        onSelect = { key -> onSet { it.copy(fontSize = key) } },
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+    )
+    SettingsSwitchRow(
+        title = stringResource(R.string.appearance_haptics),
+        checked = settings.hapticsEnabled,
+        onCheckedChange = { onSet { it.copy(hapticsEnabled = !it.hapticsEnabled) } },
+        supporting = stringResource(R.string.appearance_haptics_hint),
+    )
+    if (settings.hapticsEnabled) {
+        HapticsPanel(
+            strength = HapticStrength.of(settings.hapticStrength),
+            onStrength = { strength -> onSet { it.copy(hapticStrength = strength.key) } },
+        )
+    }
+}
+
+@Composable
+private fun LanguageSection(settings: AppSettings, onSelect: (String?) -> Unit) {
+    SettingsSectionHeader(SettingsSection.Language.titleRes)
+    LanguageRow(settings = settings, onSelect = onSelect)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LanguageRow(settings: AppSettings, onSelect: (String?) -> Unit) {
+    val labels = LanguageOptions.associateWith { option ->
+        option.label ?: option.labelRes?.let { stringResource(it) }.orEmpty()
+    }
+    val current = LanguageOptions.firstOrNull { it.tag == settings.localeOverride }
+        ?: LanguageOptions.first()
+    var open by rememberSaveable { mutableStateOf(false) }
+    SettingsActionRow(
+        title = stringResource(R.string.settings_language),
+        supporting = labels[current].orEmpty(),
+        onClick = { open = true },
+        testTag = "settings-language",
+    )
+    if (open) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(onDismissRequest = { open = false }, sheetState = sheetState) {
+            Text(
+                stringResource(R.string.settings_language),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            )
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
+                items(LanguageOptions, key = { option -> option.tag ?: "system" }) { option ->
+                    val selected = option.tag == settings.localeOverride
+                    ListItem(
+                        headlineContent = {
+                            Text(labels[option].orEmpty(), style = MaterialTheme.typography.bodyLarge)
+                        },
+                        leadingContent = { RadioButton(selected = selected, onClick = null) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(selected = selected, role = Role.RadioButton) {
+                                open = false
+                                onSelect(option.tag)
+                            },
+                    )
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun ChatDisplaySection(settings: AppSettings, onSet: ((AppSettings) -> AppSettings) -> Unit) {
+    SettingsSectionHeader(SettingsSection.ChatDisplay.titleRes)
+    SettingsSwitchRow(
+        title = stringResource(R.string.settings_follow_streaming),
+        checked = settings.followStreamingReply,
+        onCheckedChange = { onSet { it.copy(followStreamingReply = !it.followStreamingReply) } },
+        supporting = stringResource(R.string.settings_follow_streaming_hint),
+    )
+    SettingsFieldLabel(stringResource(R.string.settings_default_delivery_mode))
+    // The composer's own labels, not copies: the same two modes must not be named differently in
+    // the sheet and here, in any of the eleven languages.
+    SettingsSegmentedChoice(
+        options = listOf(
+            SettingsChoice(DELIVERY_QUEUE, stringResource(R.string.chat_composer_queue)),
+            SettingsChoice(DELIVERY_STEER, stringResource(R.string.chat_composer_steer)),
+        ),
+        selectedKey = normalizeDeliveryMode(settings.defaultDeliveryMode),
+        onSelect = { mode -> onSet { it.copy(defaultDeliveryMode = mode) } },
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+    )
+    SettingsHintText(stringResource(R.string.settings_default_delivery_mode_hint))
+    WorkStepDisplayPicker(
+        selected = WorkStepDisplay.of(settings.workStepDisplay),
+        onSelect = { level -> onSet { it.copy(workStepDisplay = level.key) } },
+    )
+}
+
+@Composable
+private fun ModelsApiKeysSection(connected: Boolean) {
+    if (!connected) return
+    SettingsSectionHeader(SettingsSection.ModelsApiKeys.titleRes)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        ModelsSettingsRow()
+    }
+}
+
+@Composable
+private fun BalanceSection(settings: AppSettings, onSelect: (String) -> Unit) {
+    SettingsSectionHeader(SettingsSection.Balance.titleRes)
+    BalanceCurrencyRow(settings = settings, onSelect = onSelect)
+}
+
+@Composable
+private fun TranslationDictationSection(
+    settings: AppSettings,
+    onSet: ((AppSettings) -> AppSettings) -> Unit,
+) {
+    SettingsSectionHeader(SettingsSection.TranslationDictation.titleRes)
+    AutoTranslateReasoningRow(settings.autoTranslateReasoning) {
+        onSet { it.copy(autoTranslateReasoning = !it.autoTranslateReasoning) }
+    }
+    DictationSettingsRows(settings = settings, onSet = onSet)
+}
+
+@Composable
+private fun PluginsMarketSection(
+    pluginManagementAvailable: Boolean?,
+    plugins: PluginInventorySnapshot?,
+    onOpen: () -> Unit,
+) {
+    when {
+        pluginManagementAvailable != false -> {
+            SettingsSectionHeader(SettingsSection.PluginsMarket.titleRes)
+            SettingsActionRow(
+                title = stringResource(R.string.ux_a_manage_plugins),
+                supporting = if (plugins == null) stringResource(R.string.common_loading) else null,
+                onClick = onOpen,
+            )
+        }
+        plugins != null -> {
+            SettingsSectionHeader(SettingsSection.PluginsMarket.titleRes)
+            if (plugins.entries.isEmpty()) {
+                SettingsHintText(stringResource(R.string.plugins_empty))
+            } else {
+                SettingsActionRow(
+                    title = stringResource(R.string.settings_plugins_inventory),
+                    supporting = plugins.entries.size.toString(),
+                    onClick = onOpen,
                 )
             }
         }
     }
 }
 
-/** One settings group as a raised card, so groups read as blocks rather than a running list. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SettingsCard(title: String, content: @Composable () -> Unit) {
-    val colors = DsTheme.colors
-    Column(Modifier.fillMaxWidth().animateContentSize()) {
-        SectionHeader(title)
-        Spacer(Modifier.height(DsSpacing.small))
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(DsShapes.block)
-                .background(colors.bgLayer1)
-                .border(1.dp, colors.borderL2, DsShapes.block)
-                .padding(horizontal = DsSpacing.comfortable, vertical = DsSpacing.small),
-            verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
+private fun TermuxSettingsSection(viewModel: SettingsViewModel) {
+    if (!viewModel.termuxInstalled) return
+    SettingsSectionHeader(SettingsSection.Termux.titleRes)
+    val harnessControl by viewModel.harnessControl.collectAsStateWithLifecycle()
+    val loopback by viewModel.loopback.collectAsStateWithLifecycle()
+    val loopbackPort by viewModel.loopbackPort.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    // Which button opened the permission dialog; saveable for the same reason as on the connect
+    // card, since it can outlive a rotation.
+    var pendingStop by rememberSaveable { mutableStateOf(false) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            if (pendingStop) viewModel.stopHarness() else viewModel.startHarness()
+        }
+    }
+    LaunchedEffect(Unit) { viewModel.refreshLoopback() }
+    SettingsInfoRow(
+        label = stringResource(R.string.settings_termux_status),
+        value = loopbackStatusText(loopback, harnessControl, loopbackPort),
+    )
+    (harnessControl as? HarnessControl.Failed)?.let { failed ->
+        SettingsHintText(harnessFailureMessage(failed.reason), color = MaterialTheme.colorScheme.error)
+        harnessFailureCommand(failed.reason)?.let { command ->
+            Text(
+                command,
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
+    }
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val busy = harnessControl.busy
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            content()
+            when (loopback) {
+                is LoopbackStatus.Down -> OutlinedButton(
+                    onClick = {
+                        if (viewModel.hasTermuxPermission()) {
+                            viewModel.startHarness()
+                        } else {
+                            pendingStop = false
+                            permissionLauncher.launch(TermuxPaths.PERMISSION)
+                        }
+                    },
+                    enabled = !busy,
+                ) {
+                    Text(stringResource(R.string.connect_loopback_start))
+                }
+                LoopbackStatus.Unknown -> Unit
+                else -> OutlinedButton(
+                    onClick = {
+                        if (viewModel.hasTermuxPermission()) {
+                            viewModel.stopHarness()
+                        } else {
+                            pendingStop = true
+                            permissionLauncher.launch(TermuxPaths.PERMISSION)
+                        }
+                    },
+                    enabled = !busy,
+                ) {
+                    Text(stringResource(R.string.connect_loopback_stop))
+                }
+            }
+            TextButton(
+                onClick = {
+                    viewModel.openTermuxIntent()?.let { intent ->
+                        runCatching { context.startActivity(intent) }
+                    }
+                },
+            ) {
+                Text(stringResource(R.string.connect_loopback_open_termux))
+            }
+            if (harnessControl is HarnessControl.Failed) {
+                TextButton(onClick = viewModel::acknowledgeHarnessControl) {
+                    Text(stringResource(R.string.common_ok))
+                }
+            }
+        }
+        Text(
+            stringResource(R.string.settings_termux_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun SessionDataSection(
+    onArchived: () -> Unit,
+    onForgetHosts: () -> Unit,
+    onClearLastSessions: () -> Unit,
+) {
+    SettingsSectionHeader(SettingsSection.SessionData.titleRes)
+    SettingsActionRow(
+        title = stringResource(R.string.settings_archived_page_title),
+        onClick = onArchived,
+    )
+    // Both ask first. Forgetting the harnesses also drops every relay credential, so each relay
+    // needs a fresh QR pairing, and neither can be taken back.
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FilledTonalButton(
+            onClick = onForgetHosts,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            ),
+        ) {
+            Text(stringResource(R.string.settings_forget_hosts))
+        }
+        OutlinedButton(onClick = onClearLastSessions, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.settings_clear_last_sessions))
         }
     }
 }
 
-/**
- * The host's composed plugins, as one row that opens the list.
- *
- * A stock web composition mounts around forty of them. Inlined into a page that already scrolls,
- * that buries everything below it and gives the list no room of its own; the count is the part
- * worth seeing without asking, so the card carries that and the rest lives in [PluginsSheet].
- *
- * Read-only, because that is all the harness offers a client: `pluginInventory/list` has no
- * counterpart that changes anything, and the `settings.*` calls behind the web UI's configurable
- * plugin cards edit a document this app has no editor for. Enabling or disabling one means
- * editing `cordis.patch.yml` on the harness computer.
- */
 @Composable
-private fun PluginsCard(inventory: PluginInventorySnapshot, onOpen: () -> Unit) {
-    val colors = DsTheme.colors
-    SettingsCard(stringResource(R.string.settings_plugins)) {
-        if (inventory.entries.isEmpty()) {
-            Text(
-                stringResource(R.string.plugins_empty),
-                style = DsType.caption11,
-                color = colors.labelTertiary,
-            )
-            return@SettingsCard
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(DsShapes.row)
-                .clickable(onClick = onOpen)
-                .padding(vertical = DsSpacing.small),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(R.string.settings_plugins_inventory),
-                style = DsType.std14,
-                color = colors.labelSecondary,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                inventory.entries.size.toString(),
-                style = DsType.caption11,
-                color = colors.labelTertiary,
-            )
-            Spacer(Modifier.width(DsSpacing.xsmall))
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = colors.labelTertiary,
-                modifier = Modifier.size(16.dp),
-            )
-        }
+private fun AboutVersionSection() {
+    SettingsSectionHeader(SettingsSection.AboutVersion.titleRes)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Text(
+            stringResource(
+                R.string.settings_about_version,
+                BuildConfig.VERSION_NAME,
+                DshCore.PROTOCOL_BASELINE,
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
-/**
- * The plugin list itself.
- *
- * A sheet rather than an expanding block: forty rows need their own scroll surface, and nesting one
- * inside the settings page's scroll means the list and the page fight over the same drag. The
- * filter sits above the scroll so it stays reachable however far down the list you are.
- *
- * Rows show the shortened module name, since the scope and `dsh-host-`/`dsh-client-` prefixes are
- * the same on nearly every row and push the part that differs off the end of a phone screen.
- */
+@Composable
+private fun SupportSection() {
+    SettingsSectionHeader(SettingsSection.Support.titleRes)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        SupportSettingsRows()
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PluginsSheet(inventory: PluginInventorySnapshot, onDismiss: () -> Unit) {
-    val colors = DsTheme.colors
     var filter by rememberSaveable { mutableStateOf("") }
     val matching = remember(inventory, filter) {
         val q = filter.trim().lowercase(Locale.ROOT)
@@ -634,68 +941,115 @@ internal fun PluginsSheet(inventory: PluginInventorySnapshot, onDismiss: () -> U
             }
         }
     }
-    DsBottomSheet(
-        title = stringResource(R.string.settings_plugins),
-        subtitle = inventory.entries.size.toString(),
-        onDismiss = onDismiss,
-    ) {
-        DsSearchField(filter, { filter = it }, stringResource(R.string.plugins_search_hint))
-        if (matching.isEmpty()) {
-            Text(
-                stringResource(R.string.plugins_empty),
-                style = DsType.caption11,
-                color = colors.labelTertiary,
-            )
-            return@DsBottomSheet
-        }
-        LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
-            items(matching, key = { it.entryId }) { entry -> PluginRow(entry) }
-        }
-    }
-}
-
-@Composable
-private fun PluginRow(entry: PluginInventoryEntry) {
-    val colors = DsTheme.colors
-    var expanded by remember(entry.entryId) { mutableStateOf(false) }
-    DisclosureRow(
-        title = moduleShortName(entry.moduleName),
-        summary = stringResource(
-            if (entry.enabled) R.string.plugins_enabled else R.string.plugins_disabled,
-        ),
-        expanded = expanded,
-        onToggle = { expanded = !expanded },
-    ) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
-            modifier = Modifier.padding(start = DsSpacing.xlarge, bottom = DsSpacing.xsmall),
-            verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(entry.entryId, style = DsType.caption11, color = colors.labelCaption)
-            Text(com.labteto.dshmobile.ui.screens.main.technicalDisplay(entry.moduleName), style = DsType.caption11, color = colors.labelCaption)
-            // The mount phase only means anything for a plugin the composition asked for.
-            if (entry.enabled) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    StateDot(
-                        when (entry.fiberPhase) {
-                            PluginFiberPhase.ACTIVE -> StateDotState.Done
-                            PluginFiberPhase.LOADING, PluginFiberPhase.UNLOADING -> StateDotState.Running
-                            PluginFiberPhase.FAILED -> StateDotState.Error
-                            PluginFiberPhase.PENDING, null -> StateDotState.Idle
-                        },
-                    )
-                    Spacer(Modifier.width(DsSpacing.xsmall))
-                    Text(
-                        stringResource(pluginPhaseLabel(entry.fiberPhase)),
-                        style = DsType.caption11,
-                        color = colors.labelTertiary,
-                    )
+            Text(stringResource(R.string.settings_plugins), style = MaterialTheme.typography.titleLarge)
+            Text(
+                inventory.entries.size.toString(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedTextField(
+                value = filter,
+                onValueChange = { filter = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.plugins_search_hint)) },
+                singleLine = true,
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+            )
+            if (matching.isEmpty()) {
+                Text(
+                    stringResource(R.string.plugins_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+                    items(matching, key = { entry -> entry.entryId }) { entry ->
+                        PluginRow(entry)
+                    }
                 }
             }
         }
     }
 }
 
-@StringRes
+@Composable
+private fun PluginRow(entry: PluginInventoryEntry) {
+    var expanded by remember(entry.entryId) { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth()) {
+        ListItem(
+            headlineContent = {
+                Text(moduleShortName(entry.moduleName), style = MaterialTheme.typography.bodyLarge)
+            },
+            supportingContent = {
+                Text(
+                    stringResource(if (entry.enabled) R.string.plugins_enabled else R.string.plugins_disabled),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            trailingContent = {
+                Icon(
+                    if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button) { expanded = !expanded },
+        )
+        if (expanded) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    entry.entryId,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    technicalDisplay(entry.moduleName),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                // The mount phase only means anything for a plugin the composition asked for.
+                if (entry.enabled) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        val phaseColor = when (entry.fiberPhase) {
+                            PluginFiberPhase.ACTIVE -> MaterialTheme.colorScheme.primary
+                            PluginFiberPhase.FAILED -> MaterialTheme.colorScheme.error
+                            PluginFiberPhase.LOADING, PluginFiberPhase.UNLOADING -> MaterialTheme.colorScheme.tertiary
+                            PluginFiberPhase.PENDING, null -> MaterialTheme.colorScheme.outline
+                        }
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(phaseColor))
+                        Text(
+                            stringResource(pluginPhaseLabel(entry.fiberPhase)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+        SettingsDivider()
+    }
+}
+
 private fun pluginPhaseLabel(phase: PluginFiberPhase?): Int = when (phase) {
     PluginFiberPhase.PENDING -> R.string.plugins_phase_pending
     PluginFiberPhase.LOADING -> R.string.plugins_phase_loading
@@ -717,511 +1071,3 @@ private fun moduleShortName(moduleName: String): String {
     for (prefix in prefixes) name = name.removePrefix(prefix)
     return name.ifBlank { moduleName }
 }
-
-/**
- * Start, stop and auto-start for the harness on this device, from wherever the user is.
- *
- * The connect screen's card is where this lives when the app is not connected; this one exists
- * for the other half of the time — stopping a harness from inside a chat, or turning auto-start
- * on once the first manual start has worked. Same controller, same wording.
- */
-@Composable
-private fun TermuxCard(
-    title: String,
-    settings: AppSettings,
-    control: HarnessControl,
-    loopback: LoopbackStatus,
-    port: Int,
-    onStart: () -> Unit,
-    onStop: () -> Unit,
-    onOpenTermux: () -> Unit,
-    onAcknowledge: () -> Unit,
-    onToggleAutoStart: () -> Unit,
-) {
-    val colors = DsTheme.colors
-    SettingsCard(title) {
-        LabelledValue(stringResource(R.string.settings_termux_status), loopbackStatusText(loopback, control, port))
-        (control as? HarnessControl.Failed)?.let { failed ->
-            Text(harnessFailureMessage(failed.reason), style = DsType.caption11, color = colors.warnLabel)
-            harnessFailureCommand(failed.reason)?.let { command ->
-                Text(command, style = DsType.mdCode, color = colors.warnLabel)
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(DsSpacing.compact)) {
-            val busy = control.busy
-            when (loopback) {
-                is LoopbackStatus.Down -> DsButton(
-                    text = stringResource(R.string.connect_loopback_start),
-                    onClick = onStart,
-                    enabled = !busy,
-                    variant = DsButtonVariant.Outline,
-                    size = DsButtonSize.Small,
-                )
-                LoopbackStatus.Unknown -> Unit
-                else -> DsButton(
-                    text = stringResource(R.string.connect_loopback_stop),
-                    onClick = onStop,
-                    enabled = !busy,
-                    variant = DsButtonVariant.Outline,
-                    size = DsButtonSize.Small,
-                )
-            }
-            DsButton(
-                text = stringResource(R.string.connect_loopback_open_termux),
-                onClick = onOpenTermux,
-                variant = DsButtonVariant.Ghost,
-                size = DsButtonSize.Small,
-            )
-            if (control is HarnessControl.Failed) {
-                DsButton(
-                    text = stringResource(R.string.common_ok),
-                    onClick = onAcknowledge,
-                    variant = DsButtonVariant.Ghost,
-                    size = DsButtonSize.Small,
-                )
-            }
-        }
-        ToggleRow(
-            stringResource(R.string.connect_auto_start_loopback),
-            settings.autoStartLoopbackHarness,
-            stringResource(R.string.connect_auto_start_loopback_hint),
-        ) { onToggleAutoStart() }
-        Text(
-            stringResource(R.string.settings_termux_hint),
-            style = DsType.caption11,
-            color = colors.labelCaption,
-        )
-    }
-}
-
-@Composable
-private fun LabelledValue(label: String, value: String) {
-    val colors = DsTheme.colors
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = DsType.std14, color = colors.labelSecondary, modifier = Modifier.weight(1f))
-        Text(
-            value,
-            style = DsType.caption11,
-            color = colors.labelTertiary,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1.4f),
-        )
-    }
-}
-
-@Composable
-private fun ConnectionSection(connectionState: ConnectionUiState, onDisconnect: () -> Unit) {
-    val colors = DsTheme.colors
-    val isConnected = connectionState.phase == ConnectionPhase.CONNECTED ||
-        connectionState.phase == ConnectionPhase.RECONNECTING
-
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            stringResource(R.string.settings_connection_status),
-            style = DsType.std14,
-            color = colors.labelSecondary,
-            modifier = Modifier.weight(1f),
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            StateDot(
-                when (connectionState.phase) {
-                    ConnectionPhase.CONNECTED -> StateDotState.Done
-                    ConnectionPhase.RECONNECTING, ConnectionPhase.CONNECTING -> StateDotState.Running
-                    else -> StateDotState.Idle
-                },
-            )
-            Spacer(Modifier.width(DsSpacing.small))
-            Text(
-                when (connectionState.phase) {
-                    ConnectionPhase.CONNECTED -> stringResource(R.string.common_connected)
-                    ConnectionPhase.RECONNECTING -> stringResource(R.string.common_reconnecting)
-                    ConnectionPhase.CONNECTING -> stringResource(R.string.common_loading)
-                    else -> stringResource(R.string.common_offline)
-                },
-                style = DsType.small13,
-                color = colors.labelTertiary,
-            )
-        }
-    }
-
-    // A local, because the state type lives in another module and a property of it cannot be smart cast.
-    val connectedHost = connectionState.host
-    if (isConnected && connectedHost != null) {
-        LabelledValue(
-            stringResource(R.string.settings_connection_host),
-            connectedHost.authority,
-        )
-        DsButton(
-            text = stringResource(R.string.settings_connection_disconnect),
-            onClick = onDisconnect,
-            variant = DsButtonVariant.Outline,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-@Composable
-private fun LanguageRow(settings: AppSettings, onSelect: (String?) -> Unit) {
-    val colors = DsTheme.colors
-    // A dropdown, not a grid of twelve cells. The grid spent four rows of a settings page on a
-    // choice that is made once and then never touched, and at three per row the longer endonyms had
-    // to be ellipsised to fit — so the control was both the largest thing on the screen and unable
-    // to spell out its own options.
-    val labels = LanguageOptions.associateWith { option ->
-        option.label ?: option.labelRes?.let { stringResource(it) }.orEmpty()
-    }
-    val current = LanguageOptions.firstOrNull { it.tag == settings.localeOverride }
-        ?: LanguageOptions.first()
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = DsSpacing.small),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            stringResource(R.string.settings_language),
-            style = DsType.std14,
-            color = colors.labelSecondary,
-            modifier = Modifier.weight(1f),
-        )
-        DsMenu(
-            // A select is a control, not a status pill: the 12dp corner every other input and button has.
-            anchorShape = DsShapes.control,
-            anchor = {
-                Row(
-                    modifier = Modifier
-                        .height(DsSizes.buttonCompact)
-                        .clip(DsShapes.control)
-                        .background(colors.bgLayer2)
-                        .border(1.dp, colors.borderL2, DsShapes.control)
-                        .padding(horizontal = DsSpacing.medium),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
-                ) {
-                    Text(
-                        labels[current].orEmpty(),
-                        style = DsType.small13,
-                        color = colors.labelPrimary,
-                        maxLines = 1,
-                    )
-                    Icon(
-                        Icons.Filled.KeyboardArrowDown,
-                        contentDescription = null,
-                        tint = colors.labelSecondary,
-                        modifier = Modifier.size(14.dp),
-                    )
-                }
-            },
-            items = LanguageOptions.map { option ->
-                MenuItem(
-                    text = labels[option].orEmpty(),
-                    icon = Icons.Filled.Check.takeIf { option.tag == settings.localeOverride },
-                ) { onSelect(option.tag) }
-            },
-        )
-    }
-}
-
-/**
- * The customizable theme card: scheme, accent, OLED canvas, text size and touch feedback.
- *
- * Everything here writes through [SettingsViewModel.set] like the rest of the page, so a change is
- * persisted and re-themes the whole app in the same frame. The controls are previews as well as
- * pickers — the segmented thumb, the accent swatch and the sample text are already rendered in the
- * scheme being chosen.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun AppearanceCard(
-    settings: AppSettings,
-    onSet: ((AppSettings) -> AppSettings) -> Unit,
-) {
-    val colors = DsTheme.colors
-    val haptics = rememberDsHaptics()
-    val preference = ThemePreference.of(settings.themePreference)
-    val accent = AccentPalette.of(settings.themeAccent)
-    // The colour in force, if the accent is the user's own. The stored colour on its own is not
-    // that: it is kept behind a preset too, so the Custom swatch can keep showing it.
-    val customInForce = resolveCustomAccent(settings.themeAccent, settings.themeCustomAccent)
-    val storedCustom = parseAccentHex(settings.themeCustomAccent)
-    val fontSize = FontSizeOption.of(settings.fontSize)
-    val dark = isDsDark(
-        ThemeCustomization(
-            preference = preference,
-            accent = accent,
-            customAccent = customInForce,
-            amoled = settings.amoledBlack,
-            fontSize = fontSize,
-            haptics = settings.hapticsEnabled,
-        ),
-    )
-    var pickerOpen by remember { mutableStateOf(false) }
-    SettingsCard(stringResource(R.string.settings_appearance)) {
-        // Scheme.
-        DsSegmented(
-            segments = listOf(
-                DsSegment("light", stringResource(R.string.settings_appearance_light)),
-                DsSegment("dark", stringResource(R.string.settings_appearance_dark)),
-                DsSegment("system", stringResource(R.string.settings_appearance_system)),
-            ),
-            selectedKey = preference.name.lowercase(),
-            onSelect = { mode ->
-                onSet { it.copy(themePreference = mode.lowercase()) }
-            },
-            stretch = true,
-            role = Role.Tab,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            stringResource(R.string.appearance_customize_hint),
-            style = DsType.small13,
-            color = colors.labelTertiary,
-            modifier = Modifier.padding(top = DsSpacing.tiny, bottom = DsSpacing.medium),
-        )
-
-        // Accent.
-        Text(stringResource(R.string.appearance_accent), style = DsType.label12, color = colors.labelTertiary)
-        Spacer(Modifier.height(DsSpacing.small))
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
-            verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
-        ) {
-            AccentPalette.entries.forEach { palette ->
-                AccentSwatch(
-                    palette = palette,
-                    selected = customInForce == null && palette == accent,
-                    dark = dark,
-                    onClick = {
-                        haptics.selection()
-                        onSet { it.copy(themeAccent = palette.key) }
-                    },
-                )
-            }
-            CustomAccentSwatch(
-                color = storedCustom,
-                selected = customInForce != null,
-                dark = dark,
-                onClick = {
-                    haptics.tap()
-                    pickerOpen = true
-                },
-            )
-        }
-        Spacer(Modifier.height(DsSpacing.small))
-
-        // OLED canvas. Disabled in the light scheme, where it would change nothing and read as a
-        // broken switch.
-        ToggleRow(
-            label = stringResource(R.string.appearance_amoled),
-            checked = settings.amoledBlack,
-            hint = stringResource(R.string.appearance_amoled_hint),
-            enabled = dark,
-            onChange = { onSet { it.copy(amoledBlack = !it.amoledBlack) } },
-        )
-
-        // Text size, applied as a multiplier on top of the system font scale.
-        Text(
-            stringResource(R.string.appearance_text_size),
-            style = DsType.label12,
-            color = colors.labelTertiary,
-            modifier = Modifier.padding(top = DsSpacing.small),
-        )
-        Spacer(Modifier.height(DsSpacing.small))
-        DsSegmented(
-            segments = listOf(
-                DsSegment(FontSizeOption.Compact.key, stringResource(R.string.appearance_text_size_compact)),
-                DsSegment(FontSizeOption.Default.key, stringResource(R.string.appearance_text_size_default)),
-                DsSegment(FontSizeOption.Large.key, stringResource(R.string.appearance_text_size_large)),
-                DsSegment(FontSizeOption.Larger.key, stringResource(R.string.appearance_text_size_larger)),
-            ),
-            selectedKey = fontSize.key,
-            onSelect = { key -> onSet { it.copy(fontSize = key) } },
-            stretch = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        ToggleRow(
-            label = stringResource(R.string.appearance_haptics),
-            checked = settings.hapticsEnabled,
-            hint = stringResource(R.string.appearance_haptics_hint),
-            onChange = {
-                haptics.toggle(!settings.hapticsEnabled)
-                onSet { it.copy(hapticsEnabled = !it.hapticsEnabled) }
-            },
-        )
-        // Strength, the try-it buttons and the practice wheel: only while haptics are on.
-        AnimatedVisibility(visible = settings.hapticsEnabled) {
-            HapticsPanel(
-                strength = HapticStrength.of(settings.hapticStrength),
-                onStrength = { strength -> onSet { it.copy(hapticStrength = strength.key) } },
-            )
-        }
-
-        // Reset to the ink defaults, keeping the light/dark choice: resetting appearance should not
-        // also undo the scheme the user is comfortable in.
-        Text(
-            stringResource(R.string.appearance_reset),
-            style = DsType.small13Strong,
-            color = colors.accent,
-            modifier = Modifier
-                .padding(top = DsSpacing.small)
-                .clip(DsShapes.pillFull)
-                .clickable {
-                    haptics.tap()
-                    onSet {
-                        it.copy(
-                            themeAccent = AccentPalette.Ink.key,
-                            // The picked colour goes too: "reset" that left a custom colour behind
-                            // would reset to Ink and still show a swatch for something not in use.
-                            themeCustomAccent = null,
-                            amoledBlack = false,
-                            fontSize = FontSizeOption.Default.key,
-                            hapticsEnabled = true,
-                            hapticStrength = HapticStrength.Normal.key,
-                        )
-                    }
-                }
-                .padding(horizontal = 4.dp, vertical = 8.dp),
-        )
-    }
-    if (pickerOpen) {
-        AccentPickerSheet(
-            // Where the reader already is: the stored pick if there is one, else the accent that
-            // is painting the app right now.
-            initial = storedCustom ?: colors.accent,
-            onApply = { picked ->
-                onSet { it.copy(themeAccent = CUSTOM_ACCENT_KEY, themeCustomAccent = picked.toAccentHex()) }
-            },
-            onDismiss = { pickerOpen = false },
-        )
-    }
-}
-
-/** One accent choice: the colour disc plus its name, checked when active. */
-@Composable
-private fun AccentSwatch(
-    palette: AccentPalette,
-    selected: Boolean,
-    dark: Boolean,
-    onClick: () -> Unit,
-) {
-    val fill = if (dark) palette.dark else palette.light
-    val onFill = if (dark) palette.onDark else palette.onLight
-    SwatchFrame(
-        label = stringResource(accentLabelRes(palette)),
-        selected = selected,
-        onClick = onClick,
-    ) {
-        Box(Modifier.fillMaxSize().background(fill), contentAlignment = Alignment.Center) {
-            if (selected) {
-                Icon(
-                    Icons.Filled.Check,
-                    contentDescription = null,
-                    tint = onFill,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
-    }
-}
-
-/**
- * The swatch that opens the picker: the user's colour once one is set (drawn the way the app will
- * paint it in the active scheme, like the presets beside it), a colour wheel with a plus until then.
- */
-@Composable
-private fun CustomAccentSwatch(
-    color: Color?,
-    selected: Boolean,
-    dark: Boolean,
-    onClick: () -> Unit,
-) {
-    val ramp = remember(color) { color?.let(::deriveAccentRamp) }
-    val label = stringResource(R.string.appearance_accent_custom)
-    val description = color?.let { stringResource(R.string.appearance_accent_custom_value, it.toAccentHex()) } ?: label
-    val wheel = remember { Brush.sweepGradient((0..6).map { Color.hsv(it * 60f, 0.75f, 1f) }) }
-    SwatchFrame(
-        label = label,
-        description = description,
-        selected = selected,
-        onClick = onClick,
-    ) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .then(if (ramp != null) Modifier.background(ramp.fill(dark)) else Modifier.background(wheel)),
-            contentAlignment = Alignment.Center,
-        ) {
-            when {
-                selected && ramp != null -> Icon(
-                    Icons.Filled.Check,
-                    contentDescription = null,
-                    tint = ramp.on(dark),
-                    modifier = Modifier.size(18.dp),
-                )
-                ramp == null -> Icon(
-                    Icons.Filled.Add,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
-    }
-}
-
-/**
- * Shared chrome of an accent swatch: a 36dp disc over its name, one selectable radio target.
- *
- * The whole column is the target — at least 48dp each way, so a swatch is as easy to hit as any
- * other control — and it speaks as one radio button: the name (or [description]), and whether it
- * is the one in force.
- */
-@Composable
-private fun SwatchFrame(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    description: String = label,
-    disc: @Composable () -> Unit,
-) {
-    val colors = DsTheme.colors
-    Column(
-        modifier = modifier
-            .heightIn(min = DsSpacing.touchTarget)
-            .widthIn(min = DsSpacing.touchTarget)
-            .clip(DsShapes.row)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .semantics { contentDescription = description }
-            .padding(vertical = DsSpacing.tiny),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(DsShapes.pillFull)
-                .border(if (selected) 2.dp else 1.dp, if (selected) colors.labelPrimary else colors.borderL2, DsShapes.pillFull),
-        ) { disc() }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            label,
-            style = DsType.caption11,
-            color = if (selected) colors.labelPrimary else colors.labelTertiary,
-            maxLines = 1,
-        )
-    }
-}
-
-private fun accentLabelRes(palette: AccentPalette): Int = when (palette) {
-    AccentPalette.Ink -> R.string.appearance_accent_ink
-    AccentPalette.Violet -> R.string.appearance_accent_violet
-    AccentPalette.Teal -> R.string.appearance_accent_teal
-    AccentPalette.Green -> R.string.appearance_accent_green
-    AccentPalette.Amber -> R.string.appearance_accent_amber
-    AccentPalette.Rose -> R.string.appearance_accent_rose
-    AccentPalette.Mono -> R.string.appearance_accent_mono
-}
-
-private const val PAGE_SETTINGS = "settings"
-private const val PAGE_ARCHIVED = "archived"

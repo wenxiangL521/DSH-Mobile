@@ -52,7 +52,6 @@ import com.labteto.dshmobile.ui.screens.main.commands.SlashMenu
 import com.labteto.dshmobile.ui.screens.main.commands.SlashRow
 import com.labteto.dshmobile.ui.screens.main.commands.activeSlash
 import com.labteto.dshmobile.ui.components.AnimatedPresence
-import com.labteto.dshmobile.ui.theme.DsTheme
 import androidx.compose.ui.res.stringResource
 import com.labteto.dshmobile.R
 import java.util.UUID
@@ -102,7 +101,6 @@ fun ChatScreen(
     val hostsStore = rememberHostsStore()
     val appSettings by hostsStore.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
     val scope = rememberCoroutineScope()
-    val colors = DsTheme.colors
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val toast = rememberDsToast()

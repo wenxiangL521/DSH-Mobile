@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.ui.components.MarkdownText
 import com.labteto.dshmobile.ui.components.ThinkingPanel
 import com.labteto.dshmobile.ui.components.UserBubble
-import com.labteto.dshmobile.ui.theme.DsTheme
 import com.labteto.dshmobile.ui.theme.DshTheme
 import kotlinx.coroutines.delay
 
@@ -36,7 +36,7 @@ internal fun MarkdownSamplePage(at: String, onShown: (String) -> Unit) {
         Column(
             Modifier
                 .fillMaxSize()
-                .background(DsTheme.colors.bgBase)
+                .background(MaterialTheme.colorScheme.background)
                 .safeDrawingPadding()
                 .verticalScroll(scroll)
                 .padding(horizontal = 16.dp, vertical = 12.dp),

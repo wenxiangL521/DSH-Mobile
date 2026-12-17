@@ -1,6 +1,7 @@
 package com.labteto.dshmobile.ui.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +12,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,13 +22,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import com.labteto.dshmobile.ui.theme.DshTheme
 
 /**
@@ -41,11 +41,11 @@ fun EmptyHero(
     onChipClick: (String) -> Unit = {},
     showPreview: Boolean = false,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     // A short fade-and-rise on arrival, so an empty screen settles instead of appearing in a frame.
     val arrival = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { arrival.animateTo(1f, tween(380, easing = DsAnimations.inkDecelerate)) }
+    LaunchedEffect(Unit) { arrival.animateTo(1f, tween(380, easing = FastOutSlowInEasing)) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -60,25 +60,26 @@ fun EmptyHero(
         MascotMark(size = 72.dp)
         Text(
             headline,
-            style = DsType.hero26,
-            color = colors.labelPrimary,
+            style = MaterialTheme.typography.headlineMedium,
+            color = scheme.onSurface,
             textAlign = TextAlign.Center,
         )
         subtitle?.let {
             Text(
                 it,
-                style = DsType.base16,
-                color = colors.labelSecondary,
+                style = MaterialTheme.typography.bodyLarge,
+                color = scheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
         }
         if (showPreview) {
             Text(
                 "Preview",
-                style = DsType.mono12.copy(color = colors.accent),
+                style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace),
+                color = scheme.onPrimaryContainer,
                 modifier = Modifier
-                    .clip(DsShapes.chip)
-                    .background(colors.accentTertiary)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(scheme.primaryContainer)
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             )
         }
@@ -89,10 +90,13 @@ fun EmptyHero(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 chips.forEach { chip ->
-                    DsPill(text = chip, onClick = {
-                        haptics.tap()
-                        onChipClick(chip)
-                    })
+                    SuggestionChip(
+                        onClick = {
+                            haptics.tap()
+                            onChipClick(chip)
+                        },
+                        label = { Text(chip) },
+                    )
                 }
             }
         }

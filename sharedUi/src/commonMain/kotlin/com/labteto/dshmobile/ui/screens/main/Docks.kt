@@ -29,9 +29,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +56,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,28 +68,14 @@ import com.labteto.dshmobile.core.wire.dto.SessionStatsView
 import com.labteto.dshmobile.core.wire.dto.TokenUsageView
 import com.labteto.dshmobile.data.ActionOutcome
 import com.labteto.dshmobile.data.SessionStore
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonSize
-import com.labteto.dshmobile.ui.components.DsButtonVariant
-import com.labteto.dshmobile.ui.components.DsDialog
-import com.labteto.dshmobile.ui.components.inkFieldFrame
-import com.labteto.dshmobile.ui.components.DsMenu
-import com.labteto.dshmobile.ui.components.DsPill
 import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.components.HoldAction
 import com.labteto.dshmobile.ui.components.HoldMenu
-import com.labteto.dshmobile.ui.components.MenuItem
 import com.labteto.dshmobile.ui.components.holdable
 import com.labteto.dshmobile.ui.components.rememberCopier
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
 import com.labteto.dshmobile.ui.components.StateDot
 import com.labteto.dshmobile.ui.components.formatDurationMs
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSizes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.launch
 import com.labteto.dshmobile.shared.resources.Res
 import com.labteto.dshmobile.shared.resources.chat_composer_hint
@@ -144,7 +140,7 @@ val GoalTextMaxHeight = 240.dp
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GoalBar(goal: GoalSnapshot, store: SessionStore, modifier: Modifier = Modifier, roundsStarted: Int? = null) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     var expanded by rememberSaveable(goal.id) { mutableStateOf(false) }
     val cap = goal.maxGoalRounds.takeIf { it > 0 }
     val rounds = roundsStarted?.takeIf { cap != null }
@@ -168,8 +164,8 @@ fun GoalBar(goal: GoalSnapshot, store: SessionStore, modifier: Modifier = Modifi
     ) {
         Text(
             goal.objective,
-            style = DsType.small13,
-            color = colors.labelSecondary,
+            style = MaterialTheme.typography.bodySmall,
+            color = scheme.onSurfaceVariant,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = GoalTextMaxHeight)
@@ -178,21 +174,21 @@ fun GoalBar(goal: GoalSnapshot, store: SessionStore, modifier: Modifier = Modifi
         goal.blockedReason?.let {
             Text(
                 stringResource(Res.string.goal_blocked_reason, it.message),
-                style = DsType.caption11,
-                color = colors.warnText,
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.tertiary,
             )
         }
         if (rounds != null && cap != null) {
             Text(
                 stringResource(Res.string.goal_rounds, localizedCount(rounds), cap.toString()),
-                style = DsType.caption11,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
             )
         }
         Text(
             stringResource(Res.string.goal_max_rounds, goal.maxGoalRounds.toString()),
-            style = DsType.caption11,
-            color = colors.labelTertiary,
+            style = MaterialTheme.typography.labelSmall,
+            color = scheme.onSurfaceVariant,
         )
         GoalActions(goal, store)
     }
@@ -216,6 +212,7 @@ fun GoalActions(
 ) {
     val scope = rememberCoroutineScope()
     val haptics = rememberDsHaptics()
+    val scheme = MaterialTheme.colorScheme
     var editing by remember { mutableStateOf(false) }
     var clearing by remember { mutableStateOf(false) }
     var editText by remember(goal.revision) { mutableStateOf(goal.objective) }
@@ -233,40 +230,29 @@ fun GoalActions(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         when (goal.phase) {
-            GoalPhase.ACTIVE -> DsButton(
-                text = stringResource(Res.string.goal_pause),
+            GoalPhase.ACTIVE -> OutlinedButton(
                 onClick = {
                     haptics.tap()
                     run("pause")
                 },
-                variant = DsButtonVariant.Outline,
-                size = DsButtonSize.Small,
-            )
-            GoalPhase.PAUSED, GoalPhase.BLOCKED -> DsButton(
-                text = stringResource(Res.string.goal_resume),
+            ) { Text(stringResource(Res.string.goal_pause)) }
+            GoalPhase.PAUSED, GoalPhase.BLOCKED -> OutlinedButton(
                 onClick = {
                     haptics.tap()
                     run("resume")
                 },
-                variant = DsButtonVariant.Outline,
-                size = DsButtonSize.Small,
-            )
+            ) { Text(stringResource(Res.string.goal_resume)) }
             // A finished goal has no next state, and a phase from a newer harness has none
             // this build can name. Edit and clear stay.
             GoalPhase.COMPLETE, GoalPhase.UNKNOWN -> Unit
         }
-        DsButton(
-            text = stringResource(Res.string.goal_edit),
+        OutlinedButton(
             onClick = { haptics.tap(); editing = true },
-            variant = DsButtonVariant.Outline,
-            size = DsButtonSize.Small,
-        )
-        DsButton(
-            text = stringResource(Res.string.goal_clear),
+        ) { Text(stringResource(Res.string.goal_edit)) }
+        TextButton(
             onClick = { haptics.reject(); clearing = true },
-            variant = DsButtonVariant.Danger,
-            size = DsButtonSize.Small,
-        )
+            colors = ButtonDefaults.textButtonColors(contentColor = scheme.error),
+        ) { Text(stringResource(Res.string.goal_clear)) }
     }
 
     if (clearing) {
@@ -282,37 +268,31 @@ fun GoalActions(
         )
     }
     if (editing) {
-        DsDialog(
-            title = stringResource(Res.string.goal_edit),
-            onDismiss = { editing = false },
-            body = {
-                TextField(
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text(stringResource(Res.string.goal_edit), style = MaterialTheme.typography.titleLarge) },
+            text = {
+                OutlinedTextField(
                     minLines = 3,
                     value = editText,
                     onValueChange = { editText = it },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = GoalTextMaxHeight)
-                        .inkFieldFrame(),
-                    placeholder = { Text(stringResource(Res.string.goal_title), style = DsType.std14) },
-                    colors = dialogTextFieldColors(),
-                    shape = DsShapes.control,
+                        .heightIn(max = GoalTextMaxHeight),
+                    placeholder = { Text(stringResource(Res.string.goal_title), style = MaterialTheme.typography.bodyMedium) },
+                    shape = MaterialTheme.shapes.medium,
                 )
             },
-            actions = {
-                DsButton(
-                    text = stringResource(Res.string.common_cancel),
-                    onClick = { editing = false },
-                    variant = DsButtonVariant.Ghost,
-                )
-                DsButton(
-                    text = stringResource(Res.string.common_ok),
+            confirmButton = {
+                Button(
                     onClick = {
                         run("edit", editText)
                         editing = false
                     },
-                    variant = DsButtonVariant.Info,
-                )
+                ) { Text(stringResource(Res.string.common_ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { editing = false }) { Text(stringResource(Res.string.common_cancel)) }
             },
         )
     }
@@ -335,7 +315,7 @@ fun QueueDock(
 ) {
     if (queue.isEmpty()) return
     val scope = rememberCoroutineScope()
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val busyState: androidx.compose.runtime.MutableState<Boolean> = operationState ?: remember(sessionId) { mutableStateOf(false) }
     var busy by busyState
     fun change(id: String, action: String, text: String? = null) {
@@ -369,22 +349,19 @@ fun QueueDock(
         // Steering is a verb on a live turn. With nothing running the host refuses it, so the
         // button is not offered; the note below says why instead of leaving a dead control.
         if (running) {
-            DsButton(
-                text = stringResource(Res.string.chat_queue_steer),
+            TextButton(
                 enabled = !busy && !blocked,
                 onClick = {
                     busy = true
                     val ids = queue.map { it.id }
                     scope.launch { try { ids.forEach { store.updateQueue(it, "steer", sessionId = sessionId) } } finally { busy = false } }
                 },
-                variant = DsButtonVariant.Ghost,
-                size = DsButtonSize.Small,
-            )
+            ) { Text(stringResource(Res.string.chat_queue_steer)) }
         } else {
             Text(
                 stringResource(Res.string.chat_composer_steer_idle),
-                style = DsType.caption11,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
             )
         }
         queue.forEach { item ->
@@ -397,44 +374,55 @@ fun QueueDock(
             ) {
                 Text(
                     item.previewText,
-                    style = DsType.small13,
-                    color = colors.labelSecondary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(8.dp))
-                DsPill(text = queuePlacementLabel(item.placement))
-                if (!busy && !blocked && item.placement != "steering") DsMenu(
-                    anchor = {
-                        Icon(
-                            DsIcons.MoreVertFilled,
-                            contentDescription = stringResource(Res.string.chat_queue_edit),
-                            tint = colors.labelTertiary,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    },
-                    items = buildList {
-                        add(
-                            MenuItem(stringResource(Res.string.chat_queue_edit)) {
-                                editingId = item.id
-                                editText = fullText(item)
-                            },
-                        )
-                        add(
-                            MenuItem(stringResource(Res.string.chat_queue_remove), danger = true) {
-                                change(item.id, "remove")
-                            },
-                        )
-                        if (running) {
-                            add(
-                                MenuItem(stringResource(Res.string.chat_queue_steer)) {
-                                    change(item.id, "steer")
-                                },
+                StatusPill(text = queuePlacementLabel(item.placement))
+                if (!busy && !blocked && item.placement != "steering") {
+                    var menuOpen by remember(item.id) { mutableStateOf(false) }
+                    Box {
+                        IconButton(
+                            onClick = { menuOpen = true },
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Icon(
+                                DsIcons.MoreVertFilled,
+                                contentDescription = stringResource(Res.string.chat_queue_edit),
+                                tint = scheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
                             )
                         }
-                    },
-                )
+                        DropdownMenu(
+                            expanded = menuOpen,
+                            onDismissRequest = { menuOpen = false },
+                            shape = MaterialTheme.shapes.medium,
+                            containerColor = scheme.surfaceContainerHigh,
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(Res.string.chat_queue_edit), style = MaterialTheme.typography.bodyMedium) },
+                                onClick = {
+                                    menuOpen = false
+                                    editingId = item.id
+                                    editText = fullText(item)
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(Res.string.chat_queue_remove), style = MaterialTheme.typography.bodyMedium, color = scheme.error) },
+                                onClick = { menuOpen = false; change(item.id, "remove") },
+                            )
+                            if (running) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(Res.string.chat_queue_steer), style = MaterialTheme.typography.bodyMedium) },
+                                    onClick = { menuOpen = false; change(item.id, "steer") },
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -468,18 +456,20 @@ fun QueueDock(
     }
 
     editingId?.let { id ->
-        DsDialog(title = stringResource(Res.string.chat_queue_edit), onDismiss = { editingId = null }) {
-            TextField(
-                value = editText,
-                onValueChange = { editText = it },
-                modifier = Modifier.fillMaxWidth().inkFieldFrame(),
-                placeholder = { Text(stringResource(Res.string.chat_composer_hint), style = DsType.std14) },
-                colors = dialogTextFieldColors(),
-                shape = DsShapes.control,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DsButton(
-                    text = stringResource(Res.string.common_ok),
+        AlertDialog(
+            onDismissRequest = { editingId = null },
+            title = { Text(stringResource(Res.string.chat_queue_edit), style = MaterialTheme.typography.titleLarge) },
+            text = {
+                OutlinedTextField(
+                    value = editText,
+                    onValueChange = { editText = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text(stringResource(Res.string.chat_composer_hint), style = MaterialTheme.typography.bodyMedium) },
+                    shape = MaterialTheme.shapes.medium,
+                )
+            },
+            confirmButton = {
+                Button(
                     enabled = editText.isNotBlank() && !busy && !blocked,
                     onClick = {
                         busy = true
@@ -488,15 +478,12 @@ fun QueueDock(
                             finally { busy = false }
                         }
                     },
-                    variant = DsButtonVariant.Info,
-                )
-                DsButton(
-                    text = stringResource(Res.string.common_cancel),
-                    onClick = { editingId = null },
-                    variant = DsButtonVariant.Ghost,
-                )
-            }
-        }
+                ) { Text(stringResource(Res.string.common_ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingId = null }) { Text(stringResource(Res.string.common_cancel)) }
+            },
+        )
     }
 }
 
@@ -519,7 +506,7 @@ fun StatsFooter(
     quotaText: String = "",
 ) {
     if (stats == null && usage == null) return
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     var expanded by remember { mutableStateOf(false) }
     val parts = buildList {
         stats?.let {
@@ -554,11 +541,11 @@ fun StatsFooter(
                 .clickable { expanded = !expanded },
         ) {
             val lineWidth = maxWidth
-            com.labteto.dshmobile.ui.components.SideScroll(fadeColor = colors.bgBase, modifier = Modifier.fillMaxWidth()) {
+            com.labteto.dshmobile.ui.components.SideScroll(fadeColor = scheme.surface, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     parts.joinToString(" · "),
-                    style = DsType.statsText,
-                    color = colors.labelCaption,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                    color = scheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     softWrap = false,
@@ -599,8 +586,8 @@ fun StatsFooter(
 private fun DetailLine(text: String) {
     Text(
         text,
-        style = DsType.statsText,
-        color = DsTheme.colors.labelCaption,
+        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth(),
     )

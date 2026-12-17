@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.labteto.dshmobile.ui.screens.models
 
 import androidx.compose.animation.AnimatedContent
@@ -9,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -23,7 +26,15 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,7 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -54,16 +65,7 @@ import com.labteto.dshmobile.core.usage.ModelSetupProblem
 import com.labteto.dshmobile.models.ModelReadiness
 import com.labteto.dshmobile.models.ModelSetupMonitor
 import com.labteto.dshmobile.models.ModelsRequest
-import com.labteto.dshmobile.ui.components.DsIcons
-import com.labteto.dshmobile.ui.components.clickable
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.screens.connect.ConnectButtonVariant
-import com.labteto.dshmobile.ui.screens.connect.DsConnectButton
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 
@@ -85,20 +87,20 @@ fun BuiltInModelsHint(port: Int, signedIn: Boolean, modifier: Modifier = Modifie
 
     AnimatedVisibility(
         visible = signedIn,
-        enter = fadeIn(DsAnimations.fade) + expandVertically(DsAnimations.expand),
-        exit = fadeOut(DsAnimations.fade) + shrinkVertically(DsAnimations.expand),
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
         modifier = modifier,
     ) {
         AnimatedContent(
             targetState = readiness,
-            transitionSpec = { fadeIn(DsAnimations.fade) togetherWith fadeOut(DsAnimations.fade) using SizeTransform(clip = false) { _, _ -> DsAnimations.expand } },
+            transitionSpec = { fadeIn() togetherWith fadeOut() using SizeTransform(clip = false) },
             label = "builtInModels",
         ) { shown ->
             when (shown) {
                 ModelReadiness.Ready -> Text(
                     stringResource(R.string.models_hint_ready),
-                    style = DsType.small13,
-                    color = DsTheme.colors.success,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
                 )
                 ModelReadiness.NoneUsable -> SetupPlate(stringResource(R.string.models_hint_none), warning = true) { monitor.open(ModelsRequest.BuiltIn(port)) }
@@ -110,20 +112,13 @@ fun BuiltInModelsHint(port: Int, signedIn: Boolean, modifier: Modifier = Modifie
 
 /**
  * In the chat: a calm bar above the conversation when the last turn failed for want of a key (from
- * its failure code), or when the connected harness has no provider that can answer. One button to the
- * Models screen.
- *
- * It is a bar pinned above the transcript, not a row of it, so it is in view wherever the reader has
- * scrolled to (a row at the top of a long conversation is never seen at the newest message, which is
- * where a reader is when they try to send). It does not cover anything: the transcript simply gets
- * the height it takes. Where the words would take too much of the screen (a large text size) it folds
- * to one line with the button, and a tap on the words opens the rest ([SetupNotice]).
+ * its failure code), or when the connected harness has no provider that can answer. One button to
+ * the Models screen.
  */
 @Composable
 fun ChatModelSetupNotice(problem: ModelSetupProblem?, viewModel: ModelSetupViewModel = hiltViewModel()) {
     val monitor = viewModel.monitor
     val readiness by monitor.connected.collectAsStateWithLifecycle()
-    // A turn that names a key problem may be the first sign that readiness changed.
     LaunchedEffect(problem) { if (problem != null) monitor.refreshConnected() }
     val text = when (problem) {
         ModelSetupProblem.MissingKey -> stringResource(R.string.models_chat_missing_key)
@@ -134,10 +129,9 @@ fun ChatModelSetupNotice(problem: ModelSetupProblem?, viewModel: ModelSetupViewM
     }
     AnimatedVisibility(
         visible = text != null,
-        enter = fadeIn(DsAnimations.fade) + expandVertically(DsAnimations.expand),
-        exit = fadeOut(DsAnimations.fade) + shrinkVertically(DsAnimations.expand),
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
     ) {
-        // Held through the exit so the words do not vanish before the bar folds away.
         var last by remember { mutableStateOf("") }
         if (text != null) last = text
         SetupNotice(last, onOpen = { monitor.open(ModelsRequest.Connected) })
@@ -155,62 +149,59 @@ internal const val SETUP_NOTICE_MAX_SHARE = 0.2f
 internal fun setupNoticeIsCompact(fullHeightDp: Float, screenHeightDp: Float): Boolean =
     screenHeightDp > 0f && fullHeightDp > screenHeightDp * SETUP_NOTICE_MAX_SHARE
 
-/**
- * The bar itself. Full: an icon and the words (they wrap), then the button. Folded: the icon, the
- * first line of the words and the button on one line; a tap on the words shows all of them and a
- * second tap folds them again. Whether it is folded is measured, not guessed from the text size: the
- * words are laid out at the width they will have, and their real height decides.
- */
 @Composable
 private fun SetupNotice(text: String, onOpen: () -> Unit) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
+    val textStyle = MaterialTheme.typography.bodySmall
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val screenHeightDp = LocalConfiguration.current.screenHeightDp.toFloat()
     // Not saved: this file is on the key path, where nothing goes into a saved-state bundle.
     var open by remember(text) { mutableStateOf(false) }
-    Surface(color = colors.warnTertiary, border = BorderStroke(1.dp, colors.warnBorder), modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        color = scheme.tertiaryContainer,
+        contentColor = scheme.onTertiaryContainer,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val barWidth = maxWidth
-            val iconSlot = 16.dp + DsSpacing.small
-            val textWidth = barWidth - DsSpacing.comfortable * 2 - iconSlot
+            val iconSlot = 16.dp + 8.dp
+            val textWidth = barWidth - 16.dp * 2 - iconSlot
             val fullHeight = with(density) {
-                val words = measurer.measure(text, DsType.small13, constraints = Constraints(maxWidth = textWidth.roundToPx().coerceAtLeast(0))).size.height.toDp()
-                words + DsSpacing.touchTarget + DsSpacing.small * 3
+                val words = measurer.measure(text, textStyle, constraints = Constraints(maxWidth = textWidth.roundToPx().coerceAtLeast(0))).size.height.toDp()
+                words + 48.dp + 8.dp * 3
             }
             val folded = setupNoticeIsCompact(fullHeight.value, screenHeightDp)
             val button: @Composable (Modifier) -> Unit = { modifier ->
-                // Signing in to the DeepSeek account is a browser flow on the harness; the screen
-                // can still add a key for another provider, so the button stays.
-                DsConnectButton(
-                    text = stringResource(R.string.models_open),
+                Button(
                     onClick = {
                         haptics.tap()
                         onOpen()
                     },
-                    modifier = modifier,
-                )
+                    modifier = modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.models_open))
+                }
             }
             if (!folded || open) {
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = DsSpacing.comfortable, vertical = DsSpacing.small),
-                    verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(
-                        Modifier
-                            // Only a notice that was folded can be folded again.
-                            .then(if (folded) Modifier.clickable(role = Role.Button) { open = false } else Modifier),
+                        Modifier.then(if (folded) Modifier.clickable(role = Role.Button) { open = false } else Modifier),
                         verticalAlignment = Alignment.Top,
                     ) {
-                        Icon(DsIcons.Warning, contentDescription = null, tint = colors.warnLabel, modifier = Modifier.padding(top = 1.dp).size(16.dp))
-                        Spacer(Modifier.width(DsSpacing.small))
+                        Icon(Icons.Filled.Warning, contentDescription = null, tint = scheme.onTertiaryContainer, modifier = Modifier.padding(top = 1.dp).size(16.dp))
+                        Spacer(Modifier.width(8.dp))
                         Text(
                             text,
-                            style = DsType.small13,
-                            color = colors.warnLabel,
+                            style = textStyle,
+                            color = scheme.onTertiaryContainer,
                             modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                         )
                     }
@@ -220,29 +211,28 @@ private fun SetupNotice(text: String, onOpen: () -> Unit) {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = DsSpacing.comfortable, vertical = DsSpacing.small),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    // The words are the target: 48dp tall, and a tap on them opens the full text.
                     Row(
                         Modifier
                             .weight(1f)
-                            .heightIn(min = DsSpacing.touchTarget)
+                            .heightIn(min = 48.dp)
                             .clickable(role = Role.Button) { open = true },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(DsIcons.Warning, contentDescription = null, tint = colors.warnLabel, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(DsSpacing.small))
+                        Icon(Icons.Filled.Warning, contentDescription = null, tint = scheme.onTertiaryContainer, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
                         Text(
                             text,
-                            style = DsType.small13,
-                            color = colors.warnLabel,
+                            style = textStyle,
+                            color = scheme.onTertiaryContainer,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                         )
-                        Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = colors.warnLabel, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = scheme.onTertiaryContainer, modifier = Modifier.size(16.dp))
                     }
                     button(Modifier.widthIn(max = barWidth * 0.45f))
                 }
@@ -256,30 +246,42 @@ private fun SetupNotice(text: String, onOpen: () -> Unit) {
 fun ModelsSettingsRow(viewModel: ModelSetupViewModel = hiltViewModel()) {
     val monitor = viewModel.monitor
     val readiness by monitor.connected.collectAsStateWithLifecycle()
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     LaunchedEffect(Unit) { monitor.refreshConnected() }
-    Row(
-        Modifier
+    ListItem(
+        modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = DsSpacing.touchTarget)
-            .clip(DsShapes.row)
+            .heightIn(min = 48.dp)
             .clickable(role = Role.Button) {
                 haptics.tap()
                 monitor.open(ModelsRequest.Connected)
             },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.models_keys_title), style = DsType.std14, color = colors.labelSecondary)
-            when (readiness) {
-                ModelReadiness.Ready -> Text(stringResource(R.string.models_status_ready), style = DsType.small13, color = colors.success)
-                ModelReadiness.NoneUsable -> Text(stringResource(R.string.models_settings_none), style = DsType.small13, color = colors.warnLabel)
-                ModelReadiness.Unknown -> Unit
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = {
+            Text(
+                stringResource(R.string.models_keys_title),
+                style = MaterialTheme.typography.bodyLarge,
+                color = scheme.onSurface,
+            )
+        },
+        supportingContent = when (readiness) {
+            ModelReadiness.Ready -> {
+                { Text(stringResource(R.string.models_status_ready), style = MaterialTheme.typography.bodySmall, color = scheme.primary) }
             }
-        }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.labelTertiary)
-    }
+            ModelReadiness.NoneUsable -> {
+                { Text(stringResource(R.string.models_settings_none), style = MaterialTheme.typography.bodySmall, color = scheme.tertiary) }
+            }
+            ModelReadiness.Unknown -> null
+        },
+        trailingContent = {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = scheme.onSurfaceVariant,
+            )
+        },
+    )
 }
 
 /** In the model picker, when it has nothing to offer: why, and the way to fix it. */
@@ -295,24 +297,45 @@ fun ModelsPickerEntry(onOpened: () -> Unit = {}, viewModel: ModelSetupViewModel 
 /** A sentence and the "Set up models" button, in one plate. */
 @Composable
 private fun SetupPlate(text: String, warning: Boolean, onOpen: () -> Unit) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
-    Surface(
+    Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = DsShapes.buttonLarge,
-        color = if (warning) colors.warnTertiary else colors.bgLayer1,
-        border = BorderStroke(1.dp, if (warning) colors.warnBorder else colors.borderL2),
+        colors = CardDefaults.cardColors(
+            containerColor = if (warning) scheme.tertiaryContainer else scheme.surfaceContainerLow,
+            contentColor = if (warning) scheme.onTertiaryContainer else scheme.onSurface,
+        ),
     ) {
-        Column(Modifier.padding(DsSpacing.medium), verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
-            Text(text, style = DsType.small13, color = if (warning) colors.warnLabel else colors.labelSecondary)
-            DsConnectButton(
-                text = stringResource(R.string.models_open),
-                onClick = {
-                    haptics.tap()
-                    onOpen()
-                },
-                variant = if (warning) ConnectButtonVariant.Primary else ConnectButtonVariant.Outline,
+        Column(
+            Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (warning) scheme.onTertiaryContainer else scheme.onSurfaceVariant,
             )
+            if (warning) {
+                Button(
+                    onClick = {
+                        haptics.tap()
+                        onOpen()
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.models_open))
+                }
+            } else {
+                OutlinedButton(
+                    onClick = {
+                        haptics.tap()
+                        onOpen()
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.models_open))
+                }
+            }
         }
     }
 }

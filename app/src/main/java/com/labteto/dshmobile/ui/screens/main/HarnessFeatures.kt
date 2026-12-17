@@ -1,12 +1,29 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.labteto.dshmobile.ui.screens.main
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -19,44 +36,71 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.runtime.*
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.labteto.dshmobile.R
-import com.labteto.dshmobile.core.wire.*
-import com.labteto.dshmobile.core.wire.dto.*
+import com.labteto.dshmobile.core.wire.DshApiClient
+import com.labteto.dshmobile.core.wire.automationCatalog
+import com.labteto.dshmobile.core.wire.automationEdit
+import com.labteto.dshmobile.core.wire.featureValue
+import com.labteto.dshmobile.core.wire.dto.AutomationEditRequest
+import com.labteto.dshmobile.core.wire.dto.AutomationPatch
+import com.labteto.dshmobile.core.wire.dto.AutomationTask
+import com.labteto.dshmobile.core.wire.dto.SessionCreateRequest
 import com.labteto.dshmobile.data.HarnessFeature
 import com.labteto.dshmobile.data.SessionStore
 import com.labteto.dshmobile.ui.LocalSessionStore
-import com.labteto.dshmobile.ui.components.*
-import com.labteto.dshmobile.ui.theme.*
+import com.labteto.dshmobile.ui.components.EmptyHero
+import com.labteto.dshmobile.ui.components.rememberDsHaptics
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import java.time.Instant
 import java.time.ZoneId
 
-/**
- * The full-screen management page shared by Automations and Plugins.
- *
- * The design draws these as pushed screens with a back bar, not as bottom sheets, so this is a
- * [DsFullScreenDialog]: it keeps the window-level stacking the sheets had (every nested dialog and
- * picker still opens over the right layer) while reading as a page, and it pads for the system
- * bars, so the [footer] clears the gesture bar. The content rises in once on mount and never
- * animates again.
- */
+/** Full-screen management page shell built on Material 3 [Scaffold] and [TopAppBar]. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FeaturePage(
     title: String,
@@ -66,32 +110,20 @@ internal fun FeaturePage(
     footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    FeatureFrame(title, onClose, onRefresh, subtitle, footer) {
+    FeatureScaffold(title, onClose, onRefresh, subtitle, footer) {
         Column(
             Modifier
-                .weight(1f)
-                .fillMaxWidth()
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = DsSpacing.comfortable, vertical = DsSpacing.small),
-            verticalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content,
         )
     }
 }
 
-/**
- * [FeaturePage] for a long list: the same header bar, entrance, system-bar padding and footer, with
- * the rows in a [LazyColumn] so only the visible ones are composed. [pinned] is drawn between the
- * header bar and the list and does not scroll with it (a search field and filter chips). Pass the
- * same [listState] from the caller to keep a scroll position across anything the caller redraws.
- * [verticalArrangement] is the gap between items: the page's usual 12dp, or none for a list of
- * flat rows that draw their own dividers.
- *
- * [progress] is the thin bar for work in flight, drawn directly under [pinned] (or under the header
- * bar when there is none). `null` (the default) draws nothing, so a page that does not ask keeps its
- * layout. `false` keeps the strip's height empty and `true` fills it, so the list below never moves
- * when the work starts or ends.
- */
+/** [FeaturePage] for a long list, keeping its rows in a [LazyColumn]. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LazyFeaturePage(
     title: String,
@@ -102,38 +134,38 @@ internal fun LazyFeaturePage(
     pinned: (@Composable ColumnScope.() -> Unit)? = null,
     progress: Boolean? = null,
     listState: LazyListState = rememberLazyListState(),
-    verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(DsSpacing.medium),
+    verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(12.dp),
     content: LazyListScope.() -> Unit,
 ) {
-    FeatureFrame(title, onClose, onRefresh, subtitle, footer) {
+    FeatureScaffold(title, onClose, onRefresh, subtitle, footer) {
         pinned?.let {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = DsSpacing.comfortable)
-                    .padding(top = DsSpacing.small, bottom = DsSpacing.xsmall),
-                verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 8.dp, bottom = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 content = it,
             )
         }
         if (progress != null) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = DsSpacing.comfortable).height(FeatureProgressHeight)) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(4.dp)) {
                 if (progress) FeatureProgress()
             }
         }
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
             state = listState,
-            contentPadding = PaddingValues(horizontal = DsSpacing.comfortable, vertical = DsSpacing.small),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = verticalArrangement,
             content = content,
         )
     }
 }
 
-/** The part both page variants share: window, header bar, one-time entrance, then [body] and the footer. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FeatureFrame(
+private fun FeatureScaffold(
     title: String,
     onClose: () -> Unit,
     onRefresh: (() -> Unit)?,
@@ -143,19 +175,82 @@ private fun FeatureFrame(
 ) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
-    DsFullScreenDialog(onDismissRequest = onClose) {
-        FeatureHeaderBar(title, subtitle, onClose, onRefresh)
-        AnimatedVisibility(
-            visible = shown,
-            modifier = Modifier.weight(1f),
-            enter = fadeIn(tween(180, easing = DsAnimations.inkDecelerate)) +
-                slideInVertically(tween(240, easing = DsAnimations.inkDecelerate)) { it / 30 },
+    BackHandler(enabled = true, onBack = onClose)
+    val scheme = MaterialTheme.colorScheme
+    Scaffold(
+        modifier = Modifier.fillMaxSize().imePadding(),
+        containerColor = scheme.background,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column(Modifier.fillMaxWidth()) {
+                        Text(
+                            title,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = scheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        subtitle?.let {
+                            Text(
+                                it,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = scheme.onSurfaceVariant,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                },
+                navigationIcon = {
+                    IconButton(onClick = onClose) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.common_back),
+                        )
+                    }
+                },
+                actions = {
+                    if (onRefresh != null) {
+                        IconButton(onClick = onRefresh) {
+                            Icon(
+                                Icons.Filled.Refresh,
+                                contentDescription = stringResource(R.string.ux_a_refresh),
+                            )
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = scheme.background,
+                    titleContentColor = scheme.onSurface,
+                    navigationIconContentColor = scheme.onSurface,
+                    actionIconContentColor = scheme.onSurface,
+                ),
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding),
         ) {
-            Column(Modifier.fillMaxSize()) {
-                body()
-                footer?.let {
-                    Box(Modifier.fillMaxWidth().padding(horizontal = DsSpacing.comfortable, vertical = DsSpacing.small)) {
-                        it()
+            AnimatedVisibility(
+                visible = shown,
+                modifier = Modifier.weight(1f),
+                enter = fadeIn(tween(180)) +
+                    slideInVertically(tween(240)) { it / 30 },
+            ) {
+                Column(Modifier.fillMaxSize()) {
+                    body()
+                    footer?.let {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                        ) {
+                            it()
+                        }
                     }
                 }
             }
@@ -163,57 +258,7 @@ private fun FeatureFrame(
     }
 }
 
-@Composable
-private fun FeatureHeaderBar(title: String, subtitle: String?, onClose: () -> Unit, onRefresh: (() -> Unit)?) {
-    val colors = DsTheme.colors
-    Row(
-        Modifier.fillMaxWidth().padding(
-            start = DsSpacing.small,
-            end = DsSpacing.small,
-            top = DsSpacing.small,
-            bottom = DsSpacing.xsmall,
-        ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        DsIconButton(
-            icon = Icons.AutoMirrored.Filled.ArrowBack,
-            contentDescription = stringResource(R.string.common_back),
-            onClick = onClose,
-        )
-        Column(Modifier.weight(1f).padding(horizontal = DsSpacing.xsmall)) {
-            // The column's whole width, not the title's measured one: Compose lays text out at its
-            // measured width, and with large20's negative letter spacing Arabic shapes a few pixels
-            // wider than it measures, so a one-line title ended in an ellipsis with room to spare
-            // ("الإضافا…"). fillMaxWidth makes the layout width the column's. Same fix as the sheet titles.
-            Text(
-                title,
-                style = DsType.large20,
-                color = colors.labelPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            subtitle?.let {
-                Text(
-                    it,
-                    style = DsType.caption11,
-                    color = colors.labelTertiary,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        if (onRefresh != null) {
-            DsIconButton(
-                icon = Icons.Filled.Refresh,
-                contentDescription = stringResource(R.string.ux_a_refresh),
-                onClick = onRefresh,
-            )
-        }
-    }
-}
-
-/** The Ink input: filled layer-2 plate, hairline border, accent focus ring. */
+/** Material 3 outlined input used across management pages. */
 @Composable
 internal fun FeatureField(
     value: String,
@@ -223,68 +268,92 @@ internal fun FeatureField(
     singleLine: Boolean = false,
     technical: Boolean = false,
 ) {
-    TextField(
+    OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        modifier = Modifier.fillMaxWidth().inkFieldFrame(),
+        modifier = Modifier.fillMaxWidth(),
         enabled = enabled,
         singleLine = singleLine,
         label = { Text(stringResource(label)) },
         textStyle = if (technical) {
-            DsType.mono13.copy(textDirection = TextDirection.Ltr)
+            MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, textDirection = TextDirection.Ltr)
         } else {
-            DsType.std14
+            MaterialTheme.typography.bodyMedium
         },
-        colors = dialogTextFieldColors(),
-        shape = DsShapes.control,
+        shape = MaterialTheme.shapes.small,
     )
 }
 
 @Composable
 internal fun FeatureProgress() = LinearProgressIndicator(
     Modifier.fillMaxWidth(),
-    color = DsTheme.colors.accent,
-    trackColor = DsTheme.colors.borderL1,
+    color = MaterialTheme.colorScheme.primary,
+    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
 )
 
-/** The height [LazyFeaturePage] keeps for [FeatureProgress]: the indicator's own 4dp line. */
-private val FeatureProgressHeight = 4.dp
+/** Button styling shared by the management pages. */
+internal enum class FeatureActionStyle { Outline, Primary, Danger, Ghost }
 
 @Composable
-internal fun FeatureAction(text: String, enabled: Boolean = true, variant: DsButtonVariant = DsButtonVariant.Outline, onClick: () -> Unit) {
-    Box(Modifier.fillMaxWidth().heightIn(min = DsSpacing.touchTarget), contentAlignment = Alignment.CenterStart) {
-        DsButton(
-            text,
-            onClick,
+internal fun FeatureAction(
+    text: String,
+    enabled: Boolean = true,
+    style: FeatureActionStyle = FeatureActionStyle.Outline,
+    onClick: () -> Unit,
+) {
+    val modifier = Modifier.heightIn(min = 48.dp)
+    when (style) {
+        FeatureActionStyle.Primary -> Button(onClick = onClick, enabled = enabled, modifier = modifier) {
+            Text(text, textAlign = TextAlign.Center)
+        }
+        FeatureActionStyle.Danger -> Button(
+            onClick = onClick,
             enabled = enabled,
-            variant = variant,
-            allowWrap = true,
-        )
+            modifier = modifier,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError,
+            ),
+        ) {
+            Text(text, textAlign = TextAlign.Center)
+        }
+        FeatureActionStyle.Ghost -> TextButton(onClick = onClick, enabled = enabled, modifier = modifier) {
+            Text(text, textAlign = TextAlign.Center)
+        }
+        FeatureActionStyle.Outline -> OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier) {
+            Text(text, textAlign = TextAlign.Center)
+        }
     }
 }
 
 @Composable
 internal fun FeatureDiagnostics(text: String?) {
     if (text.isNullOrBlank()) return
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     var expanded by remember { mutableStateOf(false) }
-    DisclosureRow(
-        title = stringResource(R.string.ux_a_details),
-        expanded = expanded,
-        onToggle = { expanded = !expanded },
-        modifier = Modifier.heightIn(min = DsSpacing.touchTarget),
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = DsSpacing.xsmall)
-                .clip(DsShapes.code)
-                .background(colors.codeBlockBg)
-                .border(1.dp, colors.borderL1, DsShapes.code)
-                .padding(DsSpacing.small),
+    Column(Modifier.fillMaxWidth()) {
+        TextButton(
+            onClick = { expanded = !expanded },
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
         ) {
-            SelectionContainer {
-                Text(text, style = DsType.mono12, color = colors.labelSecondary, softWrap = true)
+            Text(stringResource(R.string.ux_a_details), style = MaterialTheme.typography.labelLarge)
+        }
+        if (expanded) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                shape = MaterialTheme.shapes.small,
+                color = scheme.surfaceContainerHighest,
+            ) {
+                Box(Modifier.padding(12.dp)) {
+                    SelectionContainer {
+                        Text(
+                            text,
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                            color = scheme.onSurfaceVariant,
+                            softWrap = true,
+                        )
+                    }
+                }
             }
         }
     }
@@ -302,12 +371,22 @@ internal fun scheduleFormatter(): ScheduleFormatter {
 /** The stored rule in words, its next/last run, and whether it is live. */
 @Composable
 internal fun ScheduleSummary(task: AutomationTask) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val formatter = scheduleFormatter()
-    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall)) {
-        Text(formatter.frequency(task), style = DsType.small13, color = colors.labelSecondary)
-        formatter.runSummary(task)?.let { Text(it, style = DsType.caption11, color = colors.labelTertiary) }
-        DsPill(stringResource(if (task.status == "active") R.string.harness_active else R.string.harness_inactive))
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(formatter.frequency(task), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+        formatter.runSummary(task)?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant) }
+        Surface(
+            shape = MaterialTheme.shapes.small,
+            color = scheme.secondaryContainer,
+        ) {
+            Text(
+                stringResource(if (task.status == "active") R.string.harness_active else R.string.harness_inactive),
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSecondaryContainer,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+        }
     }
 }
 
@@ -327,7 +406,6 @@ internal suspend fun SessionStore.stageFeatureDraft(host: String, text: String, 
 internal fun AutomationScreen(sessionId: String? = null, onClose: () -> Unit, onUnsupported: () -> Unit = onClose) {
     val store = LocalSessionStore.current
     val available by store.automationAvailable.collectAsStateWithLifecycle()
-    // MainScreen owns the single unavailable toast and resets its open state.
     LaunchedEffect(available) { if (available == false) onUnsupported() }
     if (available == false) return
     val connection by store.connectionState.collectAsStateWithLifecycle()
@@ -346,7 +424,6 @@ internal fun AutomationScreen(sessionId: String? = null, onClose: () -> Unit, on
     suspend fun refresh() {
         val api = store.apiForHost(host) ?: error(offline)
         val result = store.featureCall(HarnessFeature.AUTOMATION, api) { api.automationCatalog() }.featureValue()
-        // 0.2.2 moved the delivery Session into `target`; `belongsToSession` reads both vocabularies.
         if (host == store.activeHostKey) tasks = result.filter { sessionId == null || it.belongsToSession(sessionId) }
     }
     fun run(block: suspend () -> Unit) { scope.launch {
@@ -362,45 +439,54 @@ internal fun AutomationScreen(sessionId: String? = null, onClose: () -> Unit, on
         onClose = onClose,
         onRefresh = { if (!busy) revision++ },
         footer = {
-            DsButton(
-                text = stringResource(R.string.ink_files_new_automation),
-                icon = Icons.Filled.Add,
+            Button(
                 onClick = {
                     run {
                         if (host != null && store.stageFeatureDraft(host, newPrompt)) onClose() else error(offline)
                     }
                 },
                 enabled = !busy,
-                variant = DsButtonVariant.Primary,
-                allowWrap = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.ink_files_new_automation), textAlign = TextAlign.Center)
+            }
         },
     ) {
-        DsSearchField(search, { search = it }, stringResource(R.string.harness_automation_search))
-        DsSegmented(
-            AutomationStatusFilter.entries.map { filter ->
-                DsSegment(filter.name, stringResource(when (filter) {
-                    AutomationStatusFilter.ALL -> R.string.harness_automation_all
-                    AutomationStatusFilter.ACTIVE -> R.string.harness_active
-                    AutomationStatusFilter.INACTIVE -> R.string.harness_inactive
-                }))
-            },
-            statusFilter.name,
-            { statusFilter = AutomationStatusFilter.valueOf(it) },
-            stretch = true,
-            minSegmentHeight = DsSpacing.touchTarget,
-            maxLabelLines = Int.MAX_VALUE,
-        )
+        MainSheetSearch(search, { search = it }, stringResource(R.string.harness_automation_search))
+        val filters = AutomationStatusFilter.entries
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            filters.forEachIndexed { index, filter ->
+                SegmentedButton(
+                    selected = statusFilter == filter,
+                    onClick = { statusFilter = filter },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = filters.size),
+                    label = {
+                        Text(
+                            stringResource(when (filter) {
+                                AutomationStatusFilter.ALL -> R.string.harness_automation_all
+                                AutomationStatusFilter.ACTIVE -> R.string.harness_active
+                                AutomationStatusFilter.INACTIVE -> R.string.harness_inactive
+                            }),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                )
+            }
+        }
         if (busy) FeatureProgress()
-        error?.let { diagnostic -> DsCard {
-            Text(stringResource(R.string.ux_a_load_error), color = DsTheme.colors.error, style = DsType.std14)
-            FeatureAction(stringResource(R.string.common_retry), !busy) { run { refresh() } }
-            FeatureDiagnostics(diagnostic)
-        } }
+        error?.let { diagnostic ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.ux_a_load_error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                    FeatureAction(stringResource(R.string.common_retry), !busy) { run { refresh() } }
+                    FeatureDiagnostics(diagnostic)
+                }
+            }
+        }
         if (!busy && error == null) listModel.emptyState?.let { empty ->
-            // The headline is a short phrase. The sentence about where tasks come from is the
-            // subtitle: set as the headline it filled the screen as a three-line hero.
             EmptyHero(
                 headline = stringResource(when (empty) {
                     AutomationEmptyState.NO_TASKS -> R.string.harness_automation_empty
@@ -423,69 +509,89 @@ internal fun AutomationScreen(sessionId: String? = null, onClose: () -> Unit, on
 /** One scheduled task: the rule, when it next runs, and whether it is live. */
 @Composable
 private fun AutomationCard(task: AutomationTask, onClick: () -> Unit) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val formatter = scheduleFormatter()
     val active = task.status == "active"
     val lastRun = task.lastDelivery?.let { stringResource(R.string.ux_a_last_run, formatter.absolute(it.deliveredAt)) }
     val next = if (active) runCatching { formatter.nextRelative(task.scheduledAt) }.getOrNull() else null
-    DsCard(
+    Card(
         onClick = onClick,
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
     ) {
-        Row(verticalAlignment = Alignment.Top) {
-            Box(
-                Modifier
-                    .size(36.dp)
-                    .clip(DsShapes.buttonSmall)
-                    .background(colors.bgLayer3),
-                contentAlignment = Alignment.Center,
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Surface(
+                    modifier = Modifier.size(40.dp),
+                    shape = MaterialTheme.shapes.small,
+                    color = scheme.secondaryContainer,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Outlined.Schedule,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = scheme.primary,
+                        )
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        task.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = scheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textDecoration = if (!active) TextDecoration.LineThrough else null,
+                    )
+                    Text(
+                        formatter.frequency(task),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = if (active) scheme.primaryContainer else scheme.surfaceContainerHighest,
+                ) {
+                    Text(
+                        stringResource(if (active) R.string.harness_active else R.string.harness_inactive),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (active) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.accent)
-            }
-            Spacer(Modifier.width(DsSpacing.medium))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    task.title,
-                    style = DsType.rowTitle,
-                    color = colors.labelPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textDecoration = if (!active) TextDecoration.LineThrough else null,
+                Box(
+                    Modifier
+                        .size(6.dp)
+                        .clip(MaterialTheme.shapes.extraSmall)
+                        .background(if (active) scheme.primary else scheme.outline),
                 )
                 Text(
-                    formatter.frequency(task),
-                    style = DsType.mono12,
-                    color = colors.labelTertiary,
+                    lastRun ?: task.prompt,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
-            }
-            Spacer(Modifier.width(DsSpacing.small))
-            DsPill(
-                text = stringResource(if (active) R.string.harness_active else R.string.harness_inactive),
-                selected = active,
-            )
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
-        ) {
-            Box(
-                Modifier
-                    .size(6.dp)
-                    .clip(DsShapes.pillFull)
-                    .background(if (active) colors.success else colors.labelDimmed),
-            )
-            Text(
-                lastRun ?: task.prompt,
-                style = DsType.small13,
-                color = colors.labelSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            if (active && next != null) {
-                Text(next, style = DsType.mono12, color = colors.labelTertiary, maxLines = 1)
+                if (active && next != null) {
+                    Text(
+                        next,
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }
@@ -494,7 +600,7 @@ private fun AutomationCard(task: AutomationTask, onClick: () -> Unit) {
 @Composable
 private fun AutomationEditor(store: SessionStore, host: String?, task: AutomationTask, onClose: () -> Unit, onSessionOpened: () -> Unit) {
     val scope = rememberCoroutineScope()
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     var title by remember(task) { mutableStateOf(task.title) }
     var prompt by remember(task) { mutableStateOf(task.prompt) }
     var timing by remember { mutableStateOf(false) }
@@ -507,8 +613,6 @@ private fun AutomationEditor(store: SessionStore, host: String?, task: Automatio
     val sessions by store.sessions.collectAsStateWithLifecycle()
     val archived by store.archivedSessionIds.collectAsStateWithLifecycle()
     val connection by store.connectionState.collectAsStateWithLifecycle()
-    // 0.2.2 keeps the delivery Session in `target` (`sessionIdEffective`); a `new` target creates a
-    // fresh Session per delivery and names none, so there is no single Session to open or check.
     val deliverySession = task.sessionIdEffective
     val linkMessage = when {
         deliverySession == null -> null
@@ -533,26 +637,27 @@ private fun AutomationEditor(store: SessionStore, host: String?, task: Automatio
         finally { busy = false }
     } }
     FeaturePage(title = task.title, onClose = onClose) {
-        DsSegmented(
-            listOf(
-                DsSegment("0", stringResource(R.string.harness_automation_rules)),
-                DsSegment("1", stringResource(R.string.harness_automation_records)),
-            ),
-            tab.toString(),
-            {
-                tab = it.toInt()
-            },
-            enabled = !busy,
-            stretch = true,
-            minSegmentHeight = DsSpacing.touchTarget,
-            maxLabelLines = Int.MAX_VALUE,
+        val tabs = listOf(
+            "0" to stringResource(R.string.harness_automation_rules),
+            "1" to stringResource(R.string.harness_automation_records),
         )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            tabs.forEachIndexed { index, (key, label) ->
+                SegmentedButton(
+                    selected = tab.toString() == key,
+                    onClick = { tab = key.toInt() },
+                    enabled = !busy,
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = tabs.size),
+                    label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                )
+            }
+        }
         if (tab == 1) AutomationRecords(store, host, task) else {
             SectionLabel(stringResource(R.string.harness_automation_rules))
             FeatureField(title, { title = it }, R.string.harness_title, active && !busy)
             FeatureField(prompt, { prompt = it }, R.string.harness_prompt, active && !busy)
-            DsCard {
-                ScheduleSummary(task)
+            OutlinedCard(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
+                Column(Modifier.padding(16.dp)) { ScheduleSummary(task) }
             }
             if (deliverySession != null) {
                 FeatureAction(stringResource(R.string.harness_open_session), !busy && linkMessage == null) {
@@ -563,20 +668,31 @@ private fun AutomationEditor(store: SessionStore, host: String?, task: Automatio
                         }
                     }
                 }
-                linkMessage?.let { Text(stringResource(it), style = DsType.small13, color = colors.labelSecondary) }
+                linkMessage?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant) }
             }
             if (active) {
-                // `rrule` tasks have no timing editor (harness 0.2.2 uses `patch.timing = {kind,rrule}`
-                // for that); the rule is still shown read-only by ScheduleSummary above.
                 if (draft.timingEditable) {
                     SectionLabel(stringResource(R.string.harness_change_timing))
-                    ToggleRow(stringResource(R.string.harness_change_timing), timing, enabled = !busy) {
-                        timing = !timing
+                    Row(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            stringResource(R.string.harness_change_timing),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = scheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Switch(
+                            checked = timing,
+                            onCheckedChange = { timing = it },
+                            enabled = !busy,
+                        )
                     }
                     if (timing) AutomationTimingFields(draft, { draft = it }, !busy)
                 }
-                DsButton(
-                    text = stringResource(R.string.common_save),
+                Button(
                     onClick = {
                         run(saveFailure) { api ->
                             val result = store.featureCall(HarnessFeature.AUTOMATION, api) {
@@ -588,13 +704,9 @@ private fun AutomationEditor(store: SessionStore, host: String?, task: Automatio
                                         prompt = prompt.trim(),
                                         timing = if (timing && draft.timingEditable) draft.change() else null,
                                     ),
-                                    // 0.2.2 compares `updatedAt` instead of 0.2.1's complete `expected` record.
                                     expectedUpdatedAt = task.updatedAt,
                                 ))
                             }.featureValue()
-                            // 0.2.2 answers an update with the whole catalog entry, so `id` without a
-                            // code is the success signal; `record` remains 0.2.1's shape at no cost.
-                            // Closing drops the cached row and re-reads the catalog for the new revision.
                             if (result.code == null && result.id != null) onClose() else {
                                 message = when (result.code) { "schedule_conflict" -> conflict; "schedule_not_found" -> notFound; else -> saveFailure }
                                 diagnostics = listOfNotNull(result.code, result.message).joinToString("\n")
@@ -602,46 +714,70 @@ private fun AutomationEditor(store: SessionStore, host: String?, task: Automatio
                         }
                     },
                     enabled = !busy && title.trim().isNotEmpty() && title.trim().length <= 120 && prompt.trim().isNotEmpty() && (!timing || draft.valid),
-                    variant = DsButtonVariant.Primary,
-                    allowWrap = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-                    DsButton(
-                        text = stringResource(R.string.common_delete),
-                        onClick = { deleteConfirm = true },
-                        enabled = !busy,
-                        variant = DsButtonVariant.Danger,
-                        allowWrap = true,
-                    )
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.common_save), textAlign = TextAlign.Center)
+                }
+                OutlinedButton(
+                    onClick = { deleteConfirm = true },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.error),
+                ) {
+                    Text(stringResource(R.string.common_delete), textAlign = TextAlign.Center)
                 }
             }
             if (busy) FeatureProgress()
-            message?.let { text -> DsCard {
-                Text(text, color = colors.error, style = DsType.std14)
-                FeatureAction(stringResource(R.string.ux_a_refresh), !busy, onClick = onClose)
-                FeatureDiagnostics(diagnostics)
-            } }
-        }
-    }
-    if (deleteConfirm) DsDialog(stringResource(R.string.common_delete), { deleteConfirm = false }) {
-        Text(task.title, style = DsType.std14, color = colors.labelPrimary)
-        Text(
-            stringResource(R.string.ux_a_delete_error),
-            style = DsType.caption11,
-            color = colors.labelTertiary,
-        )
-        FeatureAction(stringResource(R.string.common_delete), variant = DsButtonVariant.Danger) {
-            deleteConfirm = false
-            run(deleteFailure) { api ->
-                // 0.2.2 folds delete into `schedule/edit`; the expected revision still guards the write.
-                val result = store.featureCall(HarnessFeature.AUTOMATION, api) {
-                    api.automationEdit(AutomationEditRequest(task.id, "delete", expectedUpdatedAt = task.updatedAt))
-                }.featureValue()
-                if (result.deleted == true) onClose() else { message = if (result.code == "schedule_not_found") notFound else deleteFailure; diagnostics = listOfNotNull(result.code, result.message).joinToString("\n") }
+            message?.let { text ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(text, color = scheme.error, style = MaterialTheme.typography.bodyMedium)
+                        FeatureAction(stringResource(R.string.ux_a_refresh), !busy, onClick = onClose)
+                        FeatureDiagnostics(diagnostics)
+                    }
+                }
             }
         }
-        FeatureAction(stringResource(R.string.common_cancel)) { deleteConfirm = false }
+    }
+    if (deleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { deleteConfirm = false },
+            title = { Text(stringResource(R.string.common_delete)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(task.title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
+                    Text(
+                        stringResource(R.string.ux_a_delete_error),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        deleteConfirm = false
+                        run(deleteFailure) { api ->
+                            val result = store.featureCall(HarnessFeature.AUTOMATION, api) {
+                                api.automationEdit(AutomationEditRequest(task.id, "delete", expectedUpdatedAt = task.updatedAt))
+                            }.featureValue()
+                            if (result.deleted == true) onClose() else {
+                                message = if (result.code == "schedule_not_found") notFound else deleteFailure
+                                diagnostics = listOfNotNull(result.code, result.message).joinToString("\n")
+                            }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
+                ) {
+                    Text(stringResource(R.string.common_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteConfirm = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
     }
 }
 
@@ -650,9 +786,8 @@ private fun AutomationEditor(store: SessionStore, host: String?, task: Automatio
 internal fun SectionLabel(text: String) {
     Text(
         text.uppercase(),
-        style = DsType.label12,
-        color = DsTheme.colors.labelTertiary,
-        modifier = Modifier.padding(top = DsSpacing.tiny),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 4.dp),
     )
 }
-

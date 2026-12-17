@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.labteto.dshmobile.ui.screens.main
 
 import androidx.compose.foundation.layout.Arrangement
@@ -17,8 +19,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,18 +55,11 @@ import com.labteto.dshmobile.core.session.TrajectoryTimeline
 import com.labteto.dshmobile.core.session.TurnTiming
 import com.labteto.dshmobile.core.session.rawRecordJson
 import com.labteto.dshmobile.core.session.readRecordDetail
-import com.labteto.dshmobile.ui.components.DsBottomSheet
-import com.labteto.dshmobile.ui.components.DsIconButton
-import com.labteto.dshmobile.ui.components.DsTextAction
 import com.labteto.dshmobile.ui.components.clickable
 import com.labteto.dshmobile.ui.components.formatDurationMs
 import com.labteto.dshmobile.ui.components.formatTokens
 import com.labteto.dshmobile.ui.components.rememberCopier
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -81,6 +82,7 @@ private const val MAX_SHOWN_CHARS = 100_000
  * each do one obvious thing. Text is read from the journal here, off the main thread, and only for the
  * record that is open.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TrajectorySheet(
     state: TrajectorySheetState,
@@ -102,28 +104,51 @@ internal fun TrajectorySheet(
         else -> null
     }
     val back = (state as? TrajectorySheetState.Record)?.fromTurn
-    DsBottomSheet(
-        title = title,
-        subtitle = subtitle,
-        onDismiss = onDismiss,
-        trailing = back?.let {
-            {
-                DsIconButton(
-                    icon = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.common_back),
-                    onClick = { onNavigate(TrajectorySheetState.Turn(it)) },
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    if (subtitle != null) {
+                        Text(
+                            subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                back?.let {
+                    IconButton(onClick = { onNavigate(TrajectorySheetState.Turn(it)) }) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.common_back),
+                        )
+                    }
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            when {
+                record != null -> RecordInspector(record, journal)
+                turn != null -> TurnRecords(turn, onOpen = { onNavigate(TrajectorySheetState.Record(it.key, turn.turn)) })
+                else -> Text(
+                    stringResource(R.string.traj_insp_gone),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        },
-    ) {
-        when {
-            record != null -> RecordInspector(record, journal)
-            turn != null -> TurnRecords(turn, onOpen = { onNavigate(TrajectorySheetState.Record(it.key, turn.turn)) })
-            else -> Text(
-                stringResource(R.string.traj_insp_gone),
-                style = DsType.std14,
-                color = DsTheme.colors.labelSecondary,
-            )
         }
     }
 }
@@ -147,13 +172,13 @@ private fun recordTitle(record: TrajectoryRecord): String = when (record) {
 
 @Composable
 private fun TurnRecords(turn: TurnTiming, onOpen: (TrajectoryRecord) -> Unit) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     LazyColumn(
         modifier = Modifier.heightIn(max = sheetBodyMaxHeight()),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         item(key = "summary") {
-            Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (turn.slices.isNotEmpty()) {
                     TimingBar(turn.slices)
                     TimingLegend(turn.slices)
@@ -167,16 +192,16 @@ private fun TurnRecords(turn: TurnTiming, onOpen: (TrajectoryRecord) -> Unit) {
         item(key = "records-heading") {
             Text(
                 stringResource(R.string.traj_turn_records),
-                style = DsType.label12,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant,
                 modifier = Modifier
-                    .padding(top = DsSpacing.small)
+                    .padding(top = 8.dp)
                     .semantics { heading() },
             )
         }
         if (turn.records.isEmpty()) {
             item(key = "none") {
-                Text(stringResource(R.string.traj_turn_no_records), style = DsType.small13, color = colors.labelSecondary)
+                Text(stringResource(R.string.traj_turn_no_records), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
         }
         items(turn.records, key = { it.key }) { record -> RecordRow(record) { onOpen(record) } }
@@ -185,7 +210,7 @@ private fun TurnRecords(turn: TurnTiming, onOpen: (TrajectoryRecord) -> Unit) {
 
 @Composable
 private fun RecordRow(record: TrajectoryRecord, onOpen: () -> Unit) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val summary = recordSummary(record)
     val running = when (record) {
@@ -195,35 +220,35 @@ private fun RecordRow(record: TrajectoryRecord, onOpen: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(DsShapes.row)
+            .clip(MaterialTheme.shapes.small)
             .clickable(role = Role.Button) {
                 haptics.tap()
                 onOpen()
             }
-            .heightIn(min = DsSpacing.touchTarget)
-            .padding(horizontal = DsSpacing.tiny, vertical = DsSpacing.xsmall),
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 4.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(Modifier.weight(1f)) {
             Text(
                 recordTitle(record),
-                style = DsType.std14Strong,
-                color = if (record.failed) colors.error else colors.labelPrimary,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
+                color = if (record.failed) colors.error else colors.onSurface,
             )
-            summary?.let { Text(it, style = DsType.caption11, color = colors.labelTertiary) }
+            summary?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant) }
         }
         Column(horizontalAlignment = Alignment.End) {
             val duration = record.durationMs
             when {
-                duration != null -> Text(formatDurationMs(duration), style = DsType.mono12, color = colors.labelTertiary)
-                running -> Text(stringResource(R.string.jobs_running), style = DsType.mono12, color = colors.accent)
+                duration != null -> Text(formatDurationMs(duration), style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace), color = colors.onSurfaceVariant)
+                running -> Text(stringResource(R.string.jobs_running), style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace), color = colors.primary)
             }
             // A failure is said in words as well as drawn in red.
             if (record.failed) {
                 Text(
                     stringResource(if (record is ModelStepRecord) R.string.traj_status_cut else R.string.traj_status_failed),
-                    style = DsType.caption11Strong,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
                     color = colors.error,
                 )
             }
@@ -234,7 +259,7 @@ private fun RecordRow(record: TrajectoryRecord, onOpen: () -> Unit) {
             Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
             modifier = Modifier.size(16.dp),
-            tint = colors.labelCaption,
+            tint = colors.onSurfaceVariant,
         )
     }
 }
@@ -275,33 +300,32 @@ private fun RecordInspector(record: TrajectoryRecord, journal: List<SessionEvent
         modifier = Modifier
             .heightIn(max = sheetBodyMaxHeight())
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         RecordFacts(record)
         val loaded = detail
         if (loaded == null) {
             FeatureProgress()
-            Text(stringResource(R.string.traj_insp_loading), style = DsType.small13, color = DsTheme.colors.labelTertiary)
+            Text(stringResource(R.string.traj_insp_loading), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             loaded.input?.let { BoundedText(stringResource(R.string.traj_insp_input), it, mono = true) }
             loaded.output?.let { BoundedText(stringResource(R.string.traj_insp_output), it, mono = record is ToolRecord) }
             loaded.thinking?.let { BoundedText(stringResource(R.string.traj_insp_reasoning), it, mono = false) }
             if (loaded.requestedTools.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     InspectorHeading(stringResource(R.string.traj_insp_tools))
                     Text(
                         technicalDisplay(loaded.requestedTools.joinToString(", ") { shellToolTitle(it) ?: it }),
-                        style = DsType.mono12,
-                        color = DsTheme.colors.labelSecondary,
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
         }
         // The raw journal events are the power-user view: one explicit action away, never the default.
-        DsTextAction(
-            label = stringResource(if (showRaw) R.string.traj_insp_raw_hide else R.string.traj_insp_raw_show),
-            onClick = { showRaw = !showRaw },
-        )
+        TextButton(onClick = { showRaw = !showRaw }) {
+            Text(stringResource(if (showRaw) R.string.traj_insp_raw_hide else R.string.traj_insp_raw_show))
+        }
         if (showRaw) {
             val text = raw
             if (text == null) FeatureProgress() else BoundedText(stringResource(R.string.trajectory_tab_raw), text, mono = true)
@@ -366,8 +390,8 @@ private fun clockText(ms: Long): String = remember(ms) {
 private fun InspectorHeading(text: String) {
     Text(
         text,
-        style = DsType.label12,
-        color = DsTheme.colors.labelTertiary,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.semantics { heading() },
     )
 }
@@ -382,7 +406,7 @@ private fun InspectorHeading(text: String) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BoundedText(title: String, text: String, mono: Boolean) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val copy = rememberCopier()
     var showAll by remember(text) { mutableStateOf(false) }
     val capped = text.length > MAX_SHOWN_CHARS
@@ -394,32 +418,32 @@ private fun BoundedText(title: String, text: String, mono: Boolean) {
         }
     }
     val clipped = !showAll && shown.length != text.length
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.Center,
         ) {
             Text(
                 title,
-                style = DsType.label12,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant,
                 modifier = Modifier
                     .align(Alignment.CenterVertically)
                     .semantics { heading() },
             )
-            DsTextAction(stringResource(R.string.common_copy), onClick = { copy(text) })
-            if (clipped) DsTextAction(stringResource(R.string.work_steps_show_all), onClick = { showAll = true })
+            TextButton(onClick = { copy(text) }) { Text(stringResource(R.string.common_copy)) }
+            if (clipped) TextButton(onClick = { showAll = true }) { Text(stringResource(R.string.work_steps_show_all)) }
         }
         SelectionContainer {
             Text(
                 shown,
-                style = if (mono) DsType.mono12.copy(textDirection = TextDirection.Ltr) else DsType.small13,
-                color = colors.labelSecondary,
+                style = if (mono) MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace).copy(textDirection = TextDirection.Ltr) else MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
             )
         }
         if (showAll && capped) {
-            Text(stringResource(R.string.traj_insp_truncated), style = DsType.caption11, color = colors.labelCaption)
+            Text(stringResource(R.string.traj_insp_truncated), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         }
     }
 }

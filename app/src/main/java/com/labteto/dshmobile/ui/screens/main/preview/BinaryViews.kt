@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.labteto.dshmobile.ui.screens.main.preview
 
 import android.graphics.Typeface
@@ -15,7 +17,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -36,13 +41,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.labteto.dshmobile.R
-import com.labteto.dshmobile.ui.components.DsCard
 import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.screens.main.PreviewTab
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -59,7 +59,7 @@ internal fun HexSurface(
     actions: PreviewActions,
     modifier: Modifier = Modifier,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val whole = tab.bytes
     val head = tab.head ?: whole?.copyOfRange(0, minOf(whole.size, HEAD_BYTES))
     if (head == null) {
@@ -69,26 +69,32 @@ internal fun HexSurface(
     val total = tab.stat?.bytes ?: head.size.toLong()
     val perRow = if (surface == PreviewSurface.Full) 16 else 8
     val rows = computedOffMain(head, perRow, total) { hexDump(head, HEAD_BYTES, perRow, total) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
-        DsCard(verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+            shape = MaterialTheme.shapes.medium,
+        ) {
+          Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
-                    Modifier.size(40.dp).clip(DsShapes.control).background(colors.bgLayer3),
+                    Modifier.size(40.dp).clip(MaterialTheme.shapes.medium).background(colors.surfaceContainerHigh),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(PreviewIcons.File, contentDescription = null, tint = colors.labelTertiary, modifier = Modifier.size(20.dp))
+                    Icon(PreviewIcons.File, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.preview_binary_title), style = DsType.rowTitle, color = colors.labelPrimary)
+                    Text(stringResource(R.string.preview_binary_title), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
                     Text(
                         stringResource(R.string.preview_binary_body),
-                        style = DsType.small13,
-                        color = colors.labelTertiary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
+          }
         }
         val dump = rows
         if (dump == null) {
@@ -96,19 +102,19 @@ internal fun HexSurface(
         } else {
             PreviewFrame(
                 Modifier.weight(1f).fillMaxWidth(),
-                background = colors.codeBlockBg,
+                background = colors.surfaceContainerLowest,
                 framed = surface == PreviewSurface.Inline,
             ) {
                 Box(Modifier.fillMaxSize().horizontalScroll(rememberScrollState())) {
                     LazyColumn(
                         state = tab.listState("${surface.name}:hex"),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(DsSpacing.small),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(8.dp),
                     ) {
                         items(dump) { line ->
                             Text(
                                 line,
-                                style = DsType.mono12.copy(textDirection = TextDirection.Ltr),
-                                color = colors.labelSecondary,
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace).copy(textDirection = TextDirection.Ltr),
+                                color = colors.onSurfaceVariant,
                                 softWrap = false,
                                 maxLines = 1,
                             )
@@ -120,9 +126,9 @@ internal fun HexSurface(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.preview_hex_note, formatBytes(minOf(total, HEAD_BYTES.toLong())), formatBytes(total)),
-                style = DsType.caption11,
-                color = colors.labelTertiary,
-                modifier = Modifier.weight(1f).padding(horizontal = DsSpacing.tiny),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
             )
             SaveCopyButton(actions)
         }
@@ -142,7 +148,7 @@ internal fun ArchiveSurface(
     surface: PreviewSurface,
     modifier: Modifier = Modifier,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val context = LocalContext.current.applicationContext
     val load: ArchiveLoad? = computedOffMain(bytes) {
         val file = PreviewTempFiles.write(context, bytes, "zip")
@@ -165,46 +171,46 @@ internal fun ArchiveSurface(
             val listing = result.listing
             val summary = stringResource(R.string.preview_archive_summary, listing.total)
             LaunchedEffect(summary) { tab.detail = summary }
-            Column(modifier, verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny)) {
+            Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 PreviewFrame(Modifier.weight(1f).fillMaxWidth(), framed = surface == PreviewSurface.Inline) {
                     LazyColumn(
                         Modifier.fillMaxSize(),
                         state = tab.listState("${surface.name}:archive"),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(DsSpacing.small),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(8.dp),
                     ) {
                         items(listing.entries) { entry ->
                             val (folder, name) = splitPath(entry.name.trimEnd('/'))
                             Row(
-                                Modifier.fillMaxWidth().padding(vertical = DsSpacing.xsmall, horizontal = DsSpacing.tiny),
+                                Modifier.fillMaxWidth().padding(vertical = 6.dp, horizontal = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Icon(
                                     if (entry.directory) FeatherIcons.Folder else FeatherIcons.FileText,
                                     contentDescription = null,
-                                    tint = if (entry.directory) colors.accent else colors.labelTertiary,
+                                    tint = if (entry.directory) colors.primary else colors.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Column(Modifier.weight(1f)) {
                                     Text(
                                         name.ifEmpty { entry.name },
-                                        style = DsType.mono12,
-                                        color = colors.labelPrimary,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                                        color = colors.onSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     if (folder.isNotEmpty()) {
                                         Text(
                                             folder,
-                                            style = DsType.caption11,
-                                            color = colors.labelCaption,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = colors.onSurfaceVariant,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                     }
                                 }
                                 if (!entry.directory && entry.size >= 0) {
-                                    Text(formatBytes(entry.size), style = DsType.mono12, color = colors.labelCaption, maxLines = 1)
+                                    Text(formatBytes(entry.size), style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace), color = colors.onSurfaceVariant, maxLines = 1)
                                 }
                             }
                         }
@@ -212,9 +218,9 @@ internal fun ArchiveSurface(
                 }
                 Text(
                     if (listing.truncated) stringResource(R.string.preview_archive_truncated, listing.entries.size) else summary,
-                    style = DsType.caption11,
-                    color = colors.labelTertiary,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = DsSpacing.tiny),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                 )
             }
         }
@@ -239,7 +245,7 @@ internal fun FontSurface(
     surface: PreviewSurface,
     modifier: Modifier = Modifier,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val context = LocalContext.current.applicationContext
     // The font file has to outlive the typeface made from it, so it is deleted when this leaves the screen.
     var file by remember(bytes) { mutableStateOf<File?>(null) }
@@ -262,14 +268,14 @@ internal fun FontSurface(
         is FontLoad.Ready -> PreviewFrame(modifier, framed = surface == PreviewSurface.Inline) {
             // Specimen sizes are the content here, not interface type: they show the font at the sizes it is used.
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(DsSpacing.large),
-                verticalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 listOf("Aa Gg" to 64, FONT_UPPER to 24, FONT_LOWER to 24, FONT_DIGITS to 20, FONT_PANGRAM to 28, FONT_PANGRAM to 16, FONT_PANGRAM to 12).forEach { (sample, size) ->
                     Text(
                         sample,
                         style = TextStyle(fontFamily = result.family, fontSize = size.sp),
-                        color = colors.labelPrimary,
+                        color = colors.onSurface,
                     )
                 }
             }

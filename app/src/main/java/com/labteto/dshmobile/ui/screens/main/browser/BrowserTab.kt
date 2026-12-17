@@ -1,10 +1,8 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.labteto.dshmobile.ui.screens.main.browser
 
 import android.view.ViewGroup
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -33,7 +30,18 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,7 +57,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -86,22 +93,11 @@ import com.labteto.dshmobile.core.browser.browserReach
 import com.labteto.dshmobile.core.browser.mentionedLocalAddresses
 import com.labteto.dshmobile.core.browser.parseBrowserAddress
 import com.labteto.dshmobile.data.SessionStore
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonSize
-import com.labteto.dshmobile.ui.components.DsButtonVariant
-import com.labteto.dshmobile.ui.components.DsDialog
-import com.labteto.dshmobile.ui.components.DsIconButton
-import com.labteto.dshmobile.ui.components.DsIconMenu
-import com.labteto.dshmobile.ui.components.DsToastHost
 import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.components.MenuItem
-import com.labteto.dshmobile.ui.components.clickable
 import com.labteto.dshmobile.ui.components.rememberDsToast
+import com.labteto.dshmobile.ui.screens.main.M3ToastHost
 import com.labteto.dshmobile.ui.screens.main.ComposerKey
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import java.net.IDN
 
 /** `java.net.IDN` for [parseBrowserAddress]: a Unicode host in the ASCII form the web view connects to. */
@@ -190,7 +186,7 @@ internal fun BrowserSection(
     val shown = browserShown(showsPage, state.url, state.title, state.problem)
     val menuUrl = shown.address.takeIf { state.problem !is BrowserProblem.Refused }
 
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         BrowserToolbar(
             state = state,
             shown = shown,
@@ -220,8 +216,8 @@ internal fun BrowserSection(
             LinearProgressIndicator(
                 progress = { state.progress.coerceIn(5, 100) / 100f },
                 modifier = Modifier.fillMaxWidth().height(2.dp).semantics { contentDescription = loadingLabel },
-                color = DsTheme.colors.accent,
-                trackColor = DsTheme.colors.borderL1,
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             )
         }
         state.notice?.let { notice ->
@@ -252,25 +248,28 @@ internal fun BrowserSection(
                     onOpen = { open(it) },
                 )
             }
-            DsToastHost(toast, belowStatusBar = false)
+            M3ToastHost(toast, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
         }
     }
 
     state.otherApp?.let { uri ->
-        DsDialog(
-            title = stringResource(R.string.browser_other_app_title),
-            onDismiss = { state.otherApp = null },
-            body = {
-                Text(stringResource(R.string.browser_other_app_body), style = DsType.std14, color = DsTheme.colors.labelSecondary)
-                Spacer(Modifier.height(DsSpacing.small))
-                LtrText(uri.take(500), DsType.mono12, DsTheme.colors.labelPrimary, maxLines = 6)
+        AlertDialog(
+            onDismissRequest = { state.otherApp = null },
+            title = { Text(stringResource(R.string.browser_other_app_title), style = MaterialTheme.typography.titleLarge) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.browser_other_app_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    LtrText(uri.take(500), MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace), MaterialTheme.colorScheme.onSurface, maxLines = 6)
+                }
             },
-            actions = {
-                DsButton(stringResource(R.string.common_cancel), onClick = { state.otherApp = null }, variant = DsButtonVariant.Ghost)
-                DsButton(stringResource(R.string.browser_other_app_open), onClick = {
+            confirmButton = {
+                Button(onClick = {
                     state.otherApp = null
                     if (!openOutside(context, uri)) toast.second(noApp)
-                })
+                }) { Text(stringResource(R.string.browser_other_app_open)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { state.otherApp = null }) { Text(stringResource(R.string.common_cancel)) }
             },
         )
     }
@@ -286,45 +285,58 @@ private fun BrowserToolbar(
     onStop: () -> Unit,
     menu: List<MenuItem>?,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        DsIconButton(
-            icon = Icons.AutoMirrored.Filled.ArrowBack,
-            contentDescription = stringResource(R.string.common_back),
-            onClick = onBack,
-            enabled = state.live && state.canGoBack,
-        )
-        DsIconButton(
-            icon = Icons.AutoMirrored.Filled.ArrowForward,
-            contentDescription = stringResource(R.string.browser_forward),
-            onClick = onForward,
-            enabled = state.live && state.canGoForward,
-        )
+        IconButton(onClick = onBack, enabled = state.live && state.canGoBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+        }
+        IconButton(onClick = onForward, enabled = state.live && state.canGoForward) {
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = stringResource(R.string.browser_forward))
+        }
         if (state.loading) {
-            DsIconButton(icon = Icons.Filled.Close, contentDescription = stringResource(R.string.browser_stop), onClick = onStop)
+            IconButton(onClick = onStop) {
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.browser_stop))
+            }
         } else {
-            DsIconButton(
-                icon = FeatherIcons.RefreshCw,
-                contentDescription = stringResource(R.string.browser_reload),
-                onClick = onReload,
-                enabled = shown.reloadable,
-            )
+            IconButton(onClick = onReload, enabled = shown.reloadable) {
+                Icon(FeatherIcons.RefreshCw, contentDescription = stringResource(R.string.browser_reload))
+            }
         }
         Text(
             shown.title,
-            style = DsType.small13Strong,
-            color = colors.labelPrimary,
+            style = MaterialTheme.typography.titleSmall,
+            color = scheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(horizontal = DsSpacing.xsmall),
+            modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
         )
         if (menu != null) {
-            DsIconMenu(
-                icon = Icons.Filled.MoreVert,
-                contentDescription = stringResource(R.string.ink_chat_more),
-                items = menu,
-                tint = colors.labelSecondary,
-            )
+            var expanded by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { expanded = true }) {
+                    Icon(
+                        Icons.Filled.MoreVert,
+                        contentDescription = stringResource(R.string.ink_chat_more),
+                        tint = scheme.onSurfaceVariant,
+                    )
+                }
+                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    menu.forEach { item ->
+                        val icon = item.icon
+                        val leading: (@Composable () -> Unit)? = if (icon != null) {
+                            { Icon(icon, contentDescription = null) }
+                        } else null
+                        DropdownMenuItem(
+                            text = { Text(item.text, color = if (item.danger) scheme.error else scheme.onSurface) },
+                            leadingIcon = leading,
+                            onClick = {
+                                expanded = false
+                                item.onClick()
+                            },
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -337,10 +349,9 @@ private fun BrowserToolbar(
  */
 @Composable
 private fun AddressField(url: String?, marked: Boolean, onGo: (String) -> Unit) {
-    val colors = DsTheme.colors
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
+    val scheme = MaterialTheme.colorScheme
     var value by remember { mutableStateOf(TextFieldValue(url.orEmpty())) }
+    var focused by remember { mutableStateOf(false) }
     // Follow the page while the reader is not typing; never overwrite what they are typing.
     LaunchedEffect(url, focused) { if (!focused && value.text != url.orEmpty()) value = TextFieldValue(url.orEmpty()) }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -351,20 +362,44 @@ private fun AddressField(url: String?, marked: Boolean, onGo: (String) -> Unit) 
     // Plain HTTP to this phone's own loopback never leaves the device, so it is not marked.
     val showMark = marked && address != null && (secure || address.scope != AddressScope.Loopback)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        BasicTextField(
+        OutlinedTextField(
             value = value,
-            onValueChange = { value = it.copy(text = it.text.replace('\n', ' ').replace('\r', ' ')) },
+            onValueChange = { next ->
+                value = next.copy(text = next.text.replace('\n', ' ').replace('\r', ' '))
+            },
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = DsSpacing.touchTarget)
-                .clip(DsShapes.control)
-                .background(colors.bgLayer2)
-                .border(1.dp, if (focused) colors.accent else colors.borderL2, DsShapes.control)
-                .onFocusChanged { if (it.isFocused) value = value.copy(selection = TextRange(0, value.text.length)) }
+                .heightIn(min = 48.dp)
+                .onFocusChanged {
+                    focused = it.isFocused
+                    if (it.isFocused) value = value.copy(selection = TextRange(0, value.text.length))
+                }
                 .semantics { contentDescription = label },
-            textStyle = DsType.mono13.copy(color = colors.labelPrimary, textDirection = TextDirection.Ltr),
-            cursorBrush = SolidColor(colors.accent),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                color = scheme.onSurface,
+                textDirection = TextDirection.Ltr,
+            ),
+            placeholder = {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            },
+            leadingIcon = if (showMark) {
+                {
+                    Icon(
+                        if (secure) Icons.Filled.Lock else Icons.Filled.Public,
+                        contentDescription = stringResource(if (secure) R.string.browser_secure else R.string.browser_not_secure),
+                        modifier = Modifier.size(18.dp),
+                        tint = if (secure) scheme.onSurfaceVariant else scheme.error,
+                    )
+                }
+            } else null,
             singleLine = true,
+            shape = MaterialTheme.shapes.medium,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.None,
                 autoCorrectEnabled = false,
@@ -376,29 +411,6 @@ private fun AddressField(url: String?, marked: Boolean, onGo: (String) -> Unit) 
                 focusManager.clearFocus()
                 onGo(value.text)
             }),
-            interactionSource = interaction,
-            decorationBox = { inner ->
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = DsSpacing.touchTarget).padding(horizontal = DsSpacing.medium),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (showMark && !focused) {
-                        Icon(
-                            if (secure) Icons.Filled.Lock else Icons.Filled.Public,
-                            contentDescription = stringResource(if (secure) R.string.browser_secure else R.string.browser_not_secure),
-                            modifier = Modifier.size(16.dp),
-                            tint = if (secure) colors.labelSecondary else colors.warnText,
-                        )
-                        Spacer(Modifier.width(DsSpacing.xsmall))
-                    }
-                    Box(Modifier.weight(1f)) {
-                        if (value.text.isEmpty()) {
-                            Text(label, style = DsType.mono13, color = colors.labelTertiary, maxLines = 1)
-                        }
-                        inner()
-                    }
-                }
-            },
         )
     }
 }
@@ -443,27 +455,27 @@ private fun StartPage(
     lastUrl: String?,
     onOpen: (String) -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val conversation by store.currentConversation.collectAsStateWithLifecycle()
     val currentSessionId by store.currentSessionId.collectAsStateWithLifecycle()
     val mentioned = remember(conversation?.nodes, currentSessionId, key.sessionId) {
         if (key.sessionId == currentSessionId) mentionedLocalAddresses(conversation?.nodes.orEmpty()) else emptyList()
     }
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = DsSpacing.medium),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(FeatherIcons.Globe, contentDescription = null, modifier = Modifier.size(28.dp), tint = colors.accent)
-        Text(stringResource(R.string.browser_start_title), style = DsType.title17, color = colors.labelPrimary)
-        Text(stringResource(R.string.browser_start_body), style = DsType.std14, color = colors.labelSecondary)
-        connectionNote(connection)?.let { Text(stringResource(it), style = DsType.std14, color = colors.labelSecondary) }
+        Icon(FeatherIcons.Globe, contentDescription = null, modifier = Modifier.size(28.dp), tint = colors.primary)
+        Text(stringResource(R.string.browser_start_title), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+        Text(stringResource(R.string.browser_start_body), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        connectionNote(connection)?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
         if (lastUrl != null) {
             SectionLabel(stringResource(R.string.browser_last_page))
             AddressChoice(lastUrl, onClick = { onOpen(lastUrl) }, actionLabel = stringResource(R.string.browser_open_again))
         }
         if (mentioned.isNotEmpty()) {
             SectionLabel(stringResource(R.string.browser_from_chat))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(DsSpacing.small), verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 mentioned.forEach { url -> AddressChoice(url, onClick = { onOpen(url) }) }
             }
         }
@@ -480,28 +492,30 @@ internal fun connectionNote(connection: BrowserConnection): Int? = when (connect
 
 @Composable
 private fun SectionLabel(text: String) {
-    Text(text, style = DsType.label12, color = DsTheme.colors.labelTertiary, modifier = Modifier.padding(top = DsSpacing.small))
+    Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
 }
 
 /** An address the reader can open with one tap: a full 48dp button whose label is the address itself. */
 @Composable
 private fun AddressChoice(url: String, onClick: () -> Unit, actionLabel: String? = null) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val description = actionLabel?.let { "$it: $url" } ?: url
-    Row(
-        Modifier
-            .heightIn(min = DsSpacing.touchTarget)
-            .clip(DsShapes.control)
-            .background(colors.bgLayer2)
-            .border(1.dp, colors.borderL2, DsShapes.control)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = description }
-            .padding(horizontal = DsSpacing.medium, vertical = DsSpacing.small),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
+    OutlinedCard(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .semantics { contentDescription = description },
+        shape = MaterialTheme.shapes.medium,
     ) {
-        Icon(FeatherIcons.Globe, contentDescription = null, modifier = Modifier.size(16.dp), tint = colors.labelSecondary)
-        LtrText(url, DsType.mono12, colors.labelPrimary, maxLines = 2)
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(FeatherIcons.Globe, contentDescription = null, modifier = Modifier.size(16.dp), tint = scheme.onSurfaceVariant)
+            LtrText(url, MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace), scheme.onSurface, maxLines = 2)
+        }
     }
 }
 
@@ -515,23 +529,25 @@ private fun LtrText(text: String, style: androidx.compose.ui.text.TextStyle, col
 
 @Composable
 private fun NoticeRow(text: String, onOpen: (() -> Unit)?, onDismiss: () -> Unit) {
-    val colors = DsTheme.colors
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(DsShapes.control)
-            .background(colors.warnTertiary)
-            .border(1.dp, colors.warnBorder, DsShapes.control)
-            .padding(start = DsSpacing.medium, top = DsSpacing.small, end = DsSpacing.small, bottom = DsSpacing.tiny),
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = scheme.tertiaryContainer,
     ) {
-        Row(verticalAlignment = Alignment.Top) {
-            Icon(FeatherIcons.Info, contentDescription = null, modifier = Modifier.padding(top = 3.dp).size(16.dp), tint = colors.warnText)
-            Spacer(Modifier.width(DsSpacing.small))
-            Text(text, style = DsType.small13, color = colors.labelPrimary, modifier = Modifier.weight(1f))
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            if (onOpen != null) DsButton(stringResource(R.string.browser_open_external), onClick = onOpen, variant = DsButtonVariant.Ghost, size = DsButtonSize.Small)
-            DsButton(stringResource(R.string.browser_dismiss_notice), onClick = onDismiss, variant = DsButtonVariant.Ghost, size = DsButtonSize.Small)
+        Column(
+            Modifier.padding(start = 12.dp, top = 8.dp, end = 8.dp, bottom = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(verticalAlignment = Alignment.Top) {
+                Icon(FeatherIcons.Info, contentDescription = null, modifier = Modifier.padding(top = 3.dp).size(16.dp), tint = scheme.onTertiaryContainer)
+                Spacer(Modifier.width(8.dp))
+                Text(text, style = MaterialTheme.typography.bodySmall, color = scheme.onTertiaryContainer, modifier = Modifier.weight(1f))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                if (onOpen != null) TextButton(onClick = onOpen) { Text(stringResource(R.string.browser_open_external)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.browser_dismiss_notice)) }
+            }
         }
     }
 }
@@ -543,7 +559,7 @@ private fun ProblemPage(
     onOpenOnPhone: (String) -> Unit,
     onReload: () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val title: String
     val body: String
     var url: String? = null
@@ -584,15 +600,15 @@ private fun ProblemPage(
         }
     }
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = DsSpacing.medium),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(FeatherIcons.AlertTriangle, contentDescription = null, modifier = Modifier.size(28.dp), tint = colors.warnText)
-        Text(title, style = DsType.title17, color = colors.labelPrimary)
-        url?.let { LtrText(it, DsType.mono12, colors.labelSecondary, maxLines = 3) }
-        Text(body, style = DsType.std14, color = colors.labelSecondary)
+        Icon(FeatherIcons.AlertTriangle, contentDescription = null, modifier = Modifier.size(28.dp), tint = colors.onTertiaryContainer)
+        Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+        url?.let { LtrText(it, MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace), colors.onSurfaceVariant, maxLines = 3) }
+        Text(body, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         (problem as? BrowserProblem.LoadFailed)?.detail?.let {
-            LtrText(it, DsType.mono12, colors.labelTertiary, maxLines = 2)
+            LtrText(it, MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace), colors.onSurfaceVariant, maxLines = 2)
         }
         when (problem) {
             is BrowserProblem.HarnessLoopback -> {
@@ -600,17 +616,14 @@ private fun ProblemPage(
                     val hostLabel = (parseBrowserAddress(alternative) as? AddressInput.Web)?.address?.let { a ->
                         a.host + (a.port?.let { ":$it" } ?: "")
                     } ?: alternative
-                    DsButton(stringResource(R.string.browser_try_on, hostLabel), onClick = { onOpen(alternative) }, allowWrap = true)
+                    Button(onClick = { onOpen(alternative) }) { Text(stringResource(R.string.browser_try_on, hostLabel)) }
                 }
-                DsButton(
-                    stringResource(R.string.browser_open_on_phone),
-                    onClick = { onOpenOnPhone(problem.url) },
-                    variant = DsButtonVariant.Outline,
-                    allowWrap = true,
-                )
+                OutlinedButton(onClick = { onOpenOnPhone(problem.url) }) {
+                    Text(stringResource(R.string.browser_open_on_phone))
+                }
             }
             is BrowserProblem.LoadFailed, is BrowserProblem.Crashed ->
-                DsButton(stringResource(R.string.common_retry), onClick = onReload, variant = DsButtonVariant.Outline)
+                OutlinedButton(onClick = onReload) { Text(stringResource(R.string.common_retry)) }
             else -> Unit
         }
     }

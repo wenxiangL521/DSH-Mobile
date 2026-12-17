@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings IA: the seven category titles, their section titles and the archived page title. -->
+<resources>
+
+    <string name="settings_category_connection">کنکشن اور ہوسٹس</string>
+    <string name="settings_category_appearance">ظاہری شکل اور تعامل</string>
+    <string name="settings_category_models_voice">ماڈلز اور آواز</string>
+    <string name="settings_category_extensions">ایکسٹینشنز اور ٹولز</string>
+    <string name="settings_category_runtime">بلٹ اِن رن ٹائم</string>
+    <string name="settings_category_data_updates">ڈیٹا اور اپ ڈیٹس</string>
+    <string name="settings_category_about_support">ایپ اور معاونت</string>
+
+    <string name="settings_section_current_host">موجودہ ہوسٹ</string>
+    <string name="settings_section_auto_connect">خودکار منسلک</string>
+    <string name="settings_section_background">پس منظر اور اطلاعات</string>
+
+    <string name="settings_section_harness_settings">harness کی ترتیبات</string>
+    <string name="settings_section_theme">تھیم اور رنگ</string>
+    <string name="settings_section_text_touch">متن اور لمس</string>
+    <string name="settings_section_language">زبان</string>
+
+    <string name="settings_section_chat_display">چیٹ کی نمائش</string>
+    <string name="settings_section_models_api_keys">ماڈلز اور API کیز</string>
+    <string name="settings_section_deepseek_account">DeepSeek اکاؤنٹ</string>
+    <string name="settings_section_balance">بیلنس دکھائیں</string>
+
+    <string name="settings_section_translation_dictation">ترجمہ اور ڈکٹیشن</string>
+    <string name="settings_section_plugins_market">پلگ انز اور مارکیٹ</string>
+    <string name="settings_section_addons">ایڈ آنز</string>
+
+    <string name="settings_section_automations">خودکار کام</string>
+    <string name="settings_section_builtin_runtime">بلٹ اِن harness</string>
+    <string name="settings_section_projects">اس فون پر پروجیکٹ</string>
+    <string name="settings_section_desktop">Desktop</string>
+
+    <string name="settings_section_termux">چلانے کے دیگر طریقے (Termux)</string>
+    <string name="settings_section_session_data">سیشنز اور ہوسٹس</string>
+    <string name="settings_section_app_updates">ایپ اپ ڈیٹس</string>
+    <string name="settings_section_about_version">ایپ اور ورژن</string>
+
+    <string name="settings_section_support">معاونت</string>
+    <string name="settings_archived_page_title">آرکائیو شدہ سیشنز</string>
+</resources>

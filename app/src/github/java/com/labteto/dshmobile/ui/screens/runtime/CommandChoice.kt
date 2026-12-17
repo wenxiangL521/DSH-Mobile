@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.labteto.dshmobile.ui.screens.runtime
 
 import androidx.compose.animation.AnimatedVisibility
@@ -5,8 +7,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,7 +15,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,10 +36,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -38,18 +49,8 @@ import com.labteto.dshmobile.runtime.BuiltInHarnessHost
 import com.labteto.dshmobile.runtime.BuiltInHarnessState
 import com.labteto.dshmobile.runtime.CommandPermission
 import com.labteto.dshmobile.runtime.offersCommandPermissionRestart
-import com.labteto.dshmobile.ui.components.DsDialog
-import com.labteto.dshmobile.ui.components.DsIcons
 import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.screens.connect.ConnectButtonVariant
-import com.labteto.dshmobile.ui.screens.connect.DsConnectButton
-import com.labteto.dshmobile.ui.screens.main.ChoiceCard
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 
 /** Where the choice is shown: the two pages word the same block a little differently. */
 internal enum class CommandChoicePlace { SetUp, Control }
@@ -83,7 +84,7 @@ internal fun CommandChoiceBlock(
     onCheck: (() -> Unit)? = null,
     checking: Boolean = false,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val choice by host.commandPermission.collectAsStateWithLifecycle()
     val explained by host.commandPermissionExplained.collectAsStateWithLifecycle()
@@ -107,19 +108,19 @@ internal fun CommandChoiceBlock(
         if (offersCommandPermissionRestart(state.runtime, startedWith, next)) askRestart = true
     }
 
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AnimatedVisibility(
             visible = explaining,
-            enter = fadeIn(DsAnimations.fade) + expandVertically(DsAnimations.expand),
-            exit = fadeOut(DsAnimations.fade) + shrinkVertically(DsAnimations.expand),
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
         ) {
             CommandExplanation()
         }
         Text(
             stringResource(R.string.cmdperm_title),
-            style = DsType.small13Strong,
-            color = colors.labelPrimary,
-            modifier = Modifier.padding(top = DsSpacing.xsmall).semantics { heading() },
+            style = MaterialTheme.typography.titleSmall,
+            color = colors.onSurface,
+            modifier = Modifier.semantics { heading() },
         )
         CommandChoiceCards(choice = choice, onPick = ::pick)
         // A runtime with permissions version 1 cut an approval's text at 2,000 characters: "Ask me
@@ -127,20 +128,19 @@ internal fun CommandChoiceBlock(
         // the update (version 2 sends the whole text, release 2026.11.15-2).
         val installed = state.installed
         if (installed != null && installed.commandPermissions && !installed.askFirstTrusted) {
-            Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
-                Text(stringResource(R.string.cmdperm_v1_update), style = DsType.small13, color = colors.warnLabel)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.cmdperm_v1_update), style = MaterialTheme.typography.bodySmall, color = colors.tertiary)
                 val canUpdate = state.update != null && state.updateNeedsApp == null && !state.runtime.busy
                 when {
-                    canUpdate && onUpdate != null -> DsConnectButton(
-                        text = stringResource(R.string.runtime_update_button),
-                        onClick = onUpdate,
-                    )
-                    state.update == null && onCheck != null -> DsConnectButton(
-                        text = stringResource(if (checking) R.string.runtime_update_checking else R.string.runtime_update_check),
+                    canUpdate && onUpdate != null -> Button(onClick = onUpdate) {
+                        Text(stringResource(R.string.runtime_update_button))
+                    }
+                    state.update == null && onCheck != null -> OutlinedButton(
                         onClick = onCheck,
-                        variant = ConnectButtonVariant.Outline,
                         enabled = !checking && !state.runtime.busy,
-                    )
+                    ) {
+                        Text(stringResource(if (checking) R.string.runtime_update_checking else R.string.runtime_update_check))
+                    }
                 }
             }
         }
@@ -148,88 +148,114 @@ internal fun CommandChoiceBlock(
         val pending = offersCommandPermissionRestart(state.runtime, startedWith, choice)
         AnimatedVisibility(
             visible = pending && !askRestart,
-            enter = fadeIn(DsAnimations.fade) + expandVertically(DsAnimations.expand),
-            exit = fadeOut(DsAnimations.fade) + shrinkVertically(DsAnimations.expand),
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     stringResource(R.string.cmdperm_pending, commandChoiceLabel(startedWith ?: choice)),
-                    style = DsType.small13,
-                    color = colors.warnLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.tertiary,
                 )
-                DsConnectButton(
-                    text = stringResource(R.string.cmdperm_restart_now),
-                    onClick = {
-                        haptics.confirm()
-                        onRestart()
-                    },
-                    variant = ConnectButtonVariant.Outline,
-                )
+                OutlinedButton(onClick = {
+                    haptics.confirm()
+                    onRestart()
+                }) { Text(stringResource(R.string.cmdperm_restart_now)) }
             }
         }
         AnimatedVisibility(
             visible = explaining,
-            enter = fadeIn(DsAnimations.fade) + expandVertically(DsAnimations.expand),
-            exit = fadeOut(DsAnimations.fade) + shrinkVertically(DsAnimations.expand),
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
-                Text(stringResource(R.string.cmdperm_explain_later), style = DsType.small13, color = colors.labelTertiary)
-                DsConnectButton(
-                    text = stringResource(R.string.cmdperm_got_it),
-                    onClick = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.cmdperm_explain_later), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                val onGotIt = {
                         haptics.confirm()
                         keepOpen = false
                         onDone()
-                    },
-                    variant = if (place == CommandChoicePlace.SetUp) ConnectButtonVariant.Outline else ConnectButtonVariant.Primary,
-                )
+                    }
+                if (place == CommandChoicePlace.SetUp) {
+                    OutlinedButton(onClick = onGotIt) { Text(stringResource(R.string.cmdperm_got_it)) }
+                } else {
+                    Button(onClick = onGotIt) { Text(stringResource(R.string.cmdperm_got_it)) }
+                }
             }
         }
     }
 
     if (askRestart) {
-        DsDialog(
-            title = stringResource(R.string.cmdperm_restart_title), onDismiss = { askRestart = false },
-            body = {
-                Text(stringResource(R.string.cmdperm_restart_body), style = DsType.std14, color = colors.labelSecondary)
+        RuntimeAlertDialog(
+            title = stringResource(R.string.cmdperm_restart_title),
+            onDismissRequest = { askRestart = false },
+            confirmText = stringResource(R.string.cmdperm_restart_now),
+            onConfirm = {
+                askRestart = false
+                haptics.confirm()
+                onRestart()
             },
-            actions = {
-                DialogButtons(
-                    dismiss = stringResource(R.string.cmdperm_later),
-                    confirm = stringResource(R.string.cmdperm_restart_now),
-                    onDismiss = {
-                        haptics.tap()
-                        askRestart = false
-                    },
-                    onConfirm = {
-                        askRestart = false
-                        haptics.confirm()
-                        onRestart()
-                    },
-                )
-            },
-        )
+            dismissText = stringResource(R.string.cmdperm_later),
+        ) {
+            Text(
+                stringResource(R.string.cmdperm_restart_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
-/** The two options as radio cards, the chosen one marked. */
+/** The two options as selectable Material 3 cards, with the chosen one marked by a RadioButton. */
 @Composable
 internal fun CommandChoiceCards(choice: CommandPermission, onPick: (CommandPermission) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         CommandPermission.entries.forEach { option ->
-            ChoiceCard(
-                icon = commandChoiceIcon(option),
-                title = commandChoiceLabel(option),
-                description = stringResource(
-                    when (option) {
-                        CommandPermission.RunIt -> R.string.cmdperm_run_desc
-                        CommandPermission.AskFirst -> R.string.cmdperm_ask_desc
-                    },
-                ),
-                selected = option == choice,
-                warn = option == CommandPermission.RunIt,
-                onSelect = { onPick(option) },
-            )
+            val selected = option == choice
+            val warn = option == CommandPermission.RunIt
+            val container = when {
+                selected && warn -> colors.tertiaryContainer
+                selected -> colors.secondaryContainer
+                else -> colors.surface
+            }
+            val content = if (selected && warn) colors.onTertiaryContainer else colors.onSurface
+            OutlinedCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectable(selected = selected, role = Role.RadioButton, onClick = { onPick(option) }),
+                colors = CardDefaults.outlinedCardColors(containerColor = container, contentColor = content),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        commandChoiceIcon(option),
+                        contentDescription = null,
+                        tint = if (selected && warn) colors.onTertiaryContainer else colors.primary,
+                        modifier = Modifier.size(24.dp),
+                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            commandChoiceLabel(option),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = content,
+                        )
+                        Text(
+                            stringResource(
+                                when (option) {
+                                    CommandPermission.RunIt -> R.string.cmdperm_run_desc
+                                    CommandPermission.AskFirst -> R.string.cmdperm_ask_desc
+                                },
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (selected && warn) colors.onTertiaryContainer else colors.onSurfaceVariant,
+                        )
+                    }
+                    RadioButton(selected = selected, onClick = null)
+                }
+            }
         }
     }
 }
@@ -253,37 +279,54 @@ private fun commandChoiceIcon(choice: CommandPermission): ImageVector = when (ch
  */
 @Composable
 private fun CommandExplanation() {
-    val colors = DsTheme.colors
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(DsShapes.block)
-            .background(colors.bgLayer1)
-            .border(1.dp, colors.borderL2, DsShapes.block)
-            .padding(DsSpacing.medium),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+    val colors = MaterialTheme.colorScheme
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh),
     ) {
-        Text(
-            stringResource(R.string.cmdperm_explain_title),
-            style = DsType.rowTitle,
-            color = colors.labelPrimary,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(stringResource(R.string.cmdperm_explain_body), style = DsType.std14, color = colors.labelSecondary)
-        ExplainRow(DsIcons.Shield, colors.success, stringResource(R.string.cmdperm_explain_safe_label), stringResource(R.string.cmdperm_explain_safe))
-        ExplainRow(DsIcons.Warning, colors.warnLabel, stringResource(R.string.cmdperm_explain_risk_label), stringResource(R.string.cmdperm_explain_risk))
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                stringResource(R.string.cmdperm_explain_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurface,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                stringResource(R.string.cmdperm_explain_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+            )
+            ExplainRow(
+                icon = Icons.Outlined.Shield,
+                tint = colors.primary,
+                label = stringResource(R.string.cmdperm_explain_safe_label),
+                text = stringResource(R.string.cmdperm_explain_safe),
+            )
+            ExplainRow(
+                icon = Icons.Filled.Warning,
+                tint = colors.tertiary,
+                label = stringResource(R.string.cmdperm_explain_risk_label),
+                text = stringResource(R.string.cmdperm_explain_risk),
+            )
+        }
     }
 }
 
 @Composable
 private fun ExplainRow(icon: ImageVector, tint: Color, label: String, text: String) {
-    val colors = DsTheme.colors
-    Row(verticalAlignment = Alignment.Top, modifier = Modifier.semantics(mergeDescendants = true) {}) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.padding(top = 2.dp).size(16.dp))
-        Spacer(Modifier.width(DsSpacing.small))
+    val colors = MaterialTheme.colorScheme
+    Row(
+        verticalAlignment = Alignment.Top,
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.padding(top = 2.dp).size(20.dp))
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(label, style = DsType.small13Strong, color = tint)
-            Text(text, style = DsType.small13, color = colors.labelSecondary)
+            Text(label, style = MaterialTheme.typography.titleSmall, color = tint)
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         }
     }
 }
@@ -294,14 +337,14 @@ private fun ExplainRow(icon: ImageVector, tint: Color, label: String, text: Stri
  */
 @Composable
 internal fun CommandChoiceUnsupported(state: BuiltInHarnessState, onUpdate: () -> Unit) {
-    val colors = DsTheme.colors
-    Column(Modifier.fillMaxWidth().padding(vertical = DsSpacing.small), verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
-        Text(stringResource(R.string.cmdperm_unsupported), style = DsType.small13, color = colors.labelSecondary)
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.cmdperm_unsupported), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         // The update itself, once a check has found one. Until then the check is the Update
         // section's, right under this one; a second "Check for updates" here would only repeat it.
         val canUpdate = state.update != null && state.updateNeedsApp == null && !state.runtime.busy
         if (canUpdate) {
-            DsConnectButton(text = stringResource(R.string.runtime_update_button), onClick = onUpdate)
+            Button(onClick = onUpdate) { Text(stringResource(R.string.runtime_update_button)) }
         }
     }
 }

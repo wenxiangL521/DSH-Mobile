@@ -3,8 +3,7 @@ package com.labteto.dshmobile.ui.screens.main
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
 import com.labteto.dshmobile.ui.components.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,8 +15,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -34,6 +38,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.expandVertically
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.core.session.AssistantMessageNode
@@ -63,7 +68,6 @@ import com.labteto.dshmobile.ui.components.LeftToRight
 import com.labteto.dshmobile.ui.components.LocalCodeOwner
 import com.labteto.dshmobile.ui.components.OutputViewerDialog
 import com.labteto.dshmobile.ui.components.DisclosureRow
-import com.labteto.dshmobile.ui.components.DsPill
 import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.components.HoldAction
 import com.labteto.dshmobile.ui.components.HoldMenu
@@ -81,10 +85,6 @@ import com.labteto.dshmobile.ui.components.UserBubble
 import com.labteto.dshmobile.ui.components.controlIcon
 import com.labteto.dshmobile.ui.components.controlSummary
 import com.labteto.dshmobile.ui.components.hasBody
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -190,7 +190,6 @@ data class ChatNodeContext(
  */
 @Composable
 fun ChatNodeItem(node: ChatNode, context: ChatNodeContext) {
-    val colors = DsTheme.colors
     when (node) {
         // Turn boundaries are structure, not content — the transcript shows the work, not the frame.
         is TurnStartNode -> Unit
@@ -232,7 +231,7 @@ fun ChatNodeItem(node: ChatNode, context: ChatNodeContext) {
 
         is TurnEndNode -> when (node.reasonKind) {
             "completed" -> Unit
-            "aborted", "interrupted" -> DsPill(text = stringResource(Res.string.chat_stopped), warn = true)
+            "aborted", "interrupted" -> StatusPill(text = stringResource(Res.string.chat_stopped), warn = true)
             // What went wrong in words chosen by the failure's code; the provider's message and the
             // code itself stay one tap away under Technical details.
             "error" -> TurnFailureRow(
@@ -243,7 +242,7 @@ fun ChatNodeItem(node: ChatNode, context: ChatNodeContext) {
                     ?.takeIf { node.seq == context.continuableFailureSeq }
                     ?.let { retry -> suspend { retry(node.seq) } },
             )
-            "max-tokens" -> DsPill(text = stringResource(Res.string.chat_max_tokens), warn = true)
+            "max-tokens" -> StatusPill(text = stringResource(Res.string.chat_max_tokens), warn = true)
             else -> Unit
         }
 
@@ -251,7 +250,7 @@ fun ChatNodeItem(node: ChatNode, context: ChatNodeContext) {
 
         is GoalNode -> parseGoal(node.data)?.let { GoalSummary(it) }
 
-        is PlanModeNode -> DsPill(
+        is PlanModeNode -> StatusPill(
             text = stringResource(if (node.active) Res.string.plan_mode_on else Res.string.plan_mode_off),
             warn = true,
         )
@@ -272,7 +271,7 @@ fun ChatNodeItem(node: ChatNode, context: ChatNodeContext) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StateDot(StateDotState.Warning, size = 8.dp)
                 Spacer(Modifier.width(6.dp))
-                Text(label, style = DsType.caption11, color = colors.labelTertiary)
+                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
 
@@ -289,7 +288,7 @@ fun ChatNodeItem(node: ChatNode, context: ChatNodeContext) {
 
         is DeveloperMessageNode -> ToolSetChangeRow(node)
 
-        is TitleNode -> Text(node.title, style = DsType.caption11, color = colors.labelTertiary)
+        is TitleNode -> Text(node.title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         // The child's own descriptor, at the top of its conversation: which subagent this is and what
         // it runs on, rather than the bare word "Subagents".
         is SubagentNode -> SubagentDescriptorRow(node)
@@ -310,9 +309,9 @@ fun ChatNodeItem(node: ChatNode, context: ChatNodeContext) {
                     val path = obj?.get("path").asString()
                     if (!path.isNullOrBlank()) androidx.compose.material3.OutlinedCard(onClick = { open(path) }, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp)) {
-                            Text(basename(path), style = DsType.std14)
-                            Text(path, style = DsType.caption11)
-                            obj?.get("description").asString()?.let { Text(it, style = DsType.small13) }
+                            Text(basename(path), style = MaterialTheme.typography.bodyMedium)
+                            Text(path, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            obj?.get("description").asString()?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         }
                     }
                 }
@@ -347,31 +346,34 @@ val STRUCTURAL_EVENT_TYPES = setOf(
  */
 @Composable
 internal fun FileChip(name: String, bytes: Long, modifier: Modifier = Modifier) {
-    val colors = DsTheme.colors
-    Row(
-        modifier = modifier
-            .clip(DsShapes.block)
-            .background(colors.bgModulePlatform)
-            .border(1.dp, colors.borderL3, DsShapes.block)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        color = scheme.surfaceContainerHighest,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
     ) {
-        Icon(
-            DsIcons.Description,
-            contentDescription = null,
-            tint = colors.labelSecondary,
-            modifier = Modifier.size(18.dp),
-        )
-        Column {
-            Text(
-                name,
-                style = DsType.small13,
-                color = colors.labelPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                DsIcons.Description,
+                contentDescription = null,
+                tint = scheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
             )
-            Text(fileSizeText(bytes), style = DsType.caption11, color = colors.labelTertiary)
+            Column {
+                Text(
+                    name,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(fileSizeText(bytes), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+            }
         }
     }
 }
@@ -432,7 +434,7 @@ private fun UserMessageBubble(node: UserMessageNode, text: String, context: Chat
 
 @Composable
 private fun AssistantMessage(node: AssistantMessageNode, context: ChatNodeContext) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val isLast = context.nodes.lastOrNull()?.seq == node.seq
     // A message the harness marked as a cancelled turn's prefix arrives before that turn's end,
     // so `running` is still true for a frame. Without this the last thing the user sees after
@@ -512,7 +514,7 @@ private fun AssistantMessage(node: AssistantMessageNode, context: ChatNodeContex
                 // uses this same predicate so a tool-only streaming message can reach this row.
                 "tool-call" -> if (node.showsToolPreview(block, context.running, knownToolCallIds)) {
                     val progress = toolRowModel(block.toolName.orEmpty(), block.argumentsJson, context.cwd)
-                    Text(listOfNotNull(progress.title, progress.summary).joinToString(" · "), style = DsType.small13, color = colors.labelSecondary)
+                    Text(listOfNotNull(progress.title, progress.summary).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                 }
                 "tool-result" -> Unit
                 "image" -> parseImageRef(block)?.let { ref ->
@@ -520,17 +522,17 @@ private fun AssistantMessage(node: AssistantMessageNode, context: ChatNodeContex
                 }
                 "file" -> parseFileRef(block)?.let { ref -> FileChip(name = ref.name, bytes = ref.bytes) }
                 else -> block.text?.let {
-                    Text(it, style = DsType.caption11, color = colors.labelTertiary)
+                    Text(it, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
                 }
             }
         }
         if (node.showsStoppedPill(stoppedTurns)) {
-            DsPill(text = stringResource(Res.string.chat_stopped), warn = true)
+            StatusPill(text = stringResource(Res.string.chat_stopped), warn = true)
         }
         AnimatedVisibility(
             visible = actionsVisible && !streaming,
-            enter = fadeIn(DsAnimations.fade) + expandVertically(DsAnimations.expand),
-            exit = fadeOut(DsAnimations.fade) + shrinkVertically(DsAnimations.expand),
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
         ) {
             MessageActionsRow(node, context)
         }
@@ -573,15 +575,15 @@ private fun ActionIcon(
     label: String,
     onClick: () -> Unit,
 ) {
-    // A full touch target around an 18dp glyph. The 28dp icons with 4dp between them were close
-    // enough that copy and branch were easy to swap by accident.
-    com.labteto.dshmobile.ui.components.DsIconButton(
-        icon = icon,
-        contentDescription = label,
-        onClick = onClick,
-        tint = DsTheme.colors.labelTertiary,
-        iconSize = 18.dp,
-    )
+    // A Material 3 icon button gives the 18dp glyph the full 48dp touch target.
+    IconButton(onClick = onClick) {
+        Icon(
+            icon,
+            contentDescription = label,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -590,7 +592,7 @@ private fun ActionIcon(
 
 @Composable
 internal fun ToolCallRow(node: ToolCallNode, context: ChatNodeContext, compact: Boolean = false) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val result = remember(context.nodes, node.callId) {
         context.nodes.filterIsInstance<ToolResultNode>().firstOrNull { it.callId == node.callId }
     }
@@ -684,17 +686,17 @@ internal fun ToolCallRow(node: ToolCallNode, context: ChatNodeContext, compact: 
                 .clickableWithHold(holdLabel, onHold = { holdOpen = true }, role = Role.Button) { if (hasBody) disclosure.toggle() }
                 .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                Icon(icon, null, Modifier.size(14.dp), tint = colors.labelTertiary)
-                Text(row.title, style = DsType.small13, color = colors.labelSecondary)
-                Text(row.summary.orEmpty(), Modifier.weight(1f), style = DsType.caption11,
-                    color = colors.labelCaption, maxLines = if (expanded || !hasBody) 2 else 1, overflow = TextOverflow.Ellipsis)
-                if (expanded && elapsed != null) Text(elapsed, style = DsType.caption11, color = colors.labelCaption)
+                Icon(icon, null, Modifier.size(14.dp), tint = scheme.onSurfaceVariant)
+                Text(row.title, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                Text(row.summary.orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant, maxLines = if (expanded || !hasBody) 2 else 1, overflow = TextOverflow.Ellipsis)
+                if (expanded && elapsed != null) Text(elapsed, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
                 // The outcome as a shape with a spoken name (the bare "!", "…", "✓" and "■" read as
                 // punctuation to a screen reader, and done and stopped looked alike).
                 CallStateMark(state)
                 if (hasBody) {
-                    val chevron by animateFloatAsState(if (expanded) 90f else 0f, DsAnimations.chevron, label = "toolChevron")
-                    Icon(FeatherIcons.ChevronRight, null, Modifier.size(14.dp).graphicsLayer { rotationZ = chevron }, tint = colors.labelTertiary)
+                    val chevron by animateFloatAsState(if (expanded) 90f else 0f, tween(180, easing = FastOutSlowInEasing), label = "toolChevron")
+                    Icon(FeatherIcons.ChevronRight, null, Modifier.size(14.dp).graphicsLayer { rotationZ = chevron }, tint = scheme.onSurfaceVariant)
                 }
             }
         }) else null,
@@ -711,8 +713,8 @@ internal fun ToolCallRow(node: ToolCallNode, context: ChatNodeContext, compact: 
     }
     AnimatedVisibility(
         visible = expanded && hasBody,
-        enter = fadeIn(DsAnimations.fade) + expandVertically(DsAnimations.expand),
-        exit = fadeOut(DsAnimations.fade) + shrinkVertically(DsAnimations.expand),
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
     ) { Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // What the call returned, not the file as it is now: the durable attachment survives the
         // file changing or being deleted, and shares the transcript's decoded-image cache.
@@ -830,25 +832,25 @@ private fun CompactionRow(node: CompactionNode) {
 /** Where a rewind cut the conversation: everything above is what the model sees now. */
 @Composable
 private fun RewindMarkerRow() {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        HorizontalDivider(modifier = Modifier.weight(1f), color = colors.borderL1)
+        HorizontalDivider(modifier = Modifier.weight(1f), color = scheme.outlineVariant)
         Text(
             stringResource(Res.string.rewind_marker),
-            style = DsType.caption11,
-            color = colors.labelTertiary,
+            style = MaterialTheme.typography.labelSmall,
+            color = scheme.onSurfaceVariant,
         )
-        HorizontalDivider(modifier = Modifier.weight(1f), color = colors.borderL1)
+        HorizontalDivider(modifier = Modifier.weight(1f), color = scheme.outlineVariant)
     }
 }
 
 @Composable
 private fun CommandRow(node: CommandNode, context: ChatNodeContext) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val data = node.data as? JsonObject
     val name = data?.get("name").asString() ?: node.kind
     val text = data?.get("text").asString()
@@ -868,8 +870,8 @@ private fun CommandRow(node: CommandNode, context: ChatNodeContext) {
         LeftToRight {
             Text(
                 shown,
-                style = DsType.caption11.copy(fontFamily = DsType.codeFont),
-                color = colors.labelCaption,
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                color = scheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 28.dp, top = 2.dp),
             )
         }
@@ -885,7 +887,7 @@ private fun WorkflowRow(
     context: ChatNodeContext,
 ) {
     val onOpenMember = context.onOpenSubagent
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val obj = data as? JsonObject ?: return
     val name = obj["name"].asString()
     val status = obj["status"].asString() ?: obj["stopReason"].asString() ?: obj["outcome"].asString()
@@ -917,8 +919,8 @@ private fun WorkflowRow(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     member.label ?: memberChildId.orEmpty(),
-                    style = DsType.small13,
-                    color = colors.labelSecondary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
@@ -926,8 +928,8 @@ private fun WorkflowRow(
                 member.status?.let {
                     Text(
                         workflowStatusLabel(it) ?: it,
-                        style = DsType.caption11,
-                        color = colors.labelTertiary,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant,
                     )
                 }
             }
@@ -974,7 +976,6 @@ private fun ToolSetChangeRow(node: DeveloperMessageNode) {
         expanded = expanded,
         onToggle = { expanded = !expanded },
     ) {
-        Text(summary, style = DsType.small13, color = DsTheme.colors.labelSecondary)
+        Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
-

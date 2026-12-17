@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,10 +47,6 @@ import com.labteto.dshmobile.shared.resources.chat_state_stopped
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsColors
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import com.labteto.dshmobile.ui.theme.DshTheme
 
 /** How a disclosure row's subject is doing; drives the leading slot and the title shimmer. */
@@ -84,7 +81,7 @@ fun DisclosureRow(
     trailingText: String? = null,
     content: (@Composable () -> Unit)? = null,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
@@ -132,13 +129,12 @@ fun DisclosureRow(
             if (onToggle != null) {
                 val rotation by animateFloatAsState(
                     targetValue = if (expanded) 90f else 0f,
-                    animationSpec = DsAnimations.chevron,
                     label = "chevron",
                 )
                 Icon(
                     FeatherIcons.ChevronRight,
                     contentDescription = null,
-                    tint = if (hovered) colors.labelSecondary else colors.labelTertiary,
+                    tint = if (hovered) colors.onSurfaceVariant else colors.onSurfaceVariant,
                     modifier = Modifier
                         .size(14.dp)
                         .graphicsLayer { rotationZ = rotation },
@@ -160,7 +156,7 @@ fun DisclosureRow(
                     Icon(
                         icon,
                         contentDescription = null,
-                        tint = colors.labelSecondary,
+                        tint = colors.onSurfaceVariant,
                         modifier = Modifier.size(16.dp),
                     )
                 }
@@ -169,7 +165,7 @@ fun DisclosureRow(
                 else -> Unit
             }
             Spacer(Modifier.width(8.dp))
-            val titleModifier = if (running) Modifier.shimmer(runningBrush(colors)) else Modifier
+            val titleModifier = if (running) Modifier.shimmer(runningBrush(colors.onSurface)) else Modifier
             // With a summary, the title is capped at half the row and measured first, so the summary
             // gets everything the title does not use. Two weights of 1 gave the summary only half
             // however short the title was, and the figures it opens with ("2 of 5 done · 1 added")
@@ -177,20 +173,20 @@ fun DisclosureRow(
             val shareWithSummary = if (summary != null) Modifier.atMostHalfWidth() else Modifier.weight(1f, fill = false)
             Text(
                 title,
-                style = DsType.std14,
-                color = colors.labelSecondary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = shareWithSummary.then(titleModifier),
             )
             if (summary != null) {
                 Spacer(Modifier.width(6.dp))
-                TwoByTwoDots(colors.labelDimmed)
+                TwoByTwoDots(colors.onSurfaceVariant.copy(alpha = 0.38f))
                 Spacer(Modifier.width(6.dp))
                 Text(
                     summary,
-                    style = DsType.small13,
-                    color = colors.labelTertiary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
                     maxLines = summaryMaxLines,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
@@ -198,15 +194,15 @@ fun DisclosureRow(
             }
             if (trailingText != null) {
                 Spacer(Modifier.width(8.dp))
-                Text(trailingText, style = DsType.caption11, color = colors.labelCaption, maxLines = 1)
+                Text(trailingText, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1)
             }
         }
         // Every disclosure in the app routes through here — tool cards, compaction, workflows,
         // archived sessions, the todo dock — so animating this one place animates all of them.
         AnimatedVisibility(
             visible = expanded && content != null,
-            enter = expandVertically(DsAnimations.expand) + fadeIn(DsAnimations.fade),
-            exit = shrinkVertically(DsAnimations.expand) + fadeOut(DsAnimations.fade),
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
         ) {
             Column { content?.invoke() }
         }
@@ -227,8 +223,8 @@ private fun LeadingSlot(modifier: Modifier = Modifier, content: @Composable () -
 }
 
 /** Glare band used for the running-state shimmer sweep. */
-private fun runningBrush(colors: DsColors): Brush = Brush.linearGradient(
-    colors = listOf(Color.Transparent, colors.labelPrimary.copy(alpha = 0.30f), Color.Transparent),
+private fun runningBrush(color: Color): Brush = Brush.linearGradient(
+    colors = listOf(Color.Transparent, color.copy(alpha = 0.30f), Color.Transparent),
 )
 
 /** Tiny 2x2 dot grid used as a title/summary separator. */
@@ -275,8 +271,8 @@ private fun DisclosureRowPreview() {
             ) {
                 Text(
                     "Expanded body",
-                    style = DsType.small13,
-                    color = DsTheme.colors.labelTertiary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(4.dp),
                 )
             }

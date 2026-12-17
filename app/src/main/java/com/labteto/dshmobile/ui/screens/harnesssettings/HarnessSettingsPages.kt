@@ -1,15 +1,21 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.labteto.dshmobile.ui.screens.harnesssettings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +32,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.labteto.dshmobile.R
@@ -51,16 +58,8 @@ import com.labteto.dshmobile.core.settings.routeToggle
 import com.labteto.dshmobile.core.settings.settingsFields
 import com.labteto.dshmobile.core.settings.shellNamespace
 import com.labteto.dshmobile.models.ModelsRequest
-import com.labteto.dshmobile.ui.components.DsCard
-import com.labteto.dshmobile.ui.components.DsPill
-import com.labteto.dshmobile.ui.components.SectionHeader
-import com.labteto.dshmobile.ui.components.ToggleRow
-import com.labteto.dshmobile.ui.screens.main.FeatureProgress
 import com.labteto.dshmobile.ui.screens.main.technicalDisplay
 import com.labteto.dshmobile.ui.screens.models.ModelSetupViewModel
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
@@ -104,9 +103,17 @@ private fun KnownSection(
     val fields = remember(row) { settingsFields(row).associateBy { it.key } }
     val shown = keys.mapNotNull { fields[it] }
     if (shown.isEmpty()) return
-    DsCard(verticalArrangement = Arrangement.spacedBy(DsSpacing.comfortable)) {
-        shown.forEach { field ->
-            SettingsFieldControl(field, knownFieldText(ns, field.key) ?: fallbackFieldText(field), state, controller, hostLabel)
+    OutlinedCard(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            shown.forEach { field ->
+                SettingsFieldControl(field, knownFieldText(ns, field.key) ?: fallbackFieldText(field), state, controller, hostLabel)
+            }
         }
     }
 }
@@ -115,9 +122,17 @@ private fun KnownSection(
 private fun GenericBody(ns: String, state: HarnessSettingsState, controller: HarnessSettingsController, hostLabel: String) {
     val row = state.namespaces[ns] ?: return
     val fields = remember(row) { settingsFields(row) }
-    DsCard(verticalArrangement = Arrangement.spacedBy(DsSpacing.comfortable)) {
-        fields.forEach { field ->
-            SettingsFieldControl(field, knownFieldText(ns, field.key) ?: fallbackFieldText(field), state, controller, hostLabel)
+    OutlinedCard(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            fields.forEach { field ->
+                SettingsFieldControl(field, knownFieldText(ns, field.key) ?: fallbackFieldText(field), state, controller, hostLabel)
+            }
         }
     }
 }
@@ -126,20 +141,19 @@ private fun GenericBody(ns: String, state: HarnessSettingsState, controller: Har
 
 @Composable
 private fun WebSearchBody(state: HarnessSettingsState, controller: HarnessSettingsController, hostLabel: String) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val web = state.namespaces[SettingsNamespaces.WEB]
     val switchAvailable = web != null && WebSearchRules.switchAvailable(state.namespaces)
     val searchId = FieldId(SettingsNamespaces.WEB, "searchProvider")
     val fetchId = FieldId(SettingsNamespaces.WEB, "fetchProvider")
-    // While the selection is being written the page already reads as the one it is becoming.
     val inFlight = (state.writing[searchId] as? JsonPrimitive)?.contentOrNull
     val searchApi = switchAvailable &&
         (inFlight?.let { it == WebSearchRules.SEARCH_API } ?: WebSearchRules.usesSearchApi(web))
 
-    DsCard(verticalArrangement = Arrangement.spacedBy(DsSpacing.comfortable)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (switchAvailable && web != null) {
-            Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny)) {
-                ToggleRow(
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SettingsToggleRow(
                     label = stringResource(R.string.hs_f_search_api),
                     checked = searchApi,
                     hint = stringResource(R.string.hs_f_search_api_hint),
@@ -156,7 +170,6 @@ private fun WebSearchBody(state: HarnessSettingsState, controller: HarnessSettin
                         ),
                     )
                 }
-                // The switch is two fields; one reset clears whichever of them carries an override.
                 val providerKeys = listOf(searchId.key, fetchId.key)
                 OverrideLine(
                     label = stringResource(R.string.hs_f_search_api),
@@ -175,14 +188,26 @@ private fun WebSearchBody(state: HarnessSettingsState, controller: HarnessSettin
         if (!(searchApi && WebSearchRules.billsByChoice(fields.keys))) {
             WebSearchKey(searchApi, state, controller, hostLabel)
         }
-        WebSearchRules.sectionFieldKeys(searchApi).forEach { key ->
-            fields[key]?.let { field ->
-                SettingsFieldControl(field, knownFieldText(section, key) ?: fallbackFieldText(field), state, controller, hostLabel)
+        if (fields.isNotEmpty()) {
+            OutlinedCard(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    WebSearchRules.sectionFieldKeys(searchApi).forEach { key ->
+                        fields[key]?.let { field ->
+                            SettingsFieldControl(field, knownFieldText(section, key) ?: fallbackFieldText(field), state, controller, hostLabel)
+                        }
+                    }
+                }
             }
         }
-    }
-    if (controller.cleartext) {
-        Text(stringResource(R.string.models_cleartext_plate), style = DsType.small13, color = colors.warnLabel)
+        if (controller.cleartext) {
+            Text(stringResource(R.string.models_cleartext_plate), style = MaterialTheme.typography.bodySmall, color = scheme.tertiary)
+        }
     }
 }
 
@@ -193,9 +218,7 @@ private fun WebSearchKey(searchApi: Boolean, state: HarnessSettingsState, contro
     val ref = WebSearchRules.keyRef(section)
     val info = state.credentials[ref]
     val stored = info?.configured == true
-    // As on the Models screen: a key the harness cannot write (its environment's) is explained, not edited.
     val writable = info?.writable != false
-    // The default key is the one the DeepSeek model provider uses too; say so before it is replaced or removed.
     val others = remember(ref, state.namespaces) { WebSearchRules.otherUsersOf(ref, state.namespaces.values) }
     val sharedNote = if (others.isEmpty()) null
     else stringResource(R.string.hs_key_shared, technicalDisplay(others.joinToString(", ")))
@@ -228,23 +251,38 @@ private fun WebSearchKey(searchApi: Boolean, state: HarnessSettingsState, contro
 @Composable
 private fun SubagentsBody(state: HarnessSettingsState, controller: HarnessSettingsController, hostLabel: String) {
     if (SettingsNamespaces.SUBAGENT in state.namespaces) {
-        SectionHeader(stringResource(R.string.hs_sec_limits))
+        SectionTitle(stringResource(R.string.hs_sec_limits))
         KnownSection(SettingsNamespaces.SUBAGENT, listOf("maxDepth", "maxActiveSubagents"), state, controller, hostLabel)
     }
     if (SettingsNamespaces.SUBAGENT_MODELS in state.namespaces) {
-        SectionHeader(stringResource(R.string.hs_sec_models))
-        DsCard(verticalArrangement = Arrangement.spacedBy(DsSpacing.medium)) { ModelAllowlist(state, controller) }
+        SectionTitle(stringResource(R.string.hs_sec_models))
+        OutlinedCard(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                ModelAllowlist(state, controller)
+            }
+        }
     }
 }
 
-/**
- * The switch that lets an agent choose a model for each subagent, and the models it may choose from.
- * Changes are saved as they are made. The harness refuses an enabled list with nothing in it, so the
- * first model chosen after the switch is turned on writes both, and the last cannot be taken off.
- */
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(top = 4.dp).semantics { heading() },
+    )
+}
+
 @Composable
 private fun ModelAllowlist(state: HarnessSettingsState, controller: HarnessSettingsController) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val ns = SettingsNamespaces.SUBAGENT_MODELS
     val view = state.namespaces[ns]
     val enabledId = FieldId(ns, "enabled")
@@ -256,12 +294,9 @@ private fun ModelAllowlist(state: HarnessSettingsState, controller: HarnessSetti
     } else {
         modelSelectionEnabled(view)
     }
-    // The switch was turned on with nothing chosen yet: nothing is written until a model is picked.
     var armed by rememberSaveable { mutableStateOf(false) }
     var keepOne by remember { mutableStateOf(false) }
 
-    // The list follows the keys the harness holds, so it is read each time this page opens, and again
-    // when the Models page (where a key is added) closes over it. Never once per screen.
     val monitor = hiltViewModel<ModelSetupViewModel>().monitor
     val modelsRequest by monitor.request.collectAsStateWithLifecycle()
     var modelsOpened by remember { mutableStateOf(false) }
@@ -274,13 +309,11 @@ private fun ModelAllowlist(state: HarnessSettingsState, controller: HarnessSetti
         }
     }
 
-    // With nothing to choose from the switch cannot stay on (the harness refuses an enabled list
-    // with no model in it), so it says why instead of arming itself.
     val blocked = modelSwitchBlocked(state.catalog, routes, enabled)
     val listShown = (enabled || armed) && !blocked
     LaunchedEffect(blocked) { if (blocked) armed = false }
 
-    ToggleRow(
+    SettingsToggleRow(
         label = stringResource(R.string.hs_f_model_choice),
         checked = listShown,
         hint = stringResource(R.string.hs_f_model_choice_hint),
@@ -298,7 +331,6 @@ private fun ModelAllowlist(state: HarnessSettingsState, controller: HarnessSetti
             if (enabled) controller.write(ns, modelSelectionSwitchOps(false), mapOf(enabledId to JsonPrimitive(false)))
         }
     }
-    // The switch and the list are two fields; one reset clears whichever of them carries an override.
     val modelKeys = listOf(enabledId.key, allowedId.key)
     OverrideLine(
         label = stringResource(R.string.hs_f_model_choice),
@@ -319,30 +351,28 @@ private fun ModelAllowlist(state: HarnessSettingsState, controller: HarnessSetti
 
     Text(
         stringResource(R.string.hs_models_list_label),
-        style = DsType.std14Strong,
-        color = colors.labelPrimary,
+        style = MaterialTheme.typography.titleSmall,
+        color = scheme.onSurface,
         modifier = Modifier.semantics { heading() },
     )
     if (armed && routes.isEmpty() && state.catalog is CatalogState.Ready) {
-        Text(stringResource(R.string.hs_models_pick_one), style = DsType.small13, color = colors.warnLabel)
+        Text(stringResource(R.string.hs_models_pick_one), style = MaterialTheme.typography.bodySmall, color = scheme.tertiary)
     }
     if (keepOne) {
         Text(
             stringResource(R.string.hs_models_keep_one),
-            style = DsType.small13,
-            color = colors.warnLabel,
+            style = MaterialTheme.typography.bodySmall,
+            color = scheme.tertiary,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
     when (val list = modelListView(state.catalog, routes)) {
-        ModelListView.Loading -> FeatureProgress()
+        ModelListView.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
         ModelListView.Failed -> {
-            Text(stringResource(R.string.hs_models_load_failed), style = DsType.small13, color = colors.error)
+            Text(stringResource(R.string.hs_models_load_failed), style = MaterialTheme.typography.bodySmall, color = scheme.error)
             SettingsButton(stringResource(R.string.common_retry), controller::loadCatalog)
         }
         is ModelListView.NoModels -> {
-            // The harness answered and lists nothing: say why and where to fix it. Stored routes it no
-            // longer advertises stay below, so they can still be taken off.
             NoModelsNote { monitor.open(ModelsRequest.Connected) }
             ModelGroups(list.retired, enabled, armed, routes, state, controller, ns) { keepOne = it; if (!it) armed = false }
         }
@@ -356,14 +386,14 @@ private fun ModelAllowlist(state: HarnessSettingsState, controller: HarnessSetti
 private fun NoModelsNote(onOpenModels: () -> Unit) {
     Text(
         stringResource(R.string.hs_models_none_why),
-        style = DsType.small13,
-        color = DsTheme.colors.labelSecondary,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
     SettingsButton(stringResource(R.string.models_open), onOpenModels)
 }
 
-/** The models, grouped under their provider, each a checkbox. [onKeepOne] reports whether the last-model rule refused a tap. */
+/** The models, grouped under their provider, each a checkbox. */
 @Composable
 private fun ModelGroups(
     candidates: List<ModelCandidate>,
@@ -375,13 +405,13 @@ private fun ModelGroups(
     ns: String,
     onKeepOne: (Boolean) -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     candidates.groupBy { it.providerName }.forEach { (provider, models) ->
         Text(
             technicalDisplay(provider),
-            style = DsType.small13Strong,
-            color = colors.labelTertiary,
-            modifier = Modifier.padding(top = DsSpacing.small).semantics { heading() },
+            style = MaterialTheme.typography.labelLarge,
+            color = scheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp).semantics { heading() },
         )
         models.forEach { candidate ->
             ModelRow(candidate.modelName, candidate.selected, !candidate.available, state.writable) {
@@ -399,16 +429,17 @@ private fun ModelGroups(
 
 @Composable
 private fun ModelRow(name: String, selected: Boolean, retired: Boolean, writable: Boolean, onToggle: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = DsSpacing.touchTarget)
+            .heightIn(min = 48.dp)
             .toggleable(value = selected, enabled = writable, role = Role.Checkbox) { onToggle() },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(checked = selected, onCheckedChange = null, enabled = writable, colors = checkboxColors())
-        Spacer(Modifier.width(DsSpacing.medium))
-        Text(technicalDisplay(name), style = DsType.std14, color = DsTheme.colors.labelPrimary, modifier = Modifier.weight(1f))
-        if (retired) DsPill(stringResource(R.string.hs_models_retired), warn = true)
+        Checkbox(checked = selected, onCheckedChange = null, enabled = writable)
+        Spacer(Modifier.width(12.dp))
+        Text(technicalDisplay(name), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, modifier = Modifier.weight(1f))
+        if (retired) SettingsTag(stringResource(R.string.hs_models_retired), warn = true)
     }
 }

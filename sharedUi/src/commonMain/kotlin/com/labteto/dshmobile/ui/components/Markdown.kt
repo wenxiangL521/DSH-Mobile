@@ -22,7 +22,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
@@ -40,14 +43,13 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.labteto.dshmobile.ui.theme.DsColors
-import com.labteto.dshmobile.ui.theme.DsShapes
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.ui.platform.LocalDensity
@@ -62,8 +64,6 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import com.labteto.dshmobile.ui.theme.DshTheme
 import com.labteto.dshmobile.core.markdown.SyntaxToken
 import com.labteto.dshmobile.core.markdown.highlightCode
@@ -72,7 +72,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import org.jetbrains.compose.resources.stringResource
 import com.labteto.dshmobile.shared.resources.Res
 import com.labteto.dshmobile.shared.resources.tool_copy_code
-import com.labteto.dshmobile.ui.theme.Ds
 import com.labteto.dshmobile.core.markdown.safeHttpUrl
 import com.labteto.dshmobile.core.browser.findLocalWebLinks
 import com.labteto.dshmobile.core.browser.isLocalWebAddress
@@ -119,7 +118,8 @@ fun isFolderReference(path: String): Boolean {
  */
 @Composable
 fun MarkdownText(text: String, modifier: Modifier = Modifier, streamingCaret: Boolean = false) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
     // The parser lives in :core (pure JVM) so it is unit-testable and survives a renderer rewrite.
     // List items arrive one per block, so runs of them are regrouped here: the renderer needs the
     // whole list at once to number an ordered list and to keep the markers in one column.
@@ -135,19 +135,19 @@ fun MarkdownText(text: String, modifier: Modifier = Modifier, streamingCaret: Bo
                 is RenderBlock.Of -> when (val block = render.block) {
                 is MdBlock.Heading -> {
                     val style = when (block.level) {
-                        1 -> DsType.mdH1
-                        2 -> DsType.mdH2
-                        3 -> DsType.mdH3
-                        else -> DsType.mdH4
+                        1 -> typography.headlineSmall
+                        2 -> typography.titleLarge
+                        3 -> typography.titleMedium
+                        else -> typography.titleSmall
                     }
-                    InlineMarkdown(block.text, style.copy(color = colors.labelPrimary), Modifier.padding(top = 10.dp))
+                    InlineMarkdown(block.text, style.copy(color = scheme.onSurface), Modifier.padding(top = 10.dp))
                 }
                 // A paragraph's line breaks are kept, as the web client keeps them: a model that
                 // lists one file per line meant one file per line, and joining with a space made
                 // `README.md src` out of two separate names.
                 is MdBlock.Paragraph -> InlineMarkdown(
                     block.lines.joinToString("\n"),
-                    DsType.mdBody.copy(color = colors.labelPrimary),
+                    typography.bodyLarge.copy(color = scheme.onSurface),
                     Modifier.fillMaxWidth(),
                 )
                                 is MdBlock.Blockquote -> MdBlockquote(block)
@@ -182,7 +182,7 @@ fun MarkdownText(text: String, modifier: Modifier = Modifier, streamingCaret: Bo
  */
 @Composable
 fun StreamingCaret(modifier: Modifier = Modifier) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val transition = rememberInfiniteTransition(label = "streamingCaret")
     val alpha by transition.animateFloat(
         initialValue = 1f,
@@ -199,7 +199,7 @@ fun StreamingCaret(modifier: Modifier = Modifier) {
             .width(9.dp)
             .height(17.dp)
             .clip(RoundedCornerShape(2.dp))
-            .background(colors.accent.copy(alpha = alpha)),
+            .background(scheme.primary.copy(alpha = alpha)),
     )
 }
 
@@ -374,13 +374,13 @@ private fun parseInlineSegments(text: String): List<InlineSegment> {
 /** Renders one line of markdown with bold/italic/code/link spans. */
 @Composable
 private fun InlineMarkdown(text: String, style: TextStyle, modifier: Modifier = Modifier) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val codeStyle = style.copy(
-        fontFamily = DsType.codeFont,
-        color = colors.labelPrimary,
+        fontFamily = FontFamily.Monospace,
+        color = scheme.onSurface,
     )
-    val result = remember(text, style, codeStyle, colors) {
-        buildInlineContent(text, codeStyle, colors)
+    val result = remember(text, style, codeStyle, scheme) {
+        buildInlineContent(text, codeStyle, scheme)
     }
     val openFile = LocalFileOpener.current
     val openFolder = LocalFolderOpener.current
@@ -393,7 +393,7 @@ private fun InlineMarkdown(text: String, style: TextStyle, modifier: Modifier = 
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val maxPillWidth = screenWidth() * 0.7f
-    val pillStyle = remember(style) { style.copy(fontFamily = DsType.codeFont, fontSize = style.fontSize * 0.9f) }
+    val pillStyle = remember(style) { style.copy(fontFamily = FontFamily.Monospace, fontSize = style.fontSize * 0.9f) }
     val inlineContent = remember(result, pillStyle, density, maxPillWidth) {
         val lineHeight = style.lineHeight.takeIf { it.isSp }?.let { it.value } ?: (style.fontSize.value * 1.5f)
         result.getStringAnnotations("path", 0, result.length).withIndex().associate { (index, ann) ->
@@ -454,13 +454,13 @@ private fun InlineMarkdown(text: String, style: TextStyle, modifier: Modifier = 
 private fun buildInlineContent(
     text: String,
     codeStyle: TextStyle,
-    colors: DsColors,
+    scheme: ColorScheme,
 ): AnnotatedString {
     val builder = AnnotatedString.Builder()
     var pills = 0
     parseInlineSegments(text).forEach { segment ->
         when (segment) {
-            is InlineSegment.Plain -> builder.appendWithLocalLinks(segment.text, colors)
+            is InlineSegment.Plain -> builder.appendWithLocalLinks(segment.text, scheme)
             is InlineSegment.Bold -> builder.withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(segment.text) }
             is InlineSegment.Italic -> builder.withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(segment.text) }
             // In right-to-left prose a path or a command is isolated, so it keeps its own order
@@ -473,7 +473,7 @@ private fun buildInlineContent(
                 val shown = inlineCodeDisplay(segment.text, paragraph = text)
                 val mark = (shown.length - segment.text.length) / 2
                 append(shown.substring(0, mark))
-                appendWithLocalLinks(segment.text, colors)
+                appendWithLocalLinks(segment.text, scheme)
                 append(shown.substring(shown.length - mark))
             }
             is InlineSegment.Link -> {
@@ -487,7 +487,7 @@ private fun buildInlineContent(
                     builder.appendInlineContent(filePillId(pills++), segment.text.ifBlank { path })
                     builder.pop()
                 } else {
-                    builder.withStyle(SpanStyle(color = colors.accent)) { append(segment.text) }
+                    builder.withStyle(SpanStyle(color = scheme.primary)) { append(segment.text) }
                 }
                 builder.pop()
             }
@@ -502,7 +502,7 @@ private fun buildInlineContent(
  * Public addresses stay plain text, so a paragraph that only mentions one keeps its long-press
  * selection.
  */
-private fun AnnotatedString.Builder.appendWithLocalLinks(text: String, colors: DsColors) {
+private fun AnnotatedString.Builder.appendWithLocalLinks(text: String, scheme: ColorScheme) {
     val links = findLocalWebLinks(text)
     if (links.isEmpty()) {
         append(text)
@@ -512,7 +512,7 @@ private fun AnnotatedString.Builder.appendWithLocalLinks(text: String, colors: D
     links.forEach { link ->
         append(text.substring(at, link.start))
         pushStringAnnotation("url", link.url)
-        withStyle(SpanStyle(color = colors.accent, textDecoration = TextDecoration.Underline)) { append(link.url) }
+        withStyle(SpanStyle(color = scheme.primary, textDecoration = TextDecoration.Underline)) { append(link.url) }
         pop()
         at = link.end
     }
@@ -530,15 +530,15 @@ private fun openWorkspaceReference(path: String, openFile: (String) -> Unit, ope
 /** A workspace path drawn as a pill: file or folder icon, then the path, on a bordered block. */
 @Composable
 private fun FilePill(path: String, label: String, style: TextStyle) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val folder = isFolderReference(path)
     val openFile = LocalFileOpener.current
     val openFolder = LocalFolderOpener.current
     Row(
         Modifier
-            .clip(DsShapes.chip)
-            .background(colors.inlineCode)
-            .border(1.dp, colors.borderL1, DsShapes.chip)
+            .clip(MaterialTheme.shapes.small)
+            .background(scheme.surfaceContainerHigh)
+            .border(1.dp, scheme.outlineVariant, MaterialTheme.shapes.small)
             .clickable(role = Role.Button) { openWorkspaceReference(path, openFile, openFolder) }
             .padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -548,11 +548,11 @@ private fun FilePill(path: String, label: String, style: TextStyle) {
             if (folder) FeatherIcons.Folder else FeatherIcons.FileText,
             null,
             Modifier.size(13.dp),
-            tint = if (folder) colors.accent else colors.labelSecondary,
+            tint = if (folder) scheme.primary else scheme.onSurfaceVariant,
         )
         Text(
             label,
-            style = style.copy(fontFamily = DsType.codeFont, fontSize = style.fontSize * 0.9f, color = colors.labelPrimary),
+            style = style.copy(fontFamily = FontFamily.Monospace, fontSize = style.fontSize * 0.9f, color = scheme.onSurface),
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
@@ -564,7 +564,8 @@ private fun FilePill(path: String, label: String, style: TextStyle) {
 
 @Composable
 private fun MdListBlock(block: RenderBlock.ListRun) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
+    val bodyStyle = MaterialTheme.typography.bodyLarge
     Column(
         Modifier.fillMaxWidth().padding(start = 4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -588,28 +589,28 @@ private fun MdListBlock(block: RenderBlock.ListRun) {
                     item.checked != null -> {
                         Text(
                             if (done) "\u2611" else "\u2610",
-                            style = DsType.mdBody.copy(color = if (done) colors.success else colors.labelTertiary),
+                            style = bodyStyle.copy(color = if (done) scheme.tertiary else scheme.onSurfaceVariant),
                             modifier = Modifier.width(18.dp),
                         )
                     }
                     ordinal != null -> Text(
                         "$ordinal.",
-                        style = DsType.mdBody.copy(color = colors.labelSecondary),
+                        style = bodyStyle.copy(color = scheme.onSurfaceVariant),
                         textAlign = TextAlign.End,
                         modifier = Modifier.width(28.dp),
                     )
                     else -> Text(
                         "\u2022",
-                        style = DsType.mdBody.copy(color = colors.labelSecondary),
+                        style = bodyStyle.copy(color = scheme.onSurfaceVariant),
                         modifier = Modifier.width(18.dp),
                     )
                 }
                 Spacer(Modifier.width(6.dp))
                 // A finished task reads as done: struck through, not just ticked.
                 val style = if (done) {
-                    DsType.mdBody.copy(color = colors.labelTertiary, textDecoration = TextDecoration.LineThrough)
+                    bodyStyle.copy(color = scheme.onSurfaceVariant, textDecoration = TextDecoration.LineThrough)
                 } else {
-                    DsType.mdBody.copy(color = colors.labelPrimary)
+                    bodyStyle.copy(color = scheme.onSurface)
                 }
                 InlineMarkdown(item.text, style, Modifier.weight(1f))
             }
@@ -620,13 +621,13 @@ private fun MdListBlock(block: RenderBlock.ListRun) {
 /** A `---` rule: a hairline, inset to the text column so it does not touch the screen edges. */
 @Composable
 private fun HorizontalRuleLine() {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Spacer(
         Modifier
             .fillMaxWidth()
             .padding(vertical = 6.dp)
             .height(1.dp)
-            .background(colors.borderL2),
+            .background(scheme.outlineVariant),
     )
 }
 
@@ -639,7 +640,8 @@ private fun HorizontalRuleLine() {
  */
 @Composable
 private fun MdTableBlock(block: MdBlock.Table) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.large
     // Column widths follow the content instead of splitting evenly. Equal weights gave a one-digit
     // `#` column the same share as a prose column, so a table of numbers and text came out with a
     // wide empty first column and a cramped second. Weights here are proportional to the longest
@@ -648,10 +650,10 @@ private fun MdTableBlock(block: MdBlock.Table) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(DsShapes.block)
-            .border(1.dp, colors.borderL1, DsShapes.block),
+            .clip(shape)
+            .border(1.dp, scheme.outlineVariant, shape),
     ) {
-        Row(Modifier.fillMaxWidth().background(colors.codeBlockBanner)) {
+        Row(Modifier.fillMaxWidth().background(scheme.surfaceContainerHigh)) {
             block.header.forEachIndexed { index, cell ->
                 TableCell(
                     text = cell,
@@ -663,7 +665,7 @@ private fun MdTableBlock(block: MdBlock.Table) {
         }
         block.rows.forEachIndexed { rowIndex, row ->
             if (rowIndex > 0) {
-                Spacer(Modifier.fillMaxWidth().height(1.dp).background(colors.borderL1))
+                Spacer(Modifier.fillMaxWidth().height(1.dp).background(scheme.outlineVariant))
             }
             Row(Modifier.fillMaxWidth()) {
                 row.forEachIndexed { index, cell ->
@@ -709,7 +711,7 @@ private fun TableCell(
     header: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val textAlign = when (alignment) {
         MdBlock.Alignment.LEFT -> TextAlign.Start
         MdBlock.Alignment.CENTER -> TextAlign.Center
@@ -718,8 +720,8 @@ private fun TableCell(
     Box(modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
         // A header cell is emphasis, not a different size: at mdSmall a bigger weight on the
         // header would out-weigh the body text it is labelling.
-        val style = DsType.mdSmall.copy(
-            color = if (header) colors.labelPrimary else colors.labelSecondary,
+        val style = MaterialTheme.typography.bodyMedium.copy(
+            color = if (header) scheme.onSurface else scheme.onSurfaceVariant,
             fontWeight = if (header) FontWeight.Medium else FontWeight.Normal,
             textAlign = textAlign,
         )
@@ -729,19 +731,19 @@ private fun TableCell(
 
 @Composable
 private fun MdBlockquote(block: MdBlock.Blockquote) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 2.dp)) {
         Box(
             Modifier
                 .width(2.dp)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(1.dp))
-                .background(colors.citation),
+                .background(scheme.outline),
         )
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             block.lines.forEach { line ->
-                InlineMarkdown(line, DsType.mdSmall.copy(color = colors.labelTertiary), Modifier.fillMaxWidth())
+                InlineMarkdown(line, MaterialTheme.typography.bodyMedium.copy(color = scheme.onSurfaceVariant), Modifier.fillMaxWidth())
             }
         }
     }
@@ -750,7 +752,8 @@ private fun MdBlockquote(block: MdBlock.Blockquote) {
 /** Fenced code block with a sticky banner (lang · copy) and a mono pre. */
 @Composable
 private fun CodeBlock(lang: String?, code: String, modifier: Modifier = Modifier) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.medium
     val clipboard = LocalClipboardManager.current
     // The same sideways-scrolling block the tool cards use, left to right whatever the message's
     // language is. Its wrap switch sits in the banner, with the copy button.
@@ -760,43 +763,44 @@ private fun CodeBlock(lang: String?, code: String, modifier: Modifier = Modifier
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(DsShapes.code)
-            .background(colors.codeBlockBg)
-            .border(1.dp, colors.borderL1, DsShapes.code),
+            .clip(shape)
+            .background(scheme.surfaceContainerLow)
+            .border(1.dp, scheme.outlineVariant, shape),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colors.codeBlockBanner)
+                .background(scheme.surfaceContainerHigh)
                 .padding(start = 14.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 lang ?: stringResource(Res.string.tool_copy_code),
-                style = DsType.mono12,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                color = scheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             if (long) WrapToggle(wrap)
-            DsIconButton(
-                icon = DsIcons.ContentCopyFilled,
-                contentDescription = stringResource(Res.string.tool_copy_code),
-                onClick = { clipboard.setText(AnnotatedString(code)) },
-                iconSize = 15.dp,
-                tint = colors.labelTertiary,
-            )
+            IconButton(onClick = { clipboard.setText(AnnotatedString(code)) }) {
+                Icon(
+                    DsIcons.ContentCopyFilled,
+                    contentDescription = stringResource(Res.string.tool_copy_code),
+                    tint = scheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
         // Highlighting is resolved in the pure-JVM core lexer; this layer only maps its token
         // kinds to theme colors, so a merge that rewrites the renderer cannot break the tokenizer
         // and a theme change cannot break the lexer. The palette is scheme-aware now: the old fixed
         // light-theme tints were unreadable on the Ink canvas.
-        val highlighted = remember(code, lang, colors) { codeAnnotated(code, lang, colors) }
+        val highlighted = remember(code, lang, scheme) { codeAnnotated(code, lang, scheme) }
         CodeText(
             highlighted,
             blockId = blockId,
-            fadeColor = colors.codeBlockBg,
+            fadeColor = scheme.surfaceContainerLow,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             wrap = wrap,
             showToggle = false,
@@ -812,7 +816,7 @@ private fun CodeBlock(lang: String?, code: String, modifier: Modifier = Modifier
  * as ordinary code with no per-line layout of its own, and the lexer guarantees the concatenation
  * reproduces the input exactly.
  */
-private fun codeAnnotated(code: String, lang: String?, tint: com.labteto.dshmobile.ui.theme.DsColors): AnnotatedString {
+private fun codeAnnotated(code: String, lang: String?, tint: ColorScheme): AnnotatedString {
     if (!isHighlighted(lang)) return AnnotatedString(code)
     val builder = AnnotatedString.Builder()
     highlightCode(code, lang).forEachIndexed { index, line ->
@@ -820,15 +824,7 @@ private fun codeAnnotated(code: String, lang: String?, tint: com.labteto.dshmobi
         line.forEach { span ->
             // Syntax tints follow the scheme: the fixed light-theme palette the web client uses
             // was unreadable on the Ink canvas, so each role has a dark ramp.
-            val color = when (span.token) {
-                SyntaxToken.Comment -> tint.syntaxComment
-                SyntaxToken.String -> tint.syntaxString
-                SyntaxToken.Number -> tint.syntaxConstant
-                SyntaxToken.Keyword -> tint.syntaxKeyword
-                SyntaxToken.Function -> tint.syntaxFunction
-                SyntaxToken.Type -> tint.syntaxConstant
-                SyntaxToken.Plain -> null
-            }
+            val color = syntaxColor(span.token, tint)
             if (color == null) builder.append(span.text)
             else builder.withStyle(SpanStyle(color = color)) { append(span.text) }
         }

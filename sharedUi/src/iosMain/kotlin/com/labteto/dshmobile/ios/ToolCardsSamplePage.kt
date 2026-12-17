@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
@@ -47,7 +48,6 @@ import com.labteto.dshmobile.ui.screens.main.SystemLine
 import com.labteto.dshmobile.ui.screens.main.SystemLineRow
 import com.labteto.dshmobile.ui.screens.main.ToolFailure
 import com.labteto.dshmobile.ui.screens.main.ToolFailureLine
-import com.labteto.dshmobile.ui.theme.DsTheme
 import com.labteto.dshmobile.ui.theme.DshTheme
 import kotlinx.coroutines.delay
 
@@ -65,7 +65,7 @@ internal fun ToolCardsSamplePage(at: String, onShown: (String) -> Unit) {
         Column(
             Modifier
                 .fillMaxSize()
-                .background(DsTheme.colors.bgBase)
+                .background(MaterialTheme.colorScheme.background)
                 .safeDrawingPadding()
                 .verticalScroll(scroll)
                 .padding(horizontal = 16.dp, vertical = 12.dp),

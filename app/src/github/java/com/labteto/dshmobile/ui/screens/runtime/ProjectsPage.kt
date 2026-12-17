@@ -1,15 +1,20 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.labteto.dshmobile.ui.screens.runtime
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -17,10 +22,30 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,9 +56,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -46,39 +73,30 @@ import com.labteto.dshmobile.runtime.workspace.ProjectInfo
 import com.labteto.dshmobile.runtime.workspace.ProjectJob
 import com.labteto.dshmobile.runtime.workspace.ProjectList
 import com.labteto.dshmobile.runtime.workspace.ProjectOperations
-import com.labteto.dshmobile.ui.components.DsDialog
-import com.labteto.dshmobile.ui.components.DsFullScreenDialog
-import com.labteto.dshmobile.ui.components.DsIconButton
-import com.labteto.dshmobile.ui.components.DsMenu
-import com.labteto.dshmobile.ui.components.DsToastHost
-import com.labteto.dshmobile.ui.components.MenuItem
-import com.labteto.dshmobile.ui.components.inkFieldFrame
+import com.labteto.dshmobile.ui.components.FullScreenDialog
 import com.labteto.dshmobile.ui.components.relativeTime
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.components.rememberDsToast
-import com.labteto.dshmobile.ui.screens.connect.ConnectButtonVariant
-import com.labteto.dshmobile.ui.screens.connect.DsConnectButton
-import com.labteto.dshmobile.ui.screens.main.ConfirmDialog
-import com.labteto.dshmobile.ui.screens.main.dialogTextFieldColors
 import com.labteto.dshmobile.ui.screens.main.preview.formatBytes
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.launch
 
 /**
  * The built-in harness's projects: what is on the phone, how big, when it last changed, and
  * everything to do with one (start a session, open it in Files, share it as a zip, save a copy,
  * rename, delete), plus the four ways to start a new one.
+ *
+ * Standard Material 3 structure: a TopAppBar, one Card of start actions, the active job card, and
+ * one Card of project ListItems whose overflow opens an M3 DropdownMenu.
  */
 @Composable
 internal fun ProjectsPage(operations: ProjectOperations, onClose: () -> Unit) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     val haptics = rememberDsHaptics()
-    val toast = rememberDsToast()
+    val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    fun notify(message: String) {
+        scope.launch { snackbar.showSnackbar(message) }
+    }
     val page = rememberPageVisibility(onClose)
     val projects by operations.projects.collectAsStateWithLifecycle()
     val job by operations.job.collectAsStateWithLifecycle()
@@ -92,116 +110,124 @@ internal fun ProjectsPage(operations: ProjectOperations, onClose: () -> Unit) {
     val onBuiltIn = operations.onBuiltIn()
     val starters = rememberProjectStarters(operations, open = false, onStarted = {})
 
-    DsFullScreenDialog(onDismissRequest = page::hide, visibleState = page.state, onWindowReady = page::show) {
-        Box(Modifier.weight(1f)) {
-            Column(Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = DsSpacing.small, vertical = DsSpacing.xsmall),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    DsIconButton(
-                        icon = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.common_back),
-                        onClick = page::hide,
-                        tint = colors.labelPrimary,
-                    )
-                    Spacer(Modifier.width(DsSpacing.small))
-                    Text(
-                        stringResource(R.string.projects_title),
-                        style = DsType.large20,
-                        color = colors.labelPrimary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).semantics { heading() },
-                    )
-                }
-                Column(
-                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = DsSpacing.comfortable),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Column(
-                        Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(bottom = DsSpacing.large),
-                        verticalArrangement = Arrangement.spacedBy(DsSpacing.comfortable),
-                    ) {
+    FullScreenDialog(
+        onDismissRequest = page::hide,
+        containerColor = colors.background,
+        visibleState = page.state,
+        onWindowReady = page::show,
+    ) {
+        Scaffold(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            containerColor = colors.background,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            topBar = {
+                TopAppBar(
+                    title = {
                         Text(
-                            stringResource(R.string.projects_intro, isolated(stringResource(R.string.app_name))),
-                            style = DsType.std14,
-                            color = colors.labelSecondary,
+                            stringResource(R.string.projects_title),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                        ProjectStartButtons(starters)
-                        job?.let { current ->
-                            Section(jobTitle(current)) {
-                                Column(Modifier.padding(vertical = DsSpacing.small), verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
-                                    ProjectJobBody(current)
-                                    ButtonRow {
-                                        if (current is ProjectJob.Running) {
-                                            DsConnectButton(stringResource(R.string.common_cancel), onClick = {
-                                                haptics.tap()
-                                                operations.cancel()
-                                            }, variant = ConnectButtonVariant.Outline)
-                                        } else {
-                                            if (current is ProjectJob.Done && current.shareUri != null) {
-                                                DsConnectButton(stringResource(R.string.projects_job_share), onClick = {
-                                                    shareZip(context, current.shareUri, current.name)
-                                                }, variant = ConnectButtonVariant.Outline)
-                                            }
-                                            DsConnectButton(stringResource(R.string.common_ok), onClick = {
-                                                haptics.tap()
-                                                operations.dismiss()
-                                            }, variant = ConnectButtonVariant.Ghost)
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = page::hide) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                        }
+                    },
+                    windowInsets = WindowInsets(0, 0, 0, 0),
+                )
+            },
+            snackbarHost = { SnackbarHost(snackbar) },
+        ) { innerPadding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Column(
+                    Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(top = 8.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.projects_intro, isolated(stringResource(R.string.app_name))),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                    )
+                    ProjectStartButtons(starters)
+                    job?.let { current ->
+                        RuntimeSection(jobTitle(current)) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                ProjectJobBody(current)
+                                FlowButtons {
+                                    if (current is ProjectJob.Running) {
+                                        OutlinedButton(onClick = {
+                                            haptics.tap()
+                                            operations.cancel()
+                                        }) { Text(stringResource(R.string.common_cancel)) }
+                                    } else {
+                                        if (current is ProjectJob.Done && current.shareUri != null) {
+                                            OutlinedButton(onClick = {
+                                                shareZip(context, current.shareUri, current.name)
+                                            }) { Text(stringResource(R.string.projects_job_share)) }
                                         }
+                                        TextButton(onClick = {
+                                            haptics.tap()
+                                            operations.dismiss()
+                                        }) { Text(stringResource(R.string.common_ok)) }
                                     }
                                 }
                             }
                         }
-                        val total = operations.totalBytes()
-                        Section(
-                            if (projects.isEmpty()) {
-                                stringResource(R.string.projects_section_list)
-                            } else {
-                                pluralStringResource(R.plurals.projects_count, projects.size, projects.size) + " · " +
-                                    (total?.let { stringResource(R.string.projects_space_used, isolated(formatBytes(it))) } ?: stringResource(R.string.projects_counting))
-                            },
-                        ) {
-                            if (projects.isEmpty()) {
-                                Text(
-                                    stringResource(R.string.projects_empty),
-                                    style = DsType.std14,
-                                    color = colors.labelSecondary,
-                                    modifier = Modifier.padding(vertical = DsSpacing.medium),
-                                )
-                            }
-                            projects.forEach { project ->
-                                ProjectRow(
-                                    project = project,
-                                    onBuiltIn = onBuiltIn,
-                                    onSession = {
-                                        scope.launch {
-                                            if (operations.openSession(project.guestPath)) {
-                                                haptics.confirm()
-                                                page.hide()
-                                            }
+                    }
+                    val total = operations.totalBytes()
+                    RuntimeSection(
+                        if (projects.isEmpty()) {
+                            stringResource(R.string.projects_section_list)
+                        } else {
+                            pluralStringResource(R.plurals.projects_count, projects.size, projects.size) + " · " +
+                                (total?.let { stringResource(R.string.projects_space_used, isolated(formatBytes(it))) } ?: stringResource(R.string.projects_counting))
+                        },
+                    ) {
+                        if (projects.isEmpty()) {
+                            Text(
+                                stringResource(R.string.projects_empty),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurfaceVariant,
+                                modifier = Modifier.padding(16.dp),
+                            )
+                        }
+                        projects.forEachIndexed { index, project ->
+                            if (index > 0) HorizontalDivider()
+                            ProjectRow(
+                                project = project,
+                                onBuiltIn = onBuiltIn,
+                                onSession = {
+                                    scope.launch {
+                                        if (operations.openSession(project.guestPath)) {
+                                            haptics.confirm()
+                                            page.hide()
                                         }
-                                    },
-                                    onFiles = { if (!openInFiles(context, project.documentId)) toast.second(noFiles) },
-                                    onShare = { exporting = project.name to false },
-                                    onSave = { exporting = project.name to true },
-                                    onRename = { renaming = project.name },
-                                    onDelete = { deleting = project.name },
-                                )
-                            }
-                            Spacer(Modifier.padding(bottom = DsSpacing.xsmall))
+                                    }
+                                },
+                                onFiles = { if (!openInFiles(context, project.documentId)) notify(noFiles) },
+                                onShare = { exporting = project.name to false },
+                                onSave = { exporting = project.name to true },
+                                onRename = { renaming = project.name },
+                                onDelete = { deleting = project.name },
+                            )
                         }
-                        ButtonRow {
-                            DsConnectButton(stringResource(R.string.projects_open_files), onClick = {
-                                haptics.tap()
-                                if (!openInFiles(context)) toast.second(noFiles)
-                            }, variant = ConnectButtonVariant.Outline)
-                        }
+                    }
+                    FlowButtons {
+                        OutlinedButton(onClick = {
+                            haptics.tap()
+                            if (!openInFiles(context)) notify(noFiles)
+                        }) { Text(stringResource(R.string.projects_open_files)) }
                     }
                 }
             }
-            DsToastHost(toast, modifier = Modifier.fillMaxWidth())
         }
     }
 
@@ -211,15 +237,14 @@ internal fun ProjectsPage(operations: ProjectOperations, onClose: () -> Unit) {
     renaming?.let { name ->
         RenameProjectDialog(operations, name, onDismiss = { renaming = null }, onResult = { message ->
             renaming = null
-            message?.let { toast.second(it) }
+            message?.let { notify(it) }
         }, inUse = inUse, failed = failed)
     }
     deleting?.let { name ->
-        ConfirmDialog(
+        RuntimeAlertDialog(
             title = stringResource(R.string.projects_delete_title, name),
-            body = stringResource(R.string.projects_delete_body),
-            confirmLabel = stringResource(R.string.common_delete),
-            onDismiss = { deleting = null },
+            onDismissRequest = { deleting = null },
+            confirmText = stringResource(R.string.common_delete),
             onConfirm = {
                 deleting = null
                 scope.launch {
@@ -227,34 +252,75 @@ internal fun ProjectsPage(operations: ProjectOperations, onClose: () -> Unit) {
                         ProjectOperations.ChangeResult.Done -> haptics.confirm()
                         ProjectOperations.ChangeResult.InUse -> {
                             haptics.reject()
-                            toast.second(inUse)
+                            notify(inUse)
                         }
                         else -> {
                             haptics.reject()
-                            toast.second(failed)
+                            notify(failed)
                         }
                     }
                 }
             },
-        )
+            dismissText = stringResource(R.string.common_cancel),
+            danger = true,
+        ) {
+            Text(
+                stringResource(R.string.projects_delete_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
-/** The four ways to start a project. */
-@OptIn(ExperimentalLayoutApi::class)
+/** The four ways to start a project, as Material 3 ListItems in one Card. */
 @Composable
 internal fun ProjectStartButtons(starters: ProjectStarters) {
-    Section(stringResource(R.string.projects_start_header)) {
-        StartRow(stringResource(R.string.projects_new_empty), stringResource(R.string.projects_new_empty_hint)) { starters.request(ProjectStart.EMPTY) }
-        StartRow(stringResource(R.string.projects_clone), stringResource(R.string.projects_clone_hint)) { starters.request(ProjectStart.CLONE) }
-        StartRow(stringResource(R.string.projects_import_folder), stringResource(R.string.projects_import_folder_hint)) { starters.request(ProjectStart.FOLDER) }
-        StartRow(stringResource(R.string.projects_import_zip), stringResource(R.string.projects_import_zip_hint)) { starters.request(ProjectStart.ZIP) }
+    RuntimeSection(stringResource(R.string.projects_start_header)) {
+        StartRow(
+            title = stringResource(R.string.projects_new_empty),
+            hint = stringResource(R.string.projects_new_empty_hint),
+            icon = Icons.Outlined.Add,
+        ) { starters.request(ProjectStart.EMPTY) }
+        StartRow(
+            title = stringResource(R.string.projects_clone),
+            hint = stringResource(R.string.projects_clone_hint),
+            icon = Icons.Outlined.ContentCopy,
+        ) { starters.request(ProjectStart.CLONE) }
+        StartRow(
+            title = stringResource(R.string.projects_import_folder),
+            hint = stringResource(R.string.projects_import_folder_hint),
+            icon = Icons.Outlined.FolderOpen,
+        ) { starters.request(ProjectStart.FOLDER) }
+        StartRow(
+            title = stringResource(R.string.projects_import_zip),
+            hint = stringResource(R.string.projects_import_zip_hint),
+            icon = Icons.Outlined.Description,
+        ) { starters.request(ProjectStart.ZIP) }
     }
 }
 
 @Composable
-private fun StartRow(title: String, hint: String, onClick: () -> Unit) {
-    com.labteto.dshmobile.ui.screens.main.SheetRow(title = title, subtitle = hint, onClick = onClick)
+private fun StartRow(
+    title: String,
+    hint: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit,
+) {
+    ListItem(
+        headlineContent = { Text(title, style = MaterialTheme.typography.bodyLarge) },
+        supportingContent = { Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        leadingContent = { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        trailingContent = {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
+    )
 }
 
 @Composable
@@ -268,43 +334,88 @@ private fun ProjectRow(
     onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val size = project.sizeBytes?.let { isolated(formatBytes(it)) } ?: stringResource(R.string.projects_counting)
     val changed = relativeTime(project.lastChange)
     val more = stringResource(R.string.projects_more_for, project.name)
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = DsSpacing.xsmall),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(project.name, style = DsType.std14Strong, color = colors.labelPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    var menuOpen by remember { mutableStateOf(false) }
+    ListItem(
+        headlineContent = {
+            Text(
+                project.name,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        supportingContent = {
             Text(
                 stringResource(R.string.projects_row_detail, size, changed),
-                style = DsType.small13,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-        }
-        DsMenu(
-            anchor = {
-                Icon(
-                    Icons.Filled.MoreVert,
-                    contentDescription = null,
-                    tint = colors.labelSecondary,
+        },
+        trailingContent = {
+            Box {
+                IconButton(
+                    onClick = { menuOpen = true },
                     modifier = Modifier.semantics { contentDescription = more },
-                )
-            },
-            items = buildList {
-                if (onBuiltIn) add(MenuItem(stringResource(R.string.projects_action_session), onClick = onSession))
-                add(MenuItem(stringResource(R.string.projects_open_files), onClick = onFiles))
-                add(MenuItem(stringResource(R.string.projects_action_share_zip), onClick = onShare))
-                add(MenuItem(stringResource(R.string.projects_action_save_copy), onClick = onSave))
-                add(MenuItem(stringResource(R.string.common_rename), onClick = onRename))
-                add(MenuItem(stringResource(R.string.common_delete), danger = true, onClick = onDelete))
-            },
-        )
-    }
+                ) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = null, tint = colors.onSurfaceVariant)
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    if (onBuiltIn) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.projects_action_session)) },
+                            onClick = {
+                                menuOpen = false
+                                onSession()
+                            },
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.projects_open_files)) },
+                        onClick = {
+                            menuOpen = false
+                            onFiles()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.projects_action_share_zip)) },
+                        onClick = {
+                            menuOpen = false
+                            onShare()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.projects_action_save_copy)) },
+                        onClick = {
+                            menuOpen = false
+                            onSave()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.common_rename)) },
+                        onClick = {
+                            menuOpen = false
+                            onRename()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.common_delete), color = colors.error) },
+                        onClick = {
+                            menuOpen = false
+                            onDelete()
+                        },
+                    )
+                }
+            }
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.heightIn(min = 64.dp),
+    )
 }
 
 @Composable
@@ -316,69 +427,68 @@ private fun RenameProjectDialog(
     inUse: String,
     failed: String,
 ) {
-    val colors = DsTheme.colors
     val haptics = rememberDsHaptics()
     val scope = rememberCoroutineScope()
     var name by rememberSaveable { mutableStateOf(current) }
     var problem by remember { mutableStateOf<ProjectList.NameProblem?>(null) }
-    DsDialog(
-        title = stringResource(R.string.projects_rename_title), onDismiss = onDismiss,
-        body = {
-            TextField(
-                value = name,
-                onValueChange = {
-                    name = it
-                    problem = null
-                },
-                modifier = Modifier.fillMaxWidth().inkFieldFrame(),
-                singleLine = true,
-                label = { Text(stringResource(R.string.projects_name_label), style = DsType.std14) },
-                isError = problem != null,
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
-                colors = dialogTextFieldColors(),
-                shape = DsShapes.control,
-            )
-            problem?.let { Text(nameProblemText(it), style = DsType.small13, color = colors.error) }
-            Text(stringResource(R.string.projects_rename_note), style = DsType.small13, color = colors.labelSecondary)
-        },
-        actions = {
-            DialogButtons(
-                confirm = stringResource(R.string.common_save),
-                enabled = name.isNotBlank(),
-                onDismiss = onDismiss,
-                onConfirm = {
-                    scope.launch {
-                        when (val r = operations.rename(current, name)) {
-                            ProjectOperations.ChangeResult.Done -> {
-                                haptics.confirm()
-                                onResult(null)
-                            }
-                            is ProjectOperations.ChangeResult.Problem -> {
-                                haptics.reject()
-                                problem = r.problem
-                            }
-                            ProjectOperations.ChangeResult.InUse -> {
-                                haptics.reject()
-                                onResult(inUse)
-                            }
-                            ProjectOperations.ChangeResult.Failed -> {
-                                haptics.reject()
-                                onResult(failed)
-                            }
-                        }
+    val problemText: @Composable () -> Unit = {
+        problem?.let { Text(nameProblemText(it)) }
+    }
+    RuntimeAlertDialog(
+        title = stringResource(R.string.projects_rename_title),
+        onDismissRequest = onDismiss,
+        confirmText = stringResource(R.string.common_save),
+        confirmEnabled = name.isNotBlank(),
+        onConfirm = {
+            scope.launch {
+                when (val r = operations.rename(current, name)) {
+                    ProjectOperations.ChangeResult.Done -> {
+                        haptics.confirm()
+                        onResult(null)
                     }
-                },
-            )
+                    is ProjectOperations.ChangeResult.Problem -> {
+                        haptics.reject()
+                        problem = r.problem
+                    }
+                    ProjectOperations.ChangeResult.InUse -> {
+                        haptics.reject()
+                        onResult(inUse)
+                    }
+                    ProjectOperations.ChangeResult.Failed -> {
+                        haptics.reject()
+                        onResult(failed)
+                    }
+                }
+            }
         },
-    )
+        dismissText = stringResource(R.string.common_cancel),
+    ) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = {
+                name = it
+                problem = null
+            },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text(stringResource(R.string.projects_name_label)) },
+            isError = problem != null,
+            supportingText = if (problem != null) problemText else null,
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
+        )
+        Text(
+            stringResource(R.string.projects_rename_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ButtonRow(content: @Composable () -> Unit) {
+private fun FlowButtons(content: @Composable () -> Unit) {
     FlowRow(
-        modifier = Modifier.fillMaxWidth().padding(vertical = DsSpacing.xsmall),
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) { content() }
 }

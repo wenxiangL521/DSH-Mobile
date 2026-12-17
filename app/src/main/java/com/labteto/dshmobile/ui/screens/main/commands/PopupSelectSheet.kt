@@ -1,6 +1,6 @@
 package com.labteto.dshmobile.ui.screens.main.commands
 
-import com.labteto.dshmobile.ui.components.clickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,8 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,21 +29,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.R
-import com.labteto.dshmobile.ui.components.DsBottomSheet
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonVariant
-import com.labteto.dshmobile.ui.components.DsCard
 import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.components.DsSearchField
 import com.labteto.dshmobile.ui.screens.main.GlyphTile
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
+import com.labteto.dshmobile.ui.screens.main.MainModalSheet
+import com.labteto.dshmobile.ui.screens.main.MainSheetSearch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -61,39 +58,21 @@ internal fun UiText.resolve(): String = when (this) {
     }
 }
 
-/** What a failed load or pick shows: the decoration's own wording, or the exception's message. */
 private fun Exception.uiText(): UiText = (this as? CommandUiException)?.text ?: (message ?: toString()).ui()
 
-/** The local search matches what a row says, as upstream's `filterOptions` does: label and detail. */
 private fun SelectOption.matches(query: String): Boolean =
     listOfNotNull(label, detail).any { (it as? UiText.Literal)?.text?.lowercase()?.contains(query) == true }
 
-/**
- * The shared popup-select shell: the phone's version of ui-commands' `PopupSelectController`
- * plus its overlay.
- *
- * One sheet serves every decoration. It loads the first step's rows through the spec, filters
- * them against a local search, and on a pick either closes (the step returned nothing) or shows
- * the next step. A step may carry its own loader, which replaces it when the data lands — that is
- * how rewind's mode step first shows "checking…" and then offers the file restore. Failures are
- * shown in place with a retry, never as a toast the user has to chase.
- *
- * The rows are the Ink sheet row: a bordered glyph, the option, its explanation under it, and the
- * badge (a candidate's time) in monospace at the trailing edge; hairlines keep a long list legible.
- */
+/** The shared popup-select shell built on the Material 3 modal sheet. */
 @Composable
 internal fun PopupSelectSheet(
     command: String,
     spec: CommandUiSpec.PopupSelect,
     context: CommandContext,
-    /**
-     * Opens on this step rather than on the spec's own list, for a flow entered from somewhere
-     * that has already made the first pick, as holding a message makes rewind's.
-     */
     initialStep: SelectStep? = null,
     onDismiss: () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     var step by remember { mutableStateOf(initialStep) }
     var options by remember { mutableStateOf<List<SelectOption>>(emptyList()) }
@@ -102,10 +81,8 @@ internal fun PopupSelectSheet(
     var submitting by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<UiText?>(null) }
     var search by remember { mutableStateOf("") }
-    // Bumped by Retry, which restarts whichever load the open step owns.
     var revision by remember { mutableIntStateOf(0) }
 
-    // First step: the spec's own options.
     LaunchedEffect(revision) {
         if (step != null) return@LaunchedEffect
         loading = true; error = null
@@ -119,7 +96,6 @@ internal fun PopupSelectSheet(
             loading = false
         }
     }
-    // Later steps: rows are immediate; a loader, when present, swaps the step once it settles.
     LaunchedEffect(step, revision) {
         val current = step ?: return@LaunchedEffect
         options = current.options; note = current.note; search = ""
@@ -137,12 +113,9 @@ internal fun PopupSelectSheet(
         }
     }
 
-    // Single flight, as upstream's controller: the caller sets [submitting] before launching, so a
-    // second tap landing before this coroutine starts cannot run a pick — a rewind — twice.
     suspend fun pick(option: SelectOption) {
         error = null
         try {
-            // A step that answers null is done. It must not fall back to the first step's handler.
             val current = step
             val next = if (current != null) current.onSelect(option) else spec.onSelect(option, context)
             if (next == null) onDismiss() else step = next
@@ -162,64 +135,61 @@ internal fun PopupSelectSheet(
     }
     val scope = rememberCoroutineScope()
 
-    DsBottomSheet(
+    MainModalSheet(
         title = title,
         onDismiss = {
             haptics.tap()
             onDismiss()
         },
     ) {
-        if (step == null && options.size > 8) DsSearchField(search, { search = it }, stringResource(R.string.common_search))
+        if (step == null && options.size > 8) MainSheetSearch(search, { search = it }, stringResource(R.string.common_search))
         if (loading || submitting) {
-            LinearProgressIndicator(Modifier.fillMaxWidth(), color = colors.accent, trackColor = colors.borderL1)
+            LinearProgressIndicator(Modifier.fillMaxWidth())
         }
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             note?.let {
                 Text(
                     it.resolve(),
-                    style = DsType.small13,
-                    color = colors.labelSecondary,
-                    modifier = Modifier.padding(start = DsSpacing.tiny, top = DsSpacing.tiny),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, top = 4.dp),
                 )
             }
             error?.let { message ->
-                DsCard {
-                    Text(message.resolve(), style = DsType.small13, color = colors.error)
-                    DsButton(
-                        stringResource(R.string.common_retry),
-                        {
-                            error = null
-                            revision++
-                        },
-                        variant = DsButtonVariant.Outline,
-                    )
+                Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(message.resolve(), style = MaterialTheme.typography.bodyMedium, color = scheme.error)
+                        OutlinedButton(onClick = { error = null; revision++ }) {
+                            Text(stringResource(R.string.common_retry))
+                        }
+                    }
                 }
             }
             if (!loading && error == null && visible.isEmpty()) {
                 val empty = spec.empty.takeIf { step == null && search.isBlank() }
                 Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = DsSpacing.medium),
+                    Modifier.fillMaxWidth().padding(vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     GlyphTile(FeatherIcons.Info)
                     Text(
                         empty?.resolve() ?: stringResource(R.string.command_popup_no_matches),
-                        style = DsType.small13,
-                        color = colors.labelTertiary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurfaceVariant,
                     )
                 }
             }
             visible.forEachIndexed { index, option ->
                 val clickable = option.enabled && !submitting
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = DsSpacing.touchTarget)
-                        .clip(DsShapes.row)
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clip(MaterialTheme.shapes.small)
                         .then(
                             if (clickable) {
                                 Modifier.clickable {
@@ -233,31 +203,36 @@ internal fun PopupSelectSheet(
                                 Modifier
                             },
                         )
-                        .padding(horizontal = DsSpacing.tiny, vertical = DsSpacing.small),
+                        .padding(horizontal = 4.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     GlyphTile(FeatherIcons.Terminal)
                     Column(Modifier.weight(1f)) {
                         Text(
                             option.label.resolve(),
-                            style = DsType.std14Strong,
-                            color = if (clickable) colors.labelPrimary else colors.labelTertiary,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (clickable) scheme.onSurface else scheme.onSurfaceVariant,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                         option.detail?.let {
-                            Text(it.resolve(), style = DsType.caption11, color = colors.labelTertiary)
+                            Text(it.resolve(), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
                         }
                     }
                     option.badge?.let {
-                        Spacer(Modifier.width(DsSpacing.xsmall))
-                        Text(it, style = DsType.mono12, color = colors.labelCaption, maxLines = 1)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace),
+                            color = scheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
                     }
                 }
                 if (index != visible.lastIndex) {
                     HorizontalDivider(
-                        color = colors.borderL1,
+                        color = scheme.outlineVariant,
                         modifier = Modifier.padding(start = 40.dp),
                     )
                 }

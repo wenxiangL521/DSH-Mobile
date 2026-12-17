@@ -2,10 +2,7 @@ package com.labteto.dshmobile.ui.screens.settings
 
 import android.content.Intent
 import android.provider.Settings
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import com.labteto.dshmobile.ui.components.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,14 +13,16 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -38,40 +37,63 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.labteto.dshmobile.R
-import com.labteto.dshmobile.ui.components.AndroidHapticPlayer
-import com.labteto.dshmobile.ui.components.DsHaptics
-import com.labteto.dshmobile.ui.components.DsSegment
-import com.labteto.dshmobile.ui.components.DsSegmented
 import com.labteto.dshmobile.ui.components.HapticEngine
+import com.labteto.dshmobile.ui.components.HapticEvent
+import com.labteto.dshmobile.ui.components.HapticPlayer
 import com.labteto.dshmobile.ui.components.HapticTier
-import com.labteto.dshmobile.ui.components.rememberDsHaptics
+import com.labteto.dshmobile.ui.components.LocalHapticPlatform
 import com.labteto.dshmobile.ui.components.rememberHapticTicker
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import com.labteto.dshmobile.ui.theme.HapticStrength
+import com.labteto.dshmobile.ui.theme.LocalHapticStrength
+import com.labteto.dshmobile.ui.theme.LocalHapticsEnabled
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /**
- * What sits under the haptics switch in Appearance: how strong the effects are, a row of buttons
- * that play each effect so the choice can be felt straight away, and a small wheel that ticks the
- * way the app's pickers and drag handles do.
- *
- * It also says why nothing may be felt. A phone with Touch feedback turned off in its own settings
- * silences every app, and an app that does not say so just looks broken, so that case gets a
- * notice and a button to the sound settings. A phone with no vibration motor is stated plainly.
+ * Small bridge from the app's functional haptic platform to the few events this panel previews.
+ * It uses the platform player directly so the settings page does not depend on the legacy UI
+ * wrappers.
+ */
+private class SettingsHaptics(
+    private val player: HapticPlayer,
+    private val enabled: Boolean,
+    private val strength: HapticStrength,
+) {
+    fun tap() = play(HapticEvent.Tap)
+    fun toggle(on: Boolean) = play(if (on) HapticEvent.ToggleOn else HapticEvent.ToggleOff)
+    fun confirm() = play(HapticEvent.Confirm)
+    fun reject() = play(HapticEvent.Reject)
+    fun attention() = play(HapticEvent.Attention)
+    fun longPress() = play(HapticEvent.LongPress)
+
+    private fun play(event: HapticEvent) {
+        if (!enabled) return
+        runCatching { player.play(event, strength, 1f) }
+    }
+}
+
+@Composable
+private fun rememberSettingsHaptics(): SettingsHaptics {
+    val player = LocalHapticPlatform.current.rememberPlayer()
+    val enabled = LocalHapticsEnabled.current
+    val strength = LocalHapticStrength.current
+    return remember(player, enabled, strength) { SettingsHaptics(player, enabled, strength) }
+}
+
+/**
+ * What sits under the haptics switch: how strong the effects are, a row of chips that play each
+ * effect so the choice can be felt straight away, and a small wheel that ticks like the app's
+ * pickers. It also says why nothing may be felt when the phone has touch feedback off or has no
+ * vibration motor.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -79,51 +101,41 @@ internal fun HapticsPanel(
     strength: HapticStrength,
     onStrength: (HapticStrength) -> Unit,
 ) {
-    val colors = DsTheme.colors
     val context = LocalContext.current
-    val view = LocalView.current
-    val haptics = rememberDsHaptics()
+    val haptics = rememberSettingsHaptics()
+    val previewPlayer = LocalHapticPlatform.current.rememberPlayer()
     val engine = remember { HapticEngine.get(context) }
     // Read again on every return to the screen: the way to fix this is in the system settings.
     var touchFeedbackOn by remember { mutableStateOf(engine.systemTouchFeedbackOn()) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { touchFeedbackOn = engine.systemTouchFeedbackOn() }
     var switchOn by remember { mutableStateOf(false) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
-        Text(
-            stringResource(R.string.haptics_strength),
-            style = DsType.label12,
-            color = colors.labelTertiary,
-            modifier = Modifier.padding(top = DsSpacing.small),
-        )
-        DsSegmented(
-            segments = listOf(
-                DsSegment(HapticStrength.Light.key, stringResource(R.string.haptics_strength_light)),
-                DsSegment(HapticStrength.Normal.key, stringResource(R.string.haptics_strength_normal)),
-                DsSegment(HapticStrength.Strong.key, stringResource(R.string.haptics_strength_strong)),
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        SettingsFieldLabel(stringResource(R.string.haptics_strength))
+        SettingsSegmentedChoice(
+            options = listOf(
+                SettingsChoice(HapticStrength.Light.key, stringResource(R.string.haptics_strength_light)),
+                SettingsChoice(HapticStrength.Normal.key, stringResource(R.string.haptics_strength_normal)),
+                SettingsChoice(HapticStrength.Strong.key, stringResource(R.string.haptics_strength_strong)),
             ),
             selectedKey = strength.key,
             onSelect = { key ->
                 val next = HapticStrength.of(key)
                 // The new strength, felt at once: the theme has not caught up with the change yet.
-                DsHaptics(AndroidHapticPlayer(view), enabled = true, strength = next).tap()
+                runCatching { previewPlayer.play(HapticEvent.Tap, next, 1f) }
                 onStrength(next)
             },
-            stretch = true,
-            feedback = false,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.padding(horizontal = 16.dp),
         )
 
-        Text(
-            stringResource(R.string.haptics_try),
-            style = DsType.label12,
-            color = colors.labelTertiary,
-            modifier = Modifier.padding(top = DsSpacing.small),
-        )
+        SettingsFieldLabel(stringResource(R.string.haptics_try))
         FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
-            verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             TryChip(stringResource(R.string.haptics_try_tap)) { haptics.tap() }
             TryChip(stringResource(R.string.haptics_try_switch)) {
@@ -137,20 +149,20 @@ internal fun HapticsPanel(
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = DsSpacing.tiny),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.comfortable),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             PracticeWheel(Modifier.width(WheelWidth))
             Text(
                 stringResource(R.string.haptics_wheel_hint),
-                style = DsType.small13,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
         }
 
-        Text(
+        SettingsHintText(
             stringResource(
                 when (engine.tier) {
                     HapticTier.Primitives -> R.string.haptics_status_rich
@@ -159,38 +171,26 @@ internal fun HapticsPanel(
                     HapticTier.Silent -> R.string.haptics_status_none
                 },
             ),
-            style = DsType.small13,
-            color = colors.labelTertiary,
         )
 
         if (!touchFeedbackOn) {
             Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = DsShapes.block,
-                color = colors.warnTertiary,
-                border = BorderStroke(1.dp, colors.warnBorder),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = DsSpacing.medium),
-                    verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny),
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text(stringResource(R.string.haptics_system_off), style = DsType.small13, color = colors.warnText)
-                    Box(
-                        contentAlignment = Alignment.CenterStart,
-                        modifier = Modifier
-                            .clip(DsShapes.pillFull)
-                            .clickable(role = Role.Button) {
-                                haptics.tap()
-                                runCatching { context.startActivity(Intent(Settings.ACTION_SOUND_SETTINGS)) }
-                            }
-                            .heightIn(min = 40.dp)
-                            .padding(end = DsSpacing.small),
+                    Text(stringResource(R.string.haptics_system_off), style = MaterialTheme.typography.bodyMedium)
+                    TextButton(
+                        onClick = {
+                            runCatching { context.startActivity(Intent(Settings.ACTION_SOUND_SETTINGS)) }
+                        },
                     ) {
-                        Text(
-                            stringResource(R.string.haptics_system_open),
-                            style = DsType.small13Strong,
-                            color = colors.warnLabel,
-                        )
+                        Text(stringResource(R.string.haptics_system_open))
                     }
                 }
             }
@@ -201,18 +201,7 @@ internal fun HapticsPanel(
 /** One effect to try. Plays nothing of its own on press: the effect is the whole point. */
 @Composable
 private fun TryChip(label: String, onClick: () -> Unit) {
-    val colors = DsTheme.colors
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .heightIn(min = 44.dp)
-            .clip(DsShapes.control)
-            .border(1.dp, colors.borderL3, DsShapes.control)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = DsSpacing.comfortable),
-    ) {
-        Text(label, style = DsType.small13Strong, color = colors.labelPrimary)
-    }
+    AssistChip(onClick = onClick, label = { Text(label) })
 }
 
 private val RowHeight = 40.dp
@@ -225,12 +214,16 @@ private const val WheelItems = 60
  */
 @Composable
 private fun PracticeWheel(modifier: Modifier = Modifier) {
-    val colors = DsTheme.colors
     val ticker = rememberHapticTicker()
     val state = rememberLazyListState(initialFirstVisibleItemIndex = 12)
     val rowPx = with(LocalDensity.current) { RowHeight.toPx() }
     val center by remember { derivedStateOf { state.firstVisibleItemIndex + if (state.firstVisibleItemScrollOffset > rowPx / 2f) 1 else 0 } }
     val description = stringResource(R.string.haptics_wheel_description)
+    val container = MaterialTheme.colorScheme.surfaceContainerHigh
+    val plate = MaterialTheme.colorScheme.secondaryContainer
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val shape = MaterialTheme.shapes.medium
+    val plateShape = MaterialTheme.shapes.small
 
     LaunchedEffect(state, ticker) {
         var moved = false
@@ -252,9 +245,8 @@ private fun PracticeWheel(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .height(RowHeight * 3)
-            .clip(DsShapes.control)
-            .background(colors.bgLayer2)
-            .border(1.dp, colors.borderL2, DsShapes.control)
+            .clip(shape)
+            .background(container)
             .semantics {
                 contentDescription = description
                 stateDescription = center.toString()
@@ -267,8 +259,8 @@ private fun PracticeWheel(modifier: Modifier = Modifier) {
                 .fillMaxWidth()
                 .height(RowHeight)
                 .padding(horizontal = 6.dp)
-                .clip(DsShapes.segment)
-                .background(colors.bgLayer3),
+                .clip(plateShape)
+                .background(plate),
         )
         LazyColumn(
             state = state,
@@ -281,8 +273,8 @@ private fun PracticeWheel(modifier: Modifier = Modifier) {
                 Box(Modifier.fillMaxWidth().height(RowHeight), contentAlignment = Alignment.Center) {
                     Text(
                         index.toString().padStart(2, '0'),
-                        style = DsType.mono13,
-                        color = colors.labelPrimary,
+                        style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace),
+                        color = textColor,
                         modifier = Modifier.alpha(
                             when (distance) {
                                 0 -> 1f

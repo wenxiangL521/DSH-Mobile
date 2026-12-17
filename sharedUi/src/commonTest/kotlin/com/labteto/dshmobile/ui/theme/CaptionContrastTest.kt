@@ -1,62 +1,67 @@
 package com.labteto.dshmobile.ui.theme
 
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.Color
 import com.labteto.dshmobile.testing.assertTrue
 import kotlin.test.Test
 
 /**
- * Caption text is 11-12sp, so it needs the 4.5:1 of normal text. On paper it was 2.7:1 and carried
- * about sixty text sites (hints, timestamps, stats, line numbers).
+ * Caption and secondary text now use Material 3's semantic roles (`onSurfaceVariant` on the
+ * surface container rungs) instead of the legacy Ink palette. These pin the M3 baseline contrast
+ * so a future theme edit cannot make small labels unreadable.
  */
 class CaptionContrastTest {
 
-    private fun ratio(fg: androidx.compose.ui.graphics.Color, bg: androidx.compose.ui.graphics.Color) =
-        contrastRatio(fg, bg)
+    private fun ratio(fg: Color, bg: Color) = contrastRatio(fg, bg)
 
     @Test
-    fun `light caption clears 4_5 on the canvas and on the card and sheet fills`() {
-        val caption = DsLight.labelCaption
-        assertTrue("canvas ${ratio(caption, DsLight.bgBase)}", ratio(caption, DsLight.bgBase) >= 4.5)
-        assertTrue("card ${ratio(caption, DsLight.bgLayer1)}", ratio(caption, DsLight.bgLayer1) >= 4.5)
-        assertTrue("sheet ${ratio(caption, DsLight.bgLayer2)}", ratio(caption, DsLight.bgLayer2) >= 4.5)
-    }
-
-    @Test
-    fun `dark caption clears 4_5 on every dark fill`() {
-        val caption = DsDark.labelCaption
+    fun `light M3 secondary text clears 4_5 on every surface container`() {
+        val scheme = lightColorScheme()
+        val label = scheme.onSurfaceVariant
         listOf(
-            "canvas" to DsDark.bgBase,
-            "card" to DsDark.bgLayer1,
-            "sheet" to DsDark.bgLayer2,
-            "layer3" to DsDark.bgLayer3,
-            "composer" to DsDark.composerCard,
+            "background" to scheme.background,
+            "surface" to scheme.surface,
+            "low" to scheme.surfaceContainerLow,
+            "container" to scheme.surfaceContainer,
+            "high" to scheme.surfaceContainerHigh,
+            "highest" to scheme.surfaceContainerHighest,
         ).forEach { (name, fill) ->
-            assertTrue("$name ${ratio(caption, fill)}", ratio(caption, fill) >= 4.5)
+            assertTrue("light $name ${ratio(label, fill)}", ratio(label, fill) >= 4.5)
         }
     }
 
     @Test
-    fun `dark caption clears 4_5 on the amoled fills`() {
-        // The AMOLED canvas (Theme.kt) only darkens the fills, so this holds with room to spare;
-        // the values are repeated here because that mapping is private.
-        val caption = DsDark.labelCaption
+    fun `dark M3 secondary text clears 4_5 on every surface container`() {
+        val scheme = darkColorScheme()
+        val label = scheme.onSurfaceVariant
         listOf(
-            "canvas" to androidx.compose.ui.graphics.Color(0xFF000000),
-            "card" to androidx.compose.ui.graphics.Color(0xFF0E0F12),
-            "sheet and composer" to androidx.compose.ui.graphics.Color(0xFF0A0B0D),
-            "layer3" to androidx.compose.ui.graphics.Color(0xFF16181D),
+            "background" to scheme.background,
+            "surface" to scheme.surface,
+            "low" to scheme.surfaceContainerLow,
+            "container" to scheme.surfaceContainer,
+            "high" to scheme.surfaceContainerHigh,
+            "highest" to scheme.surfaceContainerHighest,
         ).forEach { (name, fill) ->
-            assertTrue("amoled $name ${ratio(caption, fill)}", ratio(caption, fill) >= 4.5)
+            assertTrue("dark $name ${ratio(label, fill)}", ratio(label, fill) >= 4.5)
         }
     }
 
     @Test
-    fun `dark caption stays no brighter than the tertiary label`() {
-        assertTrue(ratio(DsDark.labelCaption, DsDark.bgBase) <= ratio(DsDark.labelTertiary, DsDark.bgBase))
+    fun `primary M3 text clears 4_5 on light and dark surfaces`() {
+        listOf("light" to lightColorScheme(), "dark" to darkColorScheme()).forEach { (name, scheme) ->
+            assertTrue("$name primary ${ratio(scheme.primary, scheme.surface)}", ratio(scheme.primary, scheme.surface) >= 4.5)
+            assertTrue("$name onContainer ${ratio(scheme.onPrimaryContainer, scheme.primaryContainer)}", ratio(scheme.onPrimaryContainer, scheme.primaryContainer) >= 4.5)
+        }
     }
 
     @Test
-    fun `light caption stays no darker than the tertiary label`() {
-        // It is the quieter of the two, so it must not outrank the label above it.
-        assertTrue(ratio(DsLight.labelCaption, DsLight.bgBase) <= ratio(DsLight.labelTertiary, DsLight.bgBase))
+    fun `onSurface outranks onSurfaceVariant in both schemes`() {
+        listOf("light" to lightColorScheme(), "dark" to darkColorScheme()).forEach { (name, scheme) ->
+            val strong = ratio(scheme.onSurface, scheme.surface)
+            val secondary = ratio(scheme.onSurfaceVariant, scheme.surface)
+            assertTrue("$name onSurface $strong >= onSurfaceVariant $secondary", strong >= secondary)
+            assertTrue("$name onSurface $strong >= 4.5", strong >= 4.5)
+        }
     }
 }

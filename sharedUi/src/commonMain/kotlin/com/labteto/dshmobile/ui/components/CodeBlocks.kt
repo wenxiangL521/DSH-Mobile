@@ -17,7 +17,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -41,6 +43,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -55,11 +58,6 @@ import com.labteto.dshmobile.shared.resources.code_wrap
 import com.labteto.dshmobile.core.markdown.SyntaxToken
 import com.labteto.dshmobile.core.markdown.highlightCode
 import com.labteto.dshmobile.core.markdown.isHighlighted
-import com.labteto.dshmobile.ui.theme.DsColors
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import org.jetbrains.compose.resources.stringResource
 
 // ============================================================================================
@@ -182,28 +180,28 @@ fun SideScroll(
 /** The "Wrap lines" switch of a block's action row: a 48dp target, and a check when it is on. */
 @Composable
 fun WrapToggle(state: CodeWrapState, modifier: Modifier = Modifier) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     Row(
         modifier = modifier
-            .heightIn(min = DsSpacing.touchTarget)
-            .clip(DsShapes.pill)
+            .heightIn(min = 48.dp)
+            .clip(MaterialTheme.shapes.extraLarge)
             .toggleable(value = state.wrapped, role = Role.Switch) {
                 haptics.tap()
                 state.toggle()
             }
-            .padding(horizontal = DsSpacing.small),
+            .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
             stringResource(Res.string.code_wrap),
-            style = DsType.small13Strong,
-            color = colors.accent,
+            style = MaterialTheme.typography.labelLarge,
+            color = scheme.primary,
         )
         // The state is a shape, not only a colour: the check is there or it is not.
         Box(Modifier.size(14.dp)) {
-            if (state.wrapped) Icon(DsIcons.Check, contentDescription = null, tint = colors.accent, modifier = Modifier.size(14.dp))
+            if (state.wrapped) Icon(DsIcons.Check, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(14.dp))
         }
     }
 }
@@ -224,8 +222,8 @@ fun CodeText(
     blockId: String,
     fadeColor: Color,
     modifier: Modifier = Modifier,
-    style: TextStyle = DsType.mdCode,
-    color: Color = DsTheme.colors.labelPrimary,
+    style: TextStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+    color: Color = MaterialTheme.colorScheme.onSurface,
     wrap: CodeWrapState = rememberCodeWrap(blockId),
     /** False where the caller puts [WrapToggle] in an action row of its own. */
     showToggle: Boolean = true,
@@ -256,8 +254,8 @@ fun CodeText(
     blockId: String,
     fadeColor: Color,
     modifier: Modifier = Modifier,
-    style: TextStyle = DsType.mdCode,
-    color: Color = DsTheme.colors.labelPrimary,
+    style: TextStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+    color: Color = MaterialTheme.colorScheme.onSurface,
     wrap: CodeWrapState = rememberCodeWrap(blockId),
     showToggle: Boolean = true,
 ) {
@@ -292,7 +290,7 @@ fun CodeGutterBlock(
     blockId: String,
     fadeColor: Color,
     modifier: Modifier = Modifier,
-    style: TextStyle = DsType.mdCode,
+    style: TextStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
     wrap: CodeWrapState = rememberCodeWrap(blockId),
 ) {
     val columns = lines.maxOfOrNull { it.cells.size } ?: 0
@@ -409,14 +407,14 @@ private fun GutterText(cell: GutterCell?, width: Dp, style: TextStyle) {
     )
 }
 
-/** The theme colour of one syntax token, or null for plain text. */
-internal fun syntaxColor(token: SyntaxToken, tint: DsColors): Color? = when (token) {
-    SyntaxToken.Comment -> tint.syntaxComment
-    SyntaxToken.String -> tint.syntaxString
-    SyntaxToken.Number -> tint.syntaxConstant
-    SyntaxToken.Keyword -> tint.syntaxKeyword
-    SyntaxToken.Function -> tint.syntaxFunction
-    SyntaxToken.Type -> tint.syntaxConstant
+/** The Material 3 colour of one syntax token, or null for plain text. */
+internal fun syntaxColor(token: SyntaxToken, tint: ColorScheme): Color? = when (token) {
+    SyntaxToken.Comment -> tint.onSurfaceVariant
+    SyntaxToken.String -> tint.tertiary
+    SyntaxToken.Number -> tint.secondary
+    SyntaxToken.Keyword -> tint.primary
+    SyntaxToken.Function -> tint.primary
+    SyntaxToken.Type -> tint.secondary
     SyntaxToken.Plain -> null
 }
 
@@ -425,13 +423,13 @@ internal fun syntaxColor(token: SyntaxToken, tint: DsColors): Color? = when (tok
  * them, blank lines and a blank last line included. This is the whole line model of a read card:
  * nothing is dropped, merged or added, so line N's number is beside line N's code.
  */
-fun readGutterLines(lines: List<ReadLine>, lang: String?, colors: DsColors): List<GutterLine> {
-    val styled = highlightedLines(lines.map { it.text }, lang, colors)
+fun readGutterLines(lines: List<ReadLine>, lang: String?, scheme: ColorScheme): List<GutterLine> {
+    val styled = highlightedLines(lines.map { it.text }, lang, scheme)
     return lines.mapIndexed { index, line ->
         GutterLine(
-            listOf(GutterCell(line.number.toString(), colors.labelCaption)),
+            listOf(GutterCell(line.number.toString(), scheme.onSurfaceVariant)),
             styled[index],
-            colors.labelPrimary,
+            scheme.onSurface,
         )
     }
 }
@@ -441,7 +439,7 @@ fun readGutterLines(lines: List<ReadLine>, lang: String?, colors: DsColors): Lis
  * answer exactly as long as the question: a blank line is an entry, and so is a last one. A language
  * the lexer has no rules for (Markdown is one) comes back plain, with no work done.
  */
-internal fun highlightedLines(lines: List<String>, lang: String?, tint: DsColors): List<AnnotatedString> {
+internal fun highlightedLines(lines: List<String>, lang: String?, tint: ColorScheme): List<AnnotatedString> {
     // A `\r` left at the end of a line by a CRLF file is a line break, not a character to draw.
     val clean = lines.map { it.removeSuffix("\r") }
     if (clean.isEmpty() || !isHighlighted(lang)) return clean.map { AnnotatedString(it) }

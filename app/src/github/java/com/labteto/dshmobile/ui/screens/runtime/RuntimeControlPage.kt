@@ -1,24 +1,28 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.labteto.dshmobile.ui.screens.runtime
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -31,17 +35,38 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,12 +75,20 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -70,40 +103,26 @@ import com.labteto.dshmobile.runtime.RuntimeStorageUsage
 import com.labteto.dshmobile.runtime.UpdateOutcome
 import com.labteto.dshmobile.runtime.UpdatePhase
 import com.labteto.dshmobile.runtime.formatBytes
-import com.labteto.dshmobile.runtime.runtimeIssueText
-import com.labteto.dshmobile.ui.screens.main.technicalDisplay
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
 import com.labteto.dshmobile.runtime.runtimeActionLabel
 import com.labteto.dshmobile.runtime.runtimeIssue
+import com.labteto.dshmobile.runtime.runtimeIssueText
 import com.labteto.dshmobile.runtime.setupProgressDetail
 import com.labteto.dshmobile.runtime.updateProgress
-import com.labteto.dshmobile.ui.components.DsDialog
-import com.labteto.dshmobile.ui.components.DsFullScreenDialog
-import com.labteto.dshmobile.ui.components.DsIconButton
-import com.labteto.dshmobile.ui.components.DsIcons
-import com.labteto.dshmobile.ui.components.SectionHeader
-import com.labteto.dshmobile.ui.components.StateDot
-import com.labteto.dshmobile.ui.components.StateDotState
-import com.labteto.dshmobile.ui.components.ToggleRow
-import com.labteto.dshmobile.ui.components.clickable
+import com.labteto.dshmobile.ui.components.FullScreenDialog
 import com.labteto.dshmobile.ui.components.localizedCount
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.components.rememberDsToast
-import com.labteto.dshmobile.ui.components.DsToastHost
-import com.labteto.dshmobile.ui.screens.connect.ConnectButtonVariant
-import com.labteto.dshmobile.ui.screens.connect.DsConnectButton
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
+import com.labteto.dshmobile.ui.screens.main.technicalDisplay
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
  * Everything about the built-in harness in one page: its state, start/stop/restart, the three
  * switches, updates, storage, the log and what keeps it alive in the background.
+ *
+ * Information architecture: Overview (status and the actions for the current state), Actions
+ * (command permission and projects), Storage, Settings (options, updates, keeping it alive) and
+ * Log. Standard Material 3 Scaffold/TopAppBar/Card/ListItem/Switch/Button/AlertDialog components
+ * carry the page; the VNC-free runtime business state and callbacks are unchanged.
  *
  * Opened from Settings ("Harness on this phone") and from the Connect card. The auto-start switch is
  * an app setting (`AppSettings.autoStartBuiltInHarness`) and comes in from whichever screen opened
@@ -127,12 +146,15 @@ internal fun RuntimeControlPage(
     onUninstall: (keepUserData: Boolean) -> Unit,
     scrollToLog: Boolean = false,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
-    val toast = rememberDsToast()
+    val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    fun notify(message: String) {
+        scope.launch { snackbar.showSnackbar(message) }
+    }
     val state by host.state.collectAsStateWithLifecycle()
     val holdWakeLock by host.holdWakeLock.collectAsStateWithLifecycle()
     val modulePack by host.modulePack.collectAsStateWithLifecycle()
@@ -175,115 +197,88 @@ internal fun RuntimeControlPage(
         if (scrollToLog && logTop > 0) scroll.animateScrollTo(logTop)
     }
 
-    DsFullScreenDialog(
+    fun checkNow() {
+        haptics.tap()
+        checking = true
+        scope.launch {
+            checkResult = runCatching { controls.checkNow() }.getOrNull()
+            checking = false
+            when (checkResult) {
+                is RuntimeInstaller.CheckResult.Refused -> haptics.reject()
+                else -> haptics.confirm()
+            }
+        }
+    }
+    fun updateNow() {
+        // Nothing to ask about when the update is still on the phone (0 bytes).
+        if (host.isMetered() && (state.update?.downloadBytes ?: 1L) > 0L) {
+            haptics.tap()
+            askMeteredUpdate = true
+            return
+        }
+        haptics.confirm()
+        host.dismissOutcome()
+        host.update()
+    }
+
+    FullScreenDialog(
         onDismissRequest = page::hide,
+        containerColor = colors.background,
         visibleState = page.state,
         onWindowReady = page::show,
     ) {
-        Box(Modifier.weight(1f)) {
-            Column(Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = DsSpacing.small, vertical = DsSpacing.xsmall),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    DsIconButton(
-                        icon = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.common_back),
-                        onClick = page::hide,
-                        tint = colors.labelPrimary,
-                    )
-                    Spacer(Modifier.width(DsSpacing.small))
-                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(R.string.runtime_card_title),
-                            style = DsType.large20,
-                            color = colors.labelPrimary,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false).semantics { heading() },
-                        )
-                        Spacer(Modifier.width(DsSpacing.small))
-                        BetaBadge()
-                    }
-                }
+        Scaffold(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            containerColor = colors.background,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                stringResource(R.string.runtime_card_title),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            BetaBadge()
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = page::hide) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                        }
+                    },
+                    windowInsets = WindowInsets(0, 0, 0, 0),
+                )
+            },
+            snackbarHost = { SnackbarHost(snackbar) },
+        ) { innerPadding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .verticalScroll(scroll)
+                    .padding(horizontal = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(scroll)
-                        .padding(horizontal = DsSpacing.comfortable),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(top = 8.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Column(
-                        Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(bottom = DsSpacing.large),
-                        verticalArrangement = Arrangement.spacedBy(DsSpacing.comfortable),
-                    ) {
-                        StatusSection(state, port, onStart, onStop, onRestart, onSetUp, onAction)
+                    // 1. Overview: state, identity and the actions for that state.
+                    StatusSection(state, port, onStart, onStop, onRestart, onSetUp, onAction)
 
-                        if (state.installed != null) {
-                            Section(stringResource(R.string.runtime_section_options)) {
-                                ToggleRow(
-                                    stringResource(R.string.runtime_switch_auto_start),
-                                    autoStart,
-                                    stringResource(R.string.runtime_switch_auto_start_hint),
-                                ) { onAutoStartChange(!autoStart) }
-                                ToggleRow(
-                                    stringResource(R.string.runtime_switch_wake_lock),
-                                    holdWakeLock,
-                                    stringResource(R.string.runtime_switch_wake_lock_hint),
-                                ) { host.setHoldWakeLock(!holdWakeLock) }
-                                ToggleRow(
-                                    stringResource(R.string.runtime_switch_fast_start),
-                                    modulePack,
-                                    stringResource(R.string.runtime_switch_fast_start_hint),
-                                ) { host.setModulePack(!modulePack) }
-                                ToggleRow(
-                                    stringResource(R.string.runtime_switch_chroot),
-                                    chroot,
-                                    stringResource(R.string.runtime_switch_chroot_hint),
-                                ) { host.setChroot(!chroot) }
-                                ToggleRow(
-                                    stringResource(R.string.runtime_switch_desktop_runtime),
-                                    desktopRuntime,
-                                    stringResource(R.string.runtime_switch_desktop_runtime_hint),
-                                ) { host.setDesktopRuntime(!desktopRuntime) }
-                            }
-
-                            fun checkNow() {
-                                haptics.tap()
-                                checking = true
-                                scope.launch {
-                                    checkResult = runCatching { controls.checkNow() }.getOrNull()
-                                    checking = false
-                                    when (checkResult) {
-                                        is RuntimeInstaller.CheckResult.Refused -> haptics.reject()
-                                        else -> haptics.confirm()
-                                    }
-                                }
-                            }
-                            fun updateNow() {
-                                // Nothing to ask about when the update is still on the phone (0 bytes).
-                                if (host.isMetered() && (state.update?.downloadBytes ?: 1L) > 0L) {
-                                    haptics.tap()
-                                    askMeteredUpdate = true
-                                    return
-                                }
-                                haptics.confirm()
-                                host.dismissOutcome()
-                                host.update()
-                            }
-
-                            // What the agent's commands do. No troubleshooting switch for the
-                            // runtime's DSH_RUNTIME_MOBILE_PATCH=0: it gives back upstream's presets,
-                            // under which no command can run on a phone, and a release that does not
-                            // start already goes back to the one before by itself.
-                            Section(stringResource(R.string.runtime_section_commands)) {
+                    if (state.installed != null) {
+                        // 2. Actions: what the agent may run.
+                        RuntimeSection(stringResource(R.string.runtime_section_commands)) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 if (state.installed?.commandPermissions == true) {
                                     CommandChoiceBlock(
                                         host = host,
                                         state = state,
                                         place = CommandChoicePlace.Control,
                                         onRestart = onRestart,
-                                        modifier = Modifier.padding(vertical = DsSpacing.small),
                                         onUpdate = ::updateNow,
                                         onCheck = ::checkNow,
                                         checking = checking,
@@ -292,119 +287,141 @@ internal fun RuntimeControlPage(
                                     CommandChoiceUnsupported(state, onUpdate = ::updateNow)
                                 }
                             }
+                        }
 
-                            Section(stringResource(R.string.projects_title)) {
+                        // Projects: the runtime's own files, with their management page.
+                        RuntimeSection(stringResource(R.string.projects_title)) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 val projectList by projectsVm.operations.projects.collectAsStateWithLifecycle()
                                 LaunchedEffect(Unit) { projectsVm.operations.refresh() }
                                 val total = projectsVm.operations.totalBytes()
                                 ValueRow(
                                     stringResource(R.string.projects_section_list),
-                                    androidx.compose.ui.res.pluralStringResource(R.plurals.projects_count, projectList.size, projectList.size),
+                                    pluralStringResource(R.plurals.projects_count, projectList.size, projectList.size),
                                 )
-                                ValueRow(stringResource(R.string.projects_space_label), total?.let { isolated(com.labteto.dshmobile.ui.screens.main.preview.formatBytes(it)) } ?: "…")
+                                ValueRow(
+                                    stringResource(R.string.projects_space_label),
+                                    total?.let { isolated(com.labteto.dshmobile.ui.screens.main.preview.formatBytes(it)) } ?: "…",
+                                )
                                 Text(
                                     stringResource(R.string.projects_files_hint, isolated(stringResource(R.string.app_name))),
-                                    style = DsType.small13,
-                                    color = colors.labelSecondary,
-                                    modifier = Modifier.padding(vertical = DsSpacing.xsmall),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurfaceVariant,
                                 )
-                                RowOfButtons {
-                                    DsConnectButton(
-                                        text = stringResource(R.string.projects_manage),
-                                        onClick = {
-                                            haptics.tap()
-                                            projectsOpen = true
-                                        },
-                                        variant = ConnectButtonVariant.Outline,
-                                    )
+                                FlowButtons {
+                                    OutlinedButton(onClick = {
+                                        haptics.tap()
+                                        projectsOpen = true
+                                    }) { Text(stringResource(R.string.projects_manage)) }
                                     val noFiles = stringResource(R.string.projects_no_files_app)
-                                    DsConnectButton(
-                                        text = stringResource(R.string.projects_open_files),
-                                        onClick = {
-                                            haptics.tap()
-                                            if (!openInFiles(context)) toast.second(noFiles)
-                                        },
-                                        variant = ConnectButtonVariant.Outline,
-                                    )
+                                    OutlinedButton(onClick = {
+                                        haptics.tap()
+                                        if (!openInFiles(context)) notify(noFiles)
+                                    }) { Text(stringResource(R.string.projects_open_files)) }
                                 }
-                                Spacer(Modifier.height(DsSpacing.xsmall))
                             }
+                        }
 
-                            UpdateSection(
-                                state = state,
-                                checking = checking,
-                                checkResult = checkResult,
-                                notify = notifyUpdates,
-                                autoInstall = autoInstallUpdates,
-                                onCheck = ::checkNow,
-                                onUpdate = ::updateNow,
-                                onCancel = host::cancelUpdate,
-                                onGoBack = { confirmGoBack = true },
-                                onUpdateApp = { controls.updateApp(context) },
-                                onDismissOutcome = {
-                                    haptics.tap()
-                                    host.dismissOutcome()
-                                },
-                                onNotifyChange = host::setNotifyUpdates,
-                                onAutoInstallChange = host::setAutoInstallUpdates,
-                            )
-
-                            Section(stringResource(R.string.runtime_section_storage)) {
+                        // 3. Storage: what the runtime uses and the two cleanup actions.
+                        RuntimeSection(stringResource(R.string.runtime_section_storage)) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 val usage = storage
                                 ValueRow(stringResource(R.string.runtime_storage_runtime), usage?.let { formatBytes(it.layersBytes) } ?: "…")
                                 ValueRow(stringResource(R.string.runtime_storage_data), usage?.let { formatBytes(it.userDataBytes) } ?: "…")
                                 ValueRow(stringResource(R.string.runtime_storage_other), usage?.let { formatBytes(it.cacheBytes + it.logBytes) } ?: "…")
-                                Spacer(Modifier.height(DsSpacing.xsmall))
-                                RowOfButtons {
-                                    DsConnectButton(
-                                        text = stringResource(R.string.runtime_remove),
+                                FlowButtons {
+                                    OutlinedButton(
                                         onClick = { confirmRemove = true },
-                                        variant = ConnectButtonVariant.Outline,
                                         enabled = !runtime.busy,
-                                    )
-                                    DsConnectButton(
-                                        text = stringResource(R.string.runtime_delete_all),
+                                    ) { Text(stringResource(R.string.runtime_remove)) }
+                                    OutlinedButton(
                                         onClick = { confirmDeleteAll = true },
-                                        variant = ConnectButtonVariant.Danger,
                                         enabled = !runtime.busy,
-                                    )
+                                        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                                            contentColor = colors.error,
+                                        ),
+                                    ) { Text(stringResource(R.string.runtime_delete_all)) }
                                 }
-                                Spacer(Modifier.height(DsSpacing.xsmall))
                             }
                         }
 
-                        Column(Modifier.onTop { logTop = it }) {
-                            Section(stringResource(R.string.runtime_section_log)) {
+                        // 4. Settings: options, updates and the system settings that keep it alive.
+                        RuntimeSection(stringResource(R.string.runtime_section_options)) {
+                            RuntimeSwitchRow(
+                                title = stringResource(R.string.runtime_switch_auto_start),
+                                supporting = stringResource(R.string.runtime_switch_auto_start_hint),
+                                checked = autoStart,
+                            ) { onAutoStartChange(!autoStart) }
+                            RuntimeSwitchRow(
+                                title = stringResource(R.string.runtime_switch_wake_lock),
+                                supporting = stringResource(R.string.runtime_switch_wake_lock_hint),
+                                checked = holdWakeLock,
+                            ) { host.setHoldWakeLock(!holdWakeLock) }
+                            RuntimeSwitchRow(
+                                title = stringResource(R.string.runtime_switch_fast_start),
+                                supporting = stringResource(R.string.runtime_switch_fast_start_hint),
+                                checked = modulePack,
+                            ) { host.setModulePack(!modulePack) }
+                            RuntimeSwitchRow(
+                                title = stringResource(R.string.runtime_switch_chroot),
+                                supporting = stringResource(R.string.runtime_switch_chroot_hint),
+                                checked = chroot,
+                            ) { host.setChroot(!chroot) }
+                            RuntimeSwitchRow(
+                                title = stringResource(R.string.runtime_switch_desktop_runtime),
+                                supporting = stringResource(R.string.runtime_switch_desktop_runtime_hint),
+                                checked = desktopRuntime,
+                            ) { host.setDesktopRuntime(!desktopRuntime) }
+                        }
+                        UpdateSection(
+                            state = state,
+                            checking = checking,
+                            checkResult = checkResult,
+                            notify = notifyUpdates,
+                            autoInstall = autoInstallUpdates,
+                            onCheck = ::checkNow,
+                            onUpdate = ::updateNow,
+                            onCancel = host::cancelUpdate,
+                            onGoBack = { confirmGoBack = true },
+                            onUpdateApp = { controls.updateApp(context) },
+                            onDismissOutcome = {
+                                haptics.tap()
+                                host.dismissOutcome()
+                            },
+                            onNotifyChange = host::setNotifyUpdates,
+                            onAutoInstallChange = host::setAutoInstallUpdates,
+                        )
+                    }
+
+                    // Keeping it alive applies whether or not the runtime is installed yet.
+                    ReliabilitySection()
+
+                    // 5. Log: the tail of the harness output.
+                    Column(Modifier.onTop { logTop = it }) {
+                        RuntimeSection(stringResource(R.string.runtime_section_log)) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 LogBlock(log)
-                                RowOfButtons {
-                                    val copied = stringResource(R.string.runtime_log_copied)
-                                    val shareTitle = stringResource(R.string.runtime_section_log)
-                                    DsConnectButton(
-                                        text = stringResource(R.string.common_copy),
+                                val copied = stringResource(R.string.runtime_log_copied)
+                                val shareTitle = stringResource(R.string.runtime_section_log)
+                                FlowButtons {
+                                    OutlinedButton(
                                         onClick = {
                                             clipboard.setText(AnnotatedString(log))
                                             haptics.confirm()
-                                            toast.second(copied)
+                                            notify(copied)
                                         },
-                                        variant = ConnectButtonVariant.Outline,
                                         enabled = log.isNotBlank(),
-                                    )
-                                    DsConnectButton(
-                                        text = stringResource(R.string.runtime_log_share),
+                                    ) { Text(stringResource(R.string.common_copy)) }
+                                    OutlinedButton(
                                         onClick = { RuntimeSystem.share(context, log, shareTitle) },
-                                        variant = ConnectButtonVariant.Outline,
                                         enabled = log.isNotBlank(),
-                                    )
+                                    ) { Text(stringResource(R.string.runtime_log_share)) }
                                 }
-                                Spacer(Modifier.height(DsSpacing.xsmall))
                             }
                         }
-
-                        ReliabilitySection()
                     }
                 }
             }
-            DsToastHost(toast, modifier = Modifier.fillMaxWidth())
         }
     }
 
@@ -413,107 +430,90 @@ internal fun RuntimeControlPage(
     }
 
     if (confirmRemove) {
-        DsDialog(
-            title = stringResource(R.string.runtime_remove_title), onDismiss = { confirmRemove = false },
-            body = {
-                Text(
-                    stringResource(R.string.runtime_remove_body, storage?.let { formatBytes(it.layersBytes + it.cacheBytes) } ?: "…"),
-                    style = DsType.std14,
-                    color = colors.labelSecondary,
-                )
+        RuntimeAlertDialog(
+            title = stringResource(R.string.runtime_remove_title),
+            onDismissRequest = { confirmRemove = false },
+            confirmText = stringResource(R.string.runtime_remove),
+            onConfirm = {
+                confirmRemove = false
+                haptics.confirm()
+                onUninstall(true)
             },
-            actions = {
-                DialogButtons(
-                    dismiss = stringResource(R.string.common_cancel),
-                    confirm = stringResource(R.string.runtime_remove),
-                    onDismiss = { confirmRemove = false },
-                    onConfirm = {
-                        confirmRemove = false
-                        haptics.confirm()
-                        onUninstall(true)
-                    },
-                )
-            },
-        )
+            dismissText = stringResource(R.string.common_cancel),
+        ) {
+            Text(
+                stringResource(R.string.runtime_remove_body, storage?.let { formatBytes(it.layersBytes + it.cacheBytes) } ?: "…"),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
     if (askMeteredUpdate) {
-        DsDialog(
+        RuntimeAlertDialog(
             title = stringResource(R.string.runtime_setup_metered_title),
-            onDismiss = { askMeteredUpdate = false },
-            body = {
-                Text(
-                    stringResource(R.string.runtime_update_metered_body, state.update?.let { formatBytes(it.downloadBytes) } ?: "…"),
-                    style = DsType.std14,
-                    color = colors.labelSecondary,
-                )
+            onDismissRequest = { askMeteredUpdate = false },
+            confirmText = stringResource(R.string.runtime_setup_metered_confirm),
+            onConfirm = {
+                askMeteredUpdate = false
+                haptics.confirm()
+                host.dismissOutcome()
+                host.update()
             },
-            actions = {
-                DialogButtons(
-                    dismiss = stringResource(R.string.common_cancel),
-                    confirm = stringResource(R.string.runtime_setup_metered_confirm),
-                    onDismiss = { askMeteredUpdate = false },
-                    onConfirm = {
-                        askMeteredUpdate = false
-                        haptics.confirm()
-                        host.dismissOutcome()
-                        host.update()
-                    },
-                )
-            },
-        )
+            dismissText = stringResource(R.string.common_cancel),
+        ) {
+            Text(
+                stringResource(R.string.runtime_update_metered_body, state.update?.let { formatBytes(it.downloadBytes) } ?: "…"),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
     val goBackTo = state.installed?.previousRelease
     if (confirmGoBack && goBackTo != null) {
-        DsDialog(
+        RuntimeAlertDialog(
             title = stringResource(R.string.runtime_go_back_title, technicalDisplay(goBackTo.releaseId)),
-            onDismiss = { confirmGoBack = false },
-            body = {
-                Text(
-                    stringResource(
-                        R.string.runtime_go_back_body,
-                        technicalDisplay(goBackTo.harnessVersion),
-                        technicalDisplay(state.installed?.releaseId.orEmpty()),
-                    ),
-                    style = DsType.std14,
-                    color = colors.labelSecondary,
-                )
+            onDismissRequest = { confirmGoBack = false },
+            confirmText = stringResource(R.string.runtime_update_go_back),
+            onConfirm = {
+                confirmGoBack = false
+                haptics.confirm()
+                host.dismissOutcome()
+                host.goBack()
             },
-            actions = {
-                DialogButtons(
-                    dismiss = stringResource(R.string.common_cancel),
-                    confirm = stringResource(R.string.runtime_update_go_back),
-                    onDismiss = { confirmGoBack = false },
-                    onConfirm = {
-                        confirmGoBack = false
-                        haptics.confirm()
-                        host.dismissOutcome()
-                        host.goBack()
-                    },
-                )
-            },
-        )
+            dismissText = stringResource(R.string.common_cancel),
+        ) {
+            Text(
+                stringResource(
+                    R.string.runtime_go_back_body,
+                    technicalDisplay(goBackTo.harnessVersion),
+                    technicalDisplay(state.installed?.releaseId.orEmpty()),
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
     if (confirmDeleteAll) {
-        DsDialog(
-            title = stringResource(R.string.runtime_delete_all_title), onDismiss = { confirmDeleteAll = false },
-            body = {
-                Text(stringResource(R.string.runtime_delete_all_body), style = DsType.std14, color = colors.labelSecondary)
+        RuntimeAlertDialog(
+            title = stringResource(R.string.runtime_delete_all_title),
+            onDismissRequest = { confirmDeleteAll = false },
+            confirmText = stringResource(R.string.runtime_delete_all),
+            onConfirm = {
+                confirmDeleteAll = false
+                haptics.reject()
+                onUninstall(false)
             },
-            actions = {
-                DialogButtons(
-                    dismiss = stringResource(R.string.common_cancel),
-                    confirm = stringResource(R.string.runtime_delete_all),
-                    danger = true,
-                    onDismiss = { confirmDeleteAll = false },
-                    onConfirm = {
-                        confirmDeleteAll = false
-                        haptics.reject()
-                        onUninstall(false)
-                    },
-                )
-            },
-        )
+            dismissText = stringResource(R.string.common_cancel),
+            danger = true,
+        ) {
+            Text(
+                stringResource(R.string.runtime_delete_all_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
+
 }
 
 /** Reports where this element starts inside the scrolling column, for scrolling to it. */
@@ -530,82 +530,110 @@ private fun StatusSection(
     onSetUp: () -> Unit,
     onAction: (RuntimeAction) -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val runtime = state.runtime
     val installed = state.installed
-    Section(stringResource(R.string.runtime_section_status)) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = DsSpacing.small),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            StateDot(
-                when (runtime) {
-                    is RuntimeState.Running -> StateDotState.Done
-                    is RuntimeState.Failed -> StateDotState.Error
-                    is RuntimeState.Starting, is RuntimeState.Stopping, is RuntimeState.Updating,
-                    is RuntimeState.Downloading, is RuntimeState.Verifying, is RuntimeState.Unpacking,
-                    -> StateDotState.Running
-                    else -> StateDotState.Idle
-                },
-                size = 10.dp,
-            )
-            Spacer(Modifier.width(DsSpacing.compact))
-            AnimatedContent(
-                targetState = statusLine(state, port),
-                transitionSpec = { fadeIn(DsAnimations.fade) togetherWith fadeOut(DsAnimations.fade) using SizeTransform(clip = false) },
-                label = "runtimeStatus",
-                modifier = Modifier.weight(1f),
-            ) { line ->
-                Text(line, style = DsType.std14Strong, color = colors.labelPrimary)
-            }
-        }
-        if (runtime is RuntimeState.Running) {
-            ValueRow(stringResource(R.string.runtime_info_uptime), uptimeText(runtime.sinceEpochMs))
-        }
-        if (installed != null) {
-            ValueRow(stringResource(R.string.runtime_info_harness), installed.harnessVersion, mono = true)
-            ValueRow(stringResource(R.string.runtime_info_release), installed.releaseId, mono = true)
-            ValueRow(stringResource(R.string.runtime_info_port), port.toString(), mono = true)
-        }
-        // The update section says it in full (with the reason and the log) while its outcome is shown.
-        (runtime as? RuntimeState.Running)?.rolledBack?.takeIf { state.outcome !is UpdateOutcome.RolledBack }?.let { rolledBack ->
-            Text(
-                stringResource(R.string.runtime_update_rolled_back, com.labteto.dshmobile.ui.screens.main.technicalDisplay(rolledBack.failedVersion)),
-                style = DsType.small13,
-                color = colors.warnLabel,
-                modifier = Modifier.padding(vertical = DsSpacing.xsmall),
-            )
-        }
-        (runtime as? RuntimeState.Failed)?.let { failed ->
-            RuntimeIssueBlock(
-                issue = runtimeIssue(failed.reason, installed = failed.installed != null, port = port),
-                onAction = onAction,
-                showActions = false,
-                showLog = false,
-                modifier = Modifier.padding(vertical = DsSpacing.xsmall),
-            )
-        }
-        Spacer(Modifier.height(DsSpacing.xsmall))
-        RowOfButtons {
-            fun tap(action: () -> Unit): () -> Unit = {
-                haptics.tap()
-                action()
-            }
-            when {
-                installed == null && !runtime.busy -> DsConnectButton(runtimeActionLabel(RuntimeAction.SetUp), tap(onSetUp))
-                installed == null -> DsConnectButton(runtimeActionLabel(RuntimeAction.ShowProgress), tap(onSetUp))
-                runtime is RuntimeState.Running -> {
-                    DsConnectButton(runtimeActionLabel(RuntimeAction.Stop), tap(onStop), variant = ConnectButtonVariant.Outline)
-                    DsConnectButton(runtimeActionLabel(RuntimeAction.Restart), tap(onRestart), variant = ConnectButtonVariant.Outline)
+    val busy = runtime is RuntimeState.Starting || runtime is RuntimeState.Stopping || runtime is RuntimeState.Updating ||
+        runtime is RuntimeState.Downloading || runtime is RuntimeState.Verifying || runtime is RuntimeState.Unpacking
+    RuntimeSection(stringResource(R.string.runtime_section_status)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                when {
+                    runtime is RuntimeState.Running -> Icon(
+                        Icons.Filled.Check,
+                        contentDescription = null,
+                        tint = colors.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    runtime is RuntimeState.Failed -> Icon(
+                        Icons.Filled.Warning,
+                        contentDescription = null,
+                        tint = colors.error,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    busy -> CircularProgressIndicator(Modifier.size(18.dp), color = colors.primary, strokeWidth = 2.dp)
+                    else -> Icon(
+                        Icons.Outlined.RadioButtonUnchecked,
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
-                runtime is RuntimeState.Starting -> DsConnectButton(runtimeActionLabel(RuntimeAction.Stop), tap(onStop), variant = ConnectButtonVariant.Outline)
-                runtime is RuntimeState.Stopped || runtime is RuntimeState.Failed -> DsConnectButton(runtimeActionLabel(RuntimeAction.Start), tap(onStart))
-                runtime is RuntimeState.Updating -> Unit
-                else -> DsConnectButton(stringResource(R.string.runtime_card_stopping), {}, enabled = false, variant = ConnectButtonVariant.Outline)
+                Spacer(Modifier.width(12.dp))
+                AnimatedContent(
+                    targetState = statusLine(state, port),
+                    transitionSpec = { fadeIn() togetherWith fadeOut() using SizeTransform(clip = false) },
+                    label = "runtimeStatus",
+                    modifier = Modifier.weight(1f),
+                ) { line ->
+                    Text(
+                        line,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.onSurface,
+                    )
+                }
+            }
+            if (runtime is RuntimeState.Running) {
+                ValueRow(stringResource(R.string.runtime_info_uptime), uptimeText(runtime.sinceEpochMs))
+            }
+            if (installed != null) {
+                ValueRow(stringResource(R.string.runtime_info_harness), installed.harnessVersion, mono = true)
+                ValueRow(stringResource(R.string.runtime_info_release), installed.releaseId, mono = true)
+                ValueRow(stringResource(R.string.runtime_info_port), port.toString(), mono = true)
+            }
+            // The update section says it in full (with the reason and the log) while its outcome is shown.
+            (runtime as? RuntimeState.Running)?.rolledBack?.takeIf { state.outcome !is UpdateOutcome.RolledBack }?.let { rolledBack ->
+                Text(
+                    stringResource(R.string.runtime_update_rolled_back, technicalDisplay(rolledBack.failedVersion)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.tertiary,
+                )
+            }
+            (runtime as? RuntimeState.Failed)?.let { failed ->
+                RuntimeIssueBlock(
+                    issue = runtimeIssue(failed.reason, installed = failed.installed != null, port = port),
+                    onAction = onAction,
+                    showActions = false,
+                    showLog = false,
+                )
+            }
+            FlowButtons {
+                fun tap(action: () -> Unit): () -> Unit = {
+                    haptics.tap()
+                    action()
+                }
+                when {
+                    installed == null && !runtime.busy -> Button(onClick = tap(onSetUp)) {
+                        Text(runtimeActionLabel(RuntimeAction.SetUp))
+                    }
+                    installed == null -> Button(onClick = tap(onSetUp)) {
+                        Text(runtimeActionLabel(RuntimeAction.ShowProgress))
+                    }
+                    runtime is RuntimeState.Running -> {
+                        OutlinedButton(onClick = tap(onStop)) {
+                            Text(runtimeActionLabel(RuntimeAction.Stop))
+                        }
+                        FilledTonalButton(onClick = tap(onRestart)) {
+                            Text(runtimeActionLabel(RuntimeAction.Restart))
+                        }
+                    }
+                    runtime is RuntimeState.Starting -> OutlinedButton(onClick = tap(onStop)) {
+                        Text(runtimeActionLabel(RuntimeAction.Stop))
+                    }
+                    runtime is RuntimeState.Stopped || runtime is RuntimeState.Failed -> Button(onClick = tap(onStart)) {
+                        Text(runtimeActionLabel(RuntimeAction.Start))
+                    }
+                    runtime is RuntimeState.Updating -> Unit
+                    else -> OutlinedButton(onClick = {}, enabled = false) {
+                        Text(stringResource(R.string.runtime_card_stopping))
+                    }
+                }
             }
         }
-        Spacer(Modifier.height(DsSpacing.xsmall))
     }
 }
 
@@ -660,15 +688,15 @@ private fun UpdateSection(
     onNotifyChange: (Boolean) -> Unit,
     onAutoInstallChange: (Boolean) -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val runtime = state.runtime
     val update = state.update
     val installed = state.installed
     val outcome = state.outcome
-    Section(stringResource(R.string.runtime_section_update)) {
+    RuntimeSection(stringResource(R.string.runtime_section_update)) {
         Column(
-            Modifier.fillMaxWidth().padding(vertical = DsSpacing.small).animateContentSize(DsAnimations.expand),
-            verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+            Modifier.fillMaxWidth().padding(16.dp).animateContentSize(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when {
                 runtime is RuntimeState.Updating -> {
@@ -681,14 +709,14 @@ private fun UpdateSection(
                             runtime.goingBack -> stringResource(R.string.runtime_update_going_back_to, technicalDisplay(target.releaseId))
                             else -> stringResource(R.string.runtime_update_updating_to, technicalDisplay(target.releaseId))
                         },
-                        style = DsType.std14Strong,
-                        color = colors.labelPrimary,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.onSurface,
                     )
                     if (target != null) FromTo(runtime.installed.releaseId, target.releaseId, runtime.installed.harnessVersion, target.harnessVersion)
                     RuntimeProgressBar(progress.fraction)
-                    Text(setupProgressDetail(progress), style = DsType.small13, color = colors.labelSecondary)
+                    Text(setupProgressDetail(progress), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     if (runtime.phase !is UpdatePhase.Switching) {
-                        DsConnectButton(stringResource(R.string.common_cancel), onCancel, variant = ConnectButtonVariant.Outline)
+                        OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) }
                     }
                 }
                 outcome is UpdateOutcome.RolledBack -> NoticeBlock(
@@ -698,7 +726,7 @@ private fun UpdateSection(
                         stringResource(R.string.runtime_update_rolled_back_detail, technicalDisplay(outcome.to.releaseId), technicalDisplay(outcome.from.releaseId)),
                     log = failureLog(outcome.reason),
                 ) {
-                    DsConnectButton(stringResource(R.string.common_ok), onDismissOutcome, variant = ConnectButtonVariant.Outline)
+                    OutlinedButton(onClick = onDismissOutcome) { Text(stringResource(R.string.common_ok)) }
                 }
                 outcome is UpdateOutcome.Failed -> NoticeBlock(
                     warn = false,
@@ -706,30 +734,43 @@ private fun UpdateSection(
                     detail = null,
                     log = null,
                 ) {
-                    DsConnectButton(runtimeActionLabel(RuntimeAction.RetryInstall), if (outcome.wentBack) onGoBack else onUpdate, enabled = !runtime.busy)
-                    DsConnectButton(stringResource(R.string.common_ok), onDismissOutcome, variant = ConnectButtonVariant.Outline)
+                    Button(
+                        onClick = if (outcome.wentBack) onGoBack else onUpdate,
+                        enabled = !runtime.busy,
+                    ) { Text(runtimeActionLabel(RuntimeAction.RetryInstall)) }
+                    OutlinedButton(onClick = onDismissOutcome) { Text(stringResource(R.string.common_ok)) }
                 }
                 state.updateNeedsApp != null -> {
-                    Text(stringResource(R.string.runtime_update_needs_app_title), style = DsType.std14Strong, color = colors.labelPrimary)
+                    Text(
+                        stringResource(R.string.runtime_update_needs_app_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.onSurface,
+                    )
                     Text(
                         runtimeIssueText(runtimeIssue(RuntimeFailure.AppTooOld(state.updateNeedsApp!!), installed = false, port = 0)),
-                        style = DsType.small13,
-                        color = colors.labelSecondary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
                     )
-                    DsConnectButton(runtimeActionLabel(RuntimeAction.UpdateApp), onUpdateApp)
+                    Button(onClick = onUpdateApp) { Text(runtimeActionLabel(RuntimeAction.UpdateApp)) }
                 }
                 update != null && state.skippedRelease != null -> {
                     Text(
                         stringResource(R.string.runtime_update_skipped, technicalDisplay(state.skippedRelease!!)),
-                        style = DsType.std14Strong,
-                        color = colors.labelPrimary,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.onSurface,
                     )
-                    Text(stringResource(R.string.runtime_update_skipped_hint), style = DsType.small13, color = colors.labelSecondary)
+                    Text(stringResource(R.string.runtime_update_skipped_hint), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     if (installed != null) FromTo(installed.releaseId, update.releaseId, installed.harnessVersion, update.harnessVersion)
-                    DsConnectButton(stringResource(R.string.runtime_update_anyway), onUpdate, variant = ConnectButtonVariant.Outline, enabled = !runtime.busy)
+                    OutlinedButton(onClick = onUpdate, enabled = !runtime.busy) {
+                        Text(stringResource(R.string.runtime_update_anyway))
+                    }
                 }
                 update != null -> {
-                    Text(stringResource(R.string.runtime_card_update), style = DsType.std14Strong, color = colors.labelPrimary)
+                    Text(
+                        stringResource(R.string.runtime_card_update),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.onSurface,
+                    )
                     if (installed != null) FromTo(installed.releaseId, update.releaseId, installed.harnessVersion, update.harnessVersion)
                     Text(
                         if (update.downloadBytes <= 0) {
@@ -741,10 +782,12 @@ private fun UpdateSection(
                                 formatBytes(update.downloadBytes),
                             )
                         },
-                        style = DsType.small13,
-                        color = colors.labelSecondary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
                     )
-                    DsConnectButton(stringResource(R.string.runtime_update_button), onUpdate, enabled = !runtime.busy)
+                    Button(onClick = onUpdate, enabled = !runtime.busy) {
+                        Text(stringResource(R.string.runtime_update_button))
+                    }
                 }
                 else -> {
                     if (outcome is UpdateOutcome.Applied) {
@@ -753,8 +796,8 @@ private fun UpdateSection(
                                 if (outcome.wentBack) R.string.runtime_update_went_back_done else R.string.runtime_update_done,
                                 technicalDisplay(outcome.to.releaseId),
                             ),
-                            style = DsType.std14Strong,
-                            color = colors.labelPrimary,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.onSurface,
                         )
                     }
                     val line = when {
@@ -766,28 +809,37 @@ private fun UpdateSection(
                     if (line != null) {
                         Text(
                             line,
-                            style = DsType.small13,
-                            color = if (checkResult is RuntimeInstaller.CheckResult.Refused && !checking) colors.warnLabel else colors.labelSecondary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (checkResult is RuntimeInstaller.CheckResult.Refused && !checking) colors.error else colors.onSurfaceVariant,
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         )
                     }
-                    DsConnectButton(stringResource(R.string.runtime_update_check), onCheck, variant = ConnectButtonVariant.Outline, enabled = !checking && !runtime.busy)
+                    OutlinedButton(onClick = onCheck, enabled = !checking && !runtime.busy) {
+                        Text(stringResource(R.string.runtime_update_check))
+                    }
                 }
             }
 
             val previous = installed?.previousRelease
             if (previous != null && runtime !is RuntimeState.Updating) {
-                Spacer(Modifier.height(DsSpacing.xsmall))
+                HorizontalDivider()
                 ValueRow(stringResource(R.string.runtime_update_previous), previous.releaseId, mono = true)
-                DsConnectButton(stringResource(R.string.runtime_update_go_back), onGoBack, variant = ConnectButtonVariant.Outline, enabled = !runtime.busy)
+                OutlinedButton(onClick = onGoBack, enabled = !runtime.busy) {
+                    Text(stringResource(R.string.runtime_update_go_back))
+                }
             }
         }
-        ToggleRow(stringResource(R.string.runtime_switch_notify_updates), notify, stringResource(R.string.runtime_switch_notify_updates_hint)) {
-            onNotifyChange(!notify)
-        }
-        ToggleRow(stringResource(R.string.runtime_switch_auto_update), autoInstall, stringResource(R.string.runtime_switch_auto_update_hint)) {
-            onAutoInstallChange(!autoInstall)
-        }
+        HorizontalDivider()
+        RuntimeSwitchRow(
+            title = stringResource(R.string.runtime_switch_notify_updates),
+            supporting = stringResource(R.string.runtime_switch_notify_updates_hint),
+            checked = notify,
+        ) { onNotifyChange(!notify) }
+        RuntimeSwitchRow(
+            title = stringResource(R.string.runtime_switch_auto_update),
+            supporting = stringResource(R.string.runtime_switch_auto_update_hint),
+            checked = autoInstall,
+        ) { onAutoInstallChange(!autoInstall) }
     }
 }
 
@@ -815,10 +867,10 @@ private fun FromTo(fromRelease: String, toRelease: String, fromHarness: String, 
 
 @Composable
 private fun StackedValue(label: String, value: String) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, style = DsType.small13, color = colors.labelSecondary)
-        Text(value, style = DsType.std14, color = colors.labelPrimary)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
     }
 }
 
@@ -844,43 +896,49 @@ internal fun failureLog(reason: RuntimeFailure): String? {
 private const val LOG_EXCERPT = 8
 private val ERROR_LINE = Regex("^\\s*(\\w*Error|Error)\\b|^\\s*error:", RegexOption.IGNORE_CASE)
 
-/** A tinted block for how an update ended: amber when things are working again, red when they are not. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/** A tonal M3 block for how an update ended: tertiary when things are working again, error when not. */
 @Composable
 private fun NoticeBlock(warn: Boolean, text: String, detail: String?, log: String?, buttons: @Composable () -> Unit) {
-    val colors = DsTheme.colors
-    val tint = if (warn) colors.warnLabel else colors.error
-    androidx.compose.material3.Surface(
-        shape = DsShapes.buttonLarge,
-        color = if (warn) colors.warnTertiary else colors.errorTertiary,
-        border = androidx.compose.foundation.BorderStroke(1.dp, if (warn) colors.warnBorder else colors.errorBorder),
+    val colors = MaterialTheme.colorScheme
+    val tint = if (warn) colors.onTertiaryContainer else colors.onErrorContainer
+    Card(
         modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = if (warn) colors.tertiaryContainer else colors.errorContainer,
+            contentColor = tint,
+        ),
     ) {
-        Column(Modifier.padding(DsSpacing.medium), verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
-            Text(text, style = DsType.std14Strong, color = tint, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            if (detail != null) Text(detail, style = DsType.small13, color = colors.labelSecondary)
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                text,
+                style = MaterialTheme.typography.bodyLarge,
+                color = tint,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            if (detail != null) {
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
             if (log != null) {
-                androidx.compose.runtime.CompositionLocalProvider(
-                    androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
-                ) {
-                    Text(
-                        log,
-                        style = DsType.mono12.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr),
-                        color = colors.labelSecondary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(DsShapes.code)
-                            .background(colors.codeBlockBg)
-                            .horizontalScroll(rememberScrollState())
-                            .padding(DsSpacing.compact),
-                        softWrap = false,
-                    )
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.small,
+                        color = colors.surfaceContainerHighest,
+                        contentColor = colors.onSurface,
+                    ) {
+                        Text(
+                            log,
+                            style = runtimeMonospace().copy(textDirection = TextDirection.Ltr),
+                            color = colors.onSurface,
+                            modifier = Modifier
+                                .horizontalScroll(rememberScrollState())
+                                .padding(12.dp),
+                            softWrap = false,
+                        )
+                    }
                 }
             }
-            androidx.compose.foundation.layout.FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
-                verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
-            ) { buttons() }
+            FlowButtons { buttons() }
         }
     }
 }
@@ -892,43 +950,43 @@ private fun runtimeIssueTextOf(refused: RuntimeInstaller.CheckResult.Refused): S
 /** The end of the harness log: monospace, selectable, scrolls on its own both ways. */
 @Composable
 private fun LogBlock(log: String) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val vertical = rememberScrollState()
     // The newest lines are the ones worth reading: stay at the end as the log grows.
     LaunchedEffect(log, vertical.maxValue) { vertical.scrollTo(vertical.maxValue) }
     // A log is left to right in every language: in Arabic or Urdu a line that starts with "----"
     // would otherwise be reordered and pushed to the right edge.
-    androidx.compose.runtime.CompositionLocalProvider(
-        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
-    ) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = DsSpacing.small)
-            .heightIn(max = 280.dp)
-            .clip(DsShapes.code)
-            .background(colors.codeBlockBg)
-            .border(1.dp, colors.borderL1, DsShapes.code)
-            .verticalScroll(vertical)
-            .horizontalScroll(rememberScrollState())
-            .padding(DsSpacing.compact),
-    ) {
-        SelectionContainer {
-            Text(
-                log.ifBlank { stringResource(R.string.runtime_log_empty) },
-                style = DsType.mono12.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr),
-                color = if (log.isBlank()) colors.labelTertiary else colors.labelSecondary,
-                softWrap = false,
-            )
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp),
+            shape = MaterialTheme.shapes.small,
+            color = colors.surfaceContainerHighest,
+            contentColor = colors.onSurface,
+        ) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(vertical)
+                    .horizontalScroll(rememberScrollState())
+                    .padding(12.dp),
+            ) {
+                SelectionContainer {
+                    Text(
+                        log.ifBlank { stringResource(R.string.runtime_log_empty) },
+                        style = runtimeMonospace().copy(textDirection = TextDirection.Ltr),
+                        color = if (log.isBlank()) colors.outline else colors.onSurface,
+                        softWrap = false,
+                    )
+                }
+            }
         }
-    }
     }
 }
 
 /** What keeps the harness alive in the background, each row opening the screen that changes it. */
 @Composable
 private fun ReliabilitySection() {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     var notifications by remember { mutableStateOf(RuntimeSystem.notificationsEnabled(context)) }
     var battery by remember { mutableStateOf(RuntimeSystem.batteryUnrestricted(context)) }
@@ -940,7 +998,7 @@ private fun ReliabilitySection() {
         childOff = RuntimeSystem.childRestrictionsOff(context)
         onPauseOrDispose { }
     }
-    Section(stringResource(R.string.runtime_section_reliability)) {
+    RuntimeSection(stringResource(R.string.runtime_section_reliability)) {
         CheckRow(
             title = stringResource(R.string.runtime_check_notifications),
             detail = stringResource(if (notifications) R.string.runtime_check_notifications_on else R.string.runtime_check_notifications_off),
@@ -966,19 +1024,22 @@ private fun ReliabilitySection() {
                 onOpen = if (switch) ({ RuntimeSystem.openDeveloperOptions(context) }) else null,
             )
         }
-        Spacer(Modifier.height(DsSpacing.xsmall))
-        Text(stringResource(R.string.runtime_check_footer), style = DsType.caption11, color = colors.labelCaption)
-        Spacer(Modifier.height(DsSpacing.small))
+        Text(
+            stringResource(R.string.runtime_check_footer),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
     }
 }
 
 /**
- * One checklist row: a mark for its state ([ok] null is "can't tell"), the title and what it means,
- * and a chevron when tapping opens the system screen that changes it.
+ * One checklist row: an M3 ListItem with a mark for its state ([ok] null is "can't tell"), the
+ * title and what it means, and a chevron when tapping opens the system screen that changes it.
  */
 @Composable
 private fun CheckRow(title: String, detail: String, ok: Boolean?, onOpen: (() -> Unit)?) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val clickable = if (onOpen != null) {
         Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.runtime_check_open)) {
@@ -988,88 +1049,79 @@ private fun CheckRow(title: String, detail: String, ok: Boolean?, onOpen: (() ->
     } else {
         Modifier
     }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(DsShapes.row)
-            .then(clickable)
-            .heightIn(min = 56.dp)
-            .padding(vertical = DsSpacing.small),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
-    ) {
-        StateDot(
+    val trailing: (@Composable () -> Unit)? = if (onOpen != null) {
+        {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+    } else {
+        null
+    }
+    ListItem(
+        headlineContent = { Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface) },
+        supportingContent = {
+            Text(
+                detail,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (ok == false) colors.tertiary else colors.onSurfaceVariant,
+            )
+        },
+        leadingContent = {
             when (ok) {
-                true -> StateDotState.Done
-                false -> StateDotState.Warning
-                null -> StateDotState.Idle
-            },
-            size = 8.dp,
-        )
-        Column(Modifier.weight(1f)) {
-            Text(title, style = DsType.std14, color = colors.labelPrimary)
-            Text(detail, style = DsType.small13, color = if (ok == false) colors.warnLabel else colors.labelTertiary)
-        }
-        if (onOpen != null) {
-            Icon(DsIcons.ChevronRight, contentDescription = null, tint = colors.labelTertiary, modifier = Modifier.size(18.dp))
-        }
-    }
-}
-
-/** A section the way Settings draws one: a small heading over a raised block. */
-@Composable
-internal fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
-    val colors = DsTheme.colors
-    Column(Modifier.fillMaxWidth()) {
-        SectionHeader(title)
-        Spacer(Modifier.height(DsSpacing.small))
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(DsShapes.block)
-                .background(colors.bgLayer1)
-                .border(1.dp, colors.borderL2, DsShapes.block)
-                .padding(horizontal = DsSpacing.comfortable, vertical = DsSpacing.xsmall),
-            content = content,
-        )
-    }
+                true -> Icon(Icons.Filled.Check, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
+                false -> Icon(Icons.Filled.Warning, contentDescription = null, tint = colors.tertiary, modifier = Modifier.size(20.dp))
+                null -> Icon(Icons.Outlined.RadioButtonUnchecked, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            }
+        },
+        trailingContent = trailing,
+        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+        modifier = Modifier.heightIn(min = 56.dp).then(clickable),
+    )
 }
 
 @Composable
 private fun ValueRow(label: String, value: String, mono: Boolean = false) {
-    val colors = DsTheme.colors
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val maxValueWidth = maxWidth * 0.6f
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 36.dp).padding(vertical = DsSpacing.xsmall),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
-    ) {
-        Text(label, style = DsType.std14, color = colors.labelSecondary, modifier = Modifier.weight(1f))
-        Text(
-            // A version or a port is left-to-right in every language: isolated, so Arabic and Urdu
-            // do not reorder "0.2.2-rc.1" into "rc.1-0.2.2".
-            if (mono) com.labteto.dshmobile.ui.screens.main.technicalDisplay(value) else value,
-            style = if (mono) DsType.mono12 else DsType.std14,
-            color = colors.labelPrimary,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = androidx.compose.ui.text.style.TextAlign.End,
-            // Its own width up to most of the row, so a long value never squeezes its label to a
-            // letter a line; the label takes whatever is left.
-            modifier = Modifier.widthIn(max = maxValueWidth),
-        )
-    }
+    val colors = MaterialTheme.colorScheme
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val maxValueWidth = maxWidth * 0.6f
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 36.dp).padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                // A version or a port is left-to-right in every language: isolated, so Arabic and Urdu
+                // do not reorder "0.2.2-rc.1" into "rc.1-0.2.2".
+                if (mono) technicalDisplay(value) else value,
+                style = if (mono) runtimeMonospace() else MaterialTheme.typography.bodyMedium,
+                color = colors.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.End,
+                // Its own width up to most of the row, so a long value never squeezes its label to a
+                // letter a line; the label takes whatever is left.
+                modifier = Modifier.widthIn(max = maxValueWidth),
+            )
+        }
     }
 }
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun RowOfButtons(content: @Composable () -> Unit) {
-    androidx.compose.foundation.layout.FlowRow(
-        modifier = Modifier.fillMaxWidth().padding(vertical = DsSpacing.xsmall),
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+private fun FlowButtons(content: @Composable () -> Unit) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) { content() }
 }
 

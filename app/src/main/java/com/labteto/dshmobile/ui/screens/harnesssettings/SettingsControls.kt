@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.labteto.dshmobile.ui.screens.harnesssettings
 
 import androidx.compose.foundation.layout.Arrangement
@@ -16,12 +18,20 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -44,8 +54,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.core.settings.DraftResult
 import com.labteto.dshmobile.core.settings.FieldFailure
@@ -67,19 +79,7 @@ import com.labteto.dshmobile.core.settings.formatNumber
 import com.labteto.dshmobile.core.settings.keepsFocusOnDone
 import com.labteto.dshmobile.core.settings.textAction
 import com.labteto.dshmobile.core.settings.valuesEquivalent
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonVariant
-import com.labteto.dshmobile.ui.components.DsIconButton
-import com.labteto.dshmobile.ui.components.DsPill
-import com.labteto.dshmobile.ui.components.ToggleRow
-import com.labteto.dshmobile.ui.components.inkFieldFrame
-import com.labteto.dshmobile.ui.screens.main.FeatureDiagnostics
-import com.labteto.dshmobile.ui.screens.main.dialogTextFieldColors
 import com.labteto.dshmobile.ui.screens.main.technicalDisplay
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -87,13 +87,13 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 
+/** The M3 button tone a settings control uses. */
+internal enum class SettingsButtonStyle { Primary, Outline, Ghost, Danger }
+
 /**
  * One field of one namespace, drawn for its kind and saved the way the Settings screen saves: a
  * switch or a choice the moment it is touched, a text or number box when its keyboard says Done
  * or it loses focus. A refusal puts the previous value back and says why, next to the field.
- *
- * Everything the field shows comes from the controller's state: while a write is out the field
- * reads as what it is becoming, and once the harness answers it reads as what the harness holds.
  */
 @Composable
 internal fun SettingsFieldControl(
@@ -116,11 +116,15 @@ internal fun SettingsFieldControl(
 
     when (val kind = field.kind) {
         FieldKind.Toggle -> {
-            ToggleRow(label, (shown as? JsonPrimitive)?.booleanOrNull == true, hint, enabled = state.writable) {
-                val on = (shown as? JsonPrimitive)?.booleanOrNull == true
-                onSet(JsonPrimitive(!on))
+            val checked = (shown as? JsonPrimitive)?.booleanOrNull == true
+            SettingsToggleRow(
+                label = label,
+                checked = checked,
+                hint = hint,
+                enabled = state.writable,
+            ) {
+                onSet(JsonPrimitive(!checked))
             }
-            // A switch flipped off and on leaves an explicit override equal to the default: say so, and offer the way back.
             OverrideLine(label, field.overridden, state.writable, busy, onReset)
             FailureLine(failure)
         }
@@ -135,21 +139,74 @@ internal fun SettingsFieldControl(
     }
 }
 
-/** The label of a field and, beside it, the pill that says it differs from the harness's default. */
+/** A Material 3 list row with a switch, used for boolean settings fields. */
+@Composable
+internal fun SettingsToggleRow(
+    label: String,
+    checked: Boolean,
+    hint: String?,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    androidx.compose.material3.ListItem(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch) { onCheckedChange(it) },
+        colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+        headlineContent = { Text(label, style = MaterialTheme.typography.bodyLarge) },
+        supportingContent = hint?.let { { Text(it, style = MaterialTheme.typography.bodySmall) } },
+        trailingContent = {
+            androidx.compose.material3.Switch(
+                checked = checked,
+                onCheckedChange = null,
+                enabled = enabled,
+            )
+        },
+    )
+}
+
+/** A small tonal label for "Changed" and similar state. */
+@Composable
+internal fun SettingsTag(text: String, warn: Boolean = false, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.small,
+        color = if (warn) scheme.tertiaryContainer else scheme.secondaryContainer,
+        contentColor = if (warn) scheme.onTertiaryContainer else scheme.onSecondaryContainer,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (warn) scheme.onTertiaryContainer else scheme.onSecondaryContainer,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** The label of a field and, beside it, a tag that says it differs from the harness's default. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FieldHeader(label: String, overridden: Boolean) {
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
             label,
-            style = DsType.std14Strong,
-            color = DsTheme.colors.labelPrimary,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.align(Alignment.CenterVertically),
         )
-        if (overridden) DsPill(stringResource(R.string.hs_overridden), modifier = Modifier.align(Alignment.CenterVertically))
+        if (overridden) {
+            SettingsTag(
+                stringResource(R.string.hs_overridden),
+                modifier = Modifier.align(Alignment.CenterVertically),
+            )
+        }
     }
 }
 
@@ -164,21 +221,31 @@ internal fun SettingsButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    variant: DsButtonVariant = DsButtonVariant.Outline,
+    variant: SettingsButtonStyle = SettingsButtonStyle.Outline,
     description: String? = null,
     icon: ImageVector? = null,
 ) {
-    DsButton(
-        text = text,
-        onClick = onClick,
-        icon = icon,
-        modifier = modifier
-            .heightIn(min = DsSpacing.touchTarget)
-            .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier),
-        enabled = enabled,
-        variant = variant,
-        allowWrap = true,
-    )
+    val scheme = MaterialTheme.colorScheme
+    val base = modifier
+        .heightIn(min = 48.dp)
+        .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
+    val content: @Composable () -> Unit = {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+        }
+        Text(text, textAlign = TextAlign.Center)
+    }
+    when (variant) {
+        SettingsButtonStyle.Primary -> Button(onClick = onClick, modifier = base, enabled = enabled) { content() }
+        SettingsButtonStyle.Outline -> OutlinedButton(onClick = onClick, modifier = base, enabled = enabled) { content() }
+        SettingsButtonStyle.Ghost -> TextButton(onClick = onClick, modifier = base, enabled = enabled) { content() }
+        SettingsButtonStyle.Danger -> TextButton(
+            onClick = onClick,
+            modifier = base,
+            enabled = enabled,
+            colors = ButtonDefaults.textButtonColors(contentColor = scheme.error),
+        ) { content() }
+    }
 }
 
 // ------------------------------------------------------------------------------ text and number
@@ -198,15 +265,13 @@ private fun TextualField(
     onReset: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val focusManager = LocalFocusManager.current
     var text by rememberSaveable(field.ns, field.key) { mutableStateOf(fieldText(field.value)) }
     var edited by rememberSaveable(field.ns, field.key) { mutableStateOf(false) }
     var hadFocus by remember { mutableStateOf(false) }
 
-    // The harness's value moved (a save landed, a refresh, a reset): show it, unless a draft is being typed.
     LaunchedEffect(field.value) { if (!edited) text = fieldText(field.value) }
-    // A refusal puts the previous value back.
     LaunchedEffect(failure?.serial) {
         if (failure != null) {
             text = fieldText(field.value)
@@ -217,9 +282,6 @@ private fun TextualField(
     val draft = field.draftFromText(text, traits)
     val problem = (draft as? DraftResult.Invalid)?.problem
     val showProblem = edited && problem != null
-    // What Done and leaving the field do is decided in core (`textAction`): a valid edit is sent, an
-    // empty box never is (Done keeps it with its message, leaving the field puts the saved value back),
-    // and going back to the default is the Reset button, never a side effect of an empty box.
     fun leave(exit: TextExit) {
         when (val action = field.textAction(text, traits, edited, exit)) {
             is TextAction.Send -> {
@@ -234,7 +296,6 @@ private fun TextualField(
         }
     }
 
-    // Leaving the page with the keyboard still up (Back, a swipe) is leaving the field: a valid edit is saved.
     val latestLeave by rememberUpdatedState { leave(TextExit.Dispose) }
     DisposableEffect(Unit) { onDispose { latestLeave() } }
 
@@ -244,11 +305,15 @@ private fun TextualField(
         technical -> KeyboardType.Uri
         else -> KeyboardType.Text
     }
-    val textStyle = if (technical) DsType.mono13.copy(textDirection = TextDirection.Ltr) else DsType.std14
+    val textStyle = if (technical) {
+        MaterialTheme.typography.bodyMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, textDirection = TextDirection.Ltr)
+    } else {
+        MaterialTheme.typography.bodyLarge
+    }
 
-    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         FieldHeader(label, field.overridden)
-        TextField(
+        OutlinedTextField(
             value = text,
             onValueChange = {
                 text = it
@@ -257,7 +322,6 @@ private fun TextualField(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .inkFieldFrame()
                 .onFocusChanged { state ->
                     if (hadFocus && !state.isFocused) leave(TextExit.Blur)
                     hadFocus = state.isFocused
@@ -266,26 +330,23 @@ private fun TextualField(
             singleLine = true,
             isError = showProblem,
             textStyle = textStyle,
-            suffix = unit?.let { { Text(it, style = DsType.small13, color = colors.labelTertiary) } },
+            suffix = unit?.let { { Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant) } },
             keyboardOptions = KeyboardOptions(keyboardType = keyboard, autoCorrectEnabled = false, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = {
                 val keepFocus = field.keepsFocusOnDone(text, traits, edited)
                 leave(TextExit.Done)
-                // An empty box stays focused with its message beside it; the next tap elsewhere puts the saved value back.
                 if (!keepFocus) focusManager.clearFocus()
             }),
-            colors = dialogTextFieldColors(),
-            shape = DsShapes.control,
         )
         if (showProblem && problem != null) {
             Text(
                 problemText(problem, field.kind, traits),
-                style = DsType.small13,
-                color = colors.error,
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.error,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         } else if (hint != null) {
-            Text(hint, style = DsType.small13, color = colors.labelTertiary)
+            Text(hint, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
         }
         FailureLine(failure)
         if (field.overridden && writable) {
@@ -296,7 +357,7 @@ private fun TextualField(
                     text = fieldText(field.baseValue)
                     onReset()
                 },
-                variant = DsButtonVariant.Ghost,
+                variant = SettingsButtonStyle.Ghost,
                 description = stringResource(R.string.hs_reset_for, label),
             )
         }
@@ -305,24 +366,23 @@ private fun TextualField(
 
 /**
  * The marker and the way back for a control that has no label row of its own (a switch): a word,
- * "Changed", and "Reset to default", only while the value carries an override. The word is the
- * marker, never a colour alone, and the override counts even when it equals the deployment's value.
+ * "Changed", and "Reset to default", only while the value carries an override.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun OverrideLine(label: String, overridden: Boolean, writable: Boolean, busy: Boolean, onReset: () -> Unit) {
     if (!overridden) return
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        DsPill(stringResource(R.string.hs_overridden), modifier = Modifier.align(Alignment.CenterVertically))
+        SettingsTag(stringResource(R.string.hs_overridden), modifier = Modifier.align(Alignment.CenterVertically))
         if (writable) {
             SettingsButton(
                 text = stringResource(R.string.hs_reset),
                 onClick = onReset,
                 enabled = !busy,
-                variant = DsButtonVariant.Ghost,
+                variant = SettingsButtonStyle.Ghost,
                 description = stringResource(R.string.hs_reset_for, label),
             )
         }
@@ -344,15 +404,15 @@ private fun ChoiceField(
     onSet: (JsonElement) -> Unit,
     onReset: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         FieldHeader(label, field.overridden)
-        hint?.let { Text(it, style = DsType.small13, color = DsTheme.colors.labelTertiary) }
+        hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         kind.options.forEach { option ->
             val selected = valuesEquivalent(option.value, shown)
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = DsSpacing.touchTarget)
+                    .heightIn(min = 48.dp)
                     .selectable(selected = selected, enabled = writable, role = Role.RadioButton) {
                         if (!selected) {
                             (field.draftFromChoice(option.value) as? DraftResult.Write)?.let { onSet(it.value) }
@@ -360,9 +420,9 @@ private fun ChoiceField(
                     },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RadioButton(selected = selected, onClick = null, enabled = writable, colors = radioColors())
-                Spacer(Modifier.width(DsSpacing.medium))
-                Text(option.label, style = DsType.std14, color = DsTheme.colors.labelPrimary, modifier = Modifier.weight(1f))
+                RadioButton(selected = selected, onClick = null, enabled = writable)
+                Spacer(Modifier.width(12.dp))
+                Text(option.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
             }
         }
         FailureLine(failure)
@@ -371,7 +431,7 @@ private fun ChoiceField(
                 text = stringResource(R.string.hs_reset),
                 onClick = onReset,
                 enabled = !busy,
-                variant = DsButtonVariant.Ghost,
+                variant = SettingsButtonStyle.Ghost,
                 description = stringResource(R.string.hs_reset_for, label),
             )
         }
@@ -393,15 +453,15 @@ private fun ChoiceListField(
 ) {
     val chosen = (shown as? JsonArray).orEmpty().filterIsInstance<JsonPrimitive>()
     var problem by remember { mutableStateOf<FieldProblem?>(null) }
-    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         FieldHeader(label, field.overridden)
-        hint?.let { Text(it, style = DsType.small13, color = DsTheme.colors.labelTertiary) }
+        hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         kind.options.forEach { option ->
             val checked = chosen.any { valuesEquivalent(it, option.value) }
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = DsSpacing.touchTarget)
+                    .heightIn(min = 48.dp)
                     .toggleable(value = checked, enabled = writable, role = Role.Checkbox) { on ->
                         val next = kind.options.map { it.value }.filter { value ->
                             if (valuesEquivalent(value, option.value)) on else chosen.any { valuesEquivalent(it, value) }
@@ -416,16 +476,16 @@ private fun ChoiceListField(
                     },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Checkbox(checked = checked, onCheckedChange = null, enabled = writable, colors = checkboxColors())
-                Spacer(Modifier.width(DsSpacing.medium))
-                Text(option.label, style = DsType.std14, color = DsTheme.colors.labelPrimary, modifier = Modifier.weight(1f))
+                Checkbox(checked = checked, onCheckedChange = null, enabled = writable)
+                Spacer(Modifier.width(12.dp))
+                Text(option.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
             }
         }
-        problem?.let { Text(problemText(it, field.kind, FieldTraits()), style = DsType.small13, color = DsTheme.colors.error) }
+        problem?.let { Text(problemText(it, field.kind, FieldTraits()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
         FailureLine(failure)
         if (field.overridden && writable) {
             SettingsButton(
-                stringResource(R.string.hs_reset), onReset, variant = DsButtonVariant.Ghost,
+                stringResource(R.string.hs_reset), onReset, variant = SettingsButtonStyle.Ghost,
                 description = stringResource(R.string.hs_reset_for, label),
             )
         }
@@ -445,7 +505,7 @@ private fun StringListField(
     onSet: (JsonElement) -> Unit,
     onReset: () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val items = (shown as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
     var draft by rememberSaveable(field.ns, field.key) { mutableStateOf("") }
     var problem by remember { mutableStateOf<FieldProblem?>(null) }
@@ -460,29 +520,37 @@ private fun StringListField(
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         FieldHeader(label, field.overridden)
-        hint?.let { Text(it, style = DsType.small13, color = colors.labelTertiary) }
+        hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant) }
         items.forEach { item ->
-            Row(Modifier.fillMaxWidth().heightIn(min = DsSpacing.touchTarget), verticalAlignment = Alignment.CenterVertically) {
-                Text(technicalDisplay(item), style = DsType.mono13, color = colors.labelPrimary, modifier = Modifier.weight(1f))
-                DsIconButton(
-                    icon = Icons.Filled.Close,
-                    contentDescription = stringResource(R.string.hs_remove_item, item),
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    technicalDisplay(item),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                    color = scheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(
                     onClick = { commit(items - item) },
                     enabled = writable,
-                )
+                ) {
+                    Icon(
+                        Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.hs_remove_item, item),
+                    )
+                }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
-            TextField(
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
                 value = draft,
                 onValueChange = { draft = it },
-                modifier = Modifier.weight(1f).inkFieldFrame(),
+                modifier = Modifier.weight(1f),
                 enabled = writable,
                 singleLine = true,
-                placeholder = { Text(stringResource(R.string.hs_new_item), style = DsType.std14, color = colors.labelCaption) },
-                textStyle = DsType.std14,
+                placeholder = { Text(stringResource(R.string.hs_new_item), style = MaterialTheme.typography.bodyMedium) },
+                textStyle = MaterialTheme.typography.bodyLarge,
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = {
                     if (draft.isNotBlank()) {
@@ -490,8 +558,6 @@ private fun StringListField(
                         draft = ""
                     }
                 }),
-                colors = dialogTextFieldColors(),
-                shape = DsShapes.control,
             )
             SettingsButton(
                 text = stringResource(R.string.hs_add),
@@ -502,11 +568,11 @@ private fun StringListField(
                 enabled = writable && draft.isNotBlank(),
             )
         }
-        problem?.let { Text(problemText(it, field.kind, FieldTraits()), style = DsType.small13, color = colors.error) }
+        problem?.let { Text(problemText(it, field.kind, FieldTraits()), style = MaterialTheme.typography.bodySmall, color = scheme.error) }
         FailureLine(failure)
         if (field.overridden && writable) {
             SettingsButton(
-                stringResource(R.string.hs_reset), onReset, variant = DsButtonVariant.Ghost,
+                stringResource(R.string.hs_reset), onReset, variant = SettingsButtonStyle.Ghost,
                 description = stringResource(R.string.hs_reset_for, label),
             )
         }
@@ -518,23 +584,23 @@ private fun StringListField(
 /** A field this app cannot edit: its name, its value as the harness holds it, and why it is only shown. */
 @Composable
 private fun ReadOnlyField(label: String, hint: String?, shown: JsonElement?) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val value = when (shown) {
         null, JsonNull -> "-"
         is JsonPrimitive -> shown.contentOrNull.orEmpty()
         else -> shown.toString()
     }
-    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny), modifier = Modifier.padding(vertical = DsSpacing.small)) {
-        Text(label, style = DsType.std14Strong, color = colors.labelPrimary)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+        Text(label, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
         Text(
             technicalDisplay(value),
-            style = DsType.mono13.copy(textDirection = TextDirection.Ltr),
-            color = colors.labelSecondary,
+            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, textDirection = TextDirection.Ltr),
+            color = scheme.onSurfaceVariant,
             maxLines = 8,
             overflow = TextOverflow.Ellipsis,
         )
-        hint?.let { Text(it, style = DsType.small13, color = colors.labelTertiary) }
-        Text(stringResource(R.string.hs_readonly_note), style = DsType.caption11, color = colors.labelTertiary)
+        hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant) }
+        Text(stringResource(R.string.hs_readonly_note), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
     }
 }
 
@@ -548,7 +614,6 @@ internal fun problemText(problem: FieldProblem, kind: FieldKind?, traits: FieldT
     val max = listOfNotNull(number?.max, traits.max).minOrNull()
     val whole = number?.whole == true || traits.whole
     return when (problem) {
-        // An empty number is asked for in the words the box already uses for a wrong one.
         FieldProblem.Required -> stringResource(if (number != null) R.string.hs_err_number else R.string.hs_err_required)
         FieldProblem.NotANumber -> stringResource(R.string.hs_err_number)
         FieldProblem.NotWhole -> stringResource(R.string.hs_err_whole)
@@ -573,7 +638,7 @@ internal fun problemText(problem: FieldProblem, kind: FieldKind?, traits: FieldT
 /** A limit as a person writes it: `50`, not `50.0`. */
 internal fun formatBound(value: Double): String = formatNumber(value)
 
-/** What went wrong with the last save of a field, in words, with the harness's own message folded away. */
+/** What went wrong with the last save of a field, in words, with the harness's own message. */
 @Composable
 internal fun FailureLine(failure: FieldFailure?) {
     if (failure == null) return
@@ -588,32 +653,34 @@ internal fun FailureText(failure: SettingsFailure) {
         is SettingsFailure.Unreachable -> stringResource(R.string.hs_fail_unreachable) to failure.detail
         SettingsFailure.Unavailable -> stringResource(R.string.hs_unsupported) to null
     }
-    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text,
-            style = DsType.small13,
-            color = DsTheme.colors.error,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
         )
-        FeatureDiagnostics(detail)
+        SettingsDiagnostics(detail)
     }
 }
 
+/** Technical detail folded under a failure or an error card: a compact, selectable monospace note. */
 @Composable
-internal fun radioColors() = RadioButtonDefaults.colors(
-    selectedColor = DsTheme.colors.accent,
-    unselectedColor = DsTheme.colors.labelTertiary,
-    disabledSelectedColor = DsTheme.colors.labelDimmed,
-    disabledUnselectedColor = DsTheme.colors.labelDimmed,
-)
+internal fun SettingsDiagnostics(text: String?) {
+    if (text.isNullOrBlank()) return
+    Text(
+        technicalDisplay(text),
+        style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 10,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
 
 @Composable
-internal fun checkboxColors() = CheckboxDefaults.colors(
-    checkedColor = DsTheme.colors.accent,
-    checkmarkColor = DsTheme.colors.onAccent,
-    uncheckedColor = DsTheme.colors.labelTertiary,
-    disabledCheckedColor = DsTheme.colors.labelDimmed,
-    disabledUncheckedColor = DsTheme.colors.labelDimmed,
-)
+internal fun radioColors() = RadioButtonDefaults.colors()
+
+@Composable
+internal fun checkboxColors() = CheckboxDefaults.colors()
 
 private fun JsonArray?.orEmpty(): List<JsonElement> = this ?: emptyList()

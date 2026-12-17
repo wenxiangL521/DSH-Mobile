@@ -5,21 +5,24 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.BuildConfig
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.termux.TermuxPaths
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonVariant
-import com.labteto.dshmobile.ui.components.DsDialog
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import com.labteto.dshmobile.update.AvailableUpdate
 import com.labteto.dshmobile.update.JustUpdated
 import com.labteto.dshmobile.update.UpdaterState
@@ -27,11 +30,11 @@ import com.labteto.dshmobile.update.UpdaterState
 /**
  * "There is a newer release."
  *
- * The one primary action downloads the APK inside the app, checks it and installs it through
- * Android's package installer ([UpdatePanel]). The older routes stay as secondary options: Termux
- * downloading and opening the installer, the same command for the clipboard, and the release page.
- * While something is under way the dialog shows only the panel, and closing it ([onHide]) leaves
- * the work running; Settings → About shows the same progress.
+ * A standard Material 3 AlertDialog. The one primary action downloads the APK inside the app,
+ * checks it and installs it through Android's package installer ([UpdatePanel]). The older routes
+ * stay as secondary options: Termux downloading and opening the installer, the same command for
+ * the clipboard, and the release page. While something is under way the dialog shows only the
+ * panel, and closing it ([onHide]) leaves the work running; Settings shows the same progress.
  */
 @Composable
 fun UpdateDialog(
@@ -45,7 +48,7 @@ fun UpdateDialog(
     onLater: () -> Unit,
     onHide: () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val clipboard = LocalClipboardManager.current
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -55,61 +58,59 @@ fun UpdateDialog(
     // Closing an idle dialog declines the release, as it always has; closing one with a download
     // or an outcome on screen only hides it, so the download goes on and the release is still offered.
     val dismiss = if (idle) onLater else onHide
-    DsDialog(title = stringResource(R.string.update_available_title), onDismiss = dismiss) {
-        Text(
-            stringResource(R.string.update_available_body, update.version, BuildConfig.VERSION_NAME),
-            style = DsType.std14,
-            color = colors.labelSecondary,
-        )
-        // The panel (with the one primary action) comes before the notes: opening a long "What's
-        // new" then grows below the action instead of pushing it out of sight.
-        UpdatePanel(update, ownState, ui, onHide = onHide, feedback = true)
-        update.notes?.let { ReleaseNotes(it) }
-        if (idle) {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
-                if (onInstallViaTermux != null) {
-                    DsButton(
-                        text = stringResource(R.string.update_install_termux),
-                        onClick = {
-                            if (hasTermuxPermission()) onInstallViaTermux() else permissionLauncher.launch(TermuxPaths.PERMISSION)
-                        },
-                        variant = DsButtonVariant.Outline,
-                        allowWrap = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                DsButton(
-                    text = stringResource(R.string.update_open),
-                    onClick = {
-                        ui.openUrl(update.url)
-                        onLater()
-                    },
-                    variant = DsButtonVariant.Outline,
-                    allowWrap = true,
-                    modifier = Modifier.fillMaxWidth(),
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = { Text(stringResource(R.string.update_available_title), style = MaterialTheme.typography.headlineSmall) },
+        text = {
+            Column(
+                modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    stringResource(R.string.update_available_body, update.version, BuildConfig.VERSION_NAME),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
                 )
-                if (installCommand != null) {
-                    DsButton(
-                        text = stringResource(R.string.update_copy_command),
-                        onClick = {
-                            clipboard.setText(AnnotatedString(installCommand))
-                            onCopied()
-                        },
-                        variant = DsButtonVariant.Ghost,
-                        allowWrap = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                // The panel (with the one primary action) comes before the notes: opening a long "What's
+                // new" then grows below the action instead of pushing it out of sight.
+                UpdatePanel(update, ownState, ui, onHide = onHide, feedback = true)
+                update.notes?.let { ReleaseNotes(it) }
+                if (idle) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (onInstallViaTermux != null) {
+                            OutlinedButton(
+                                onClick = {
+                                    if (hasTermuxPermission()) onInstallViaTermux() else permissionLauncher.launch(TermuxPaths.PERMISSION)
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text(stringResource(R.string.update_install_termux)) }
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                ui.openUrl(update.url)
+                                onLater()
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(stringResource(R.string.update_open)) }
+                        if (installCommand != null) {
+                            TextButton(
+                                onClick = {
+                                    clipboard.setText(AnnotatedString(installCommand))
+                                    onCopied()
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text(stringResource(R.string.update_copy_command)) }
+                        }
+                    }
                 }
-                DsButton(
-                    text = stringResource(R.string.update_later),
-                    onClick = onLater,
-                    variant = DsButtonVariant.Ghost,
-                    allowWrap = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
             }
-        }
-    }
+        },
+        confirmButton = {
+            if (idle) {
+                TextButton(onClick = onLater) { Text(stringResource(R.string.update_later)) }
+            }
+        },
+    )
 }
 
 /**
@@ -118,32 +119,33 @@ fun UpdateDialog(
  */
 @Composable
 fun UpdatedDialog(updated: JustUpdated, onOpenUrl: (String) -> Unit, onDismiss: () -> Unit) {
-    val colors = DsTheme.colors
-    DsDialog(
-        title = stringResource(R.string.update_updated_title, updated.version),
-        onDismiss = onDismiss,
-        body = {
-            Text(stringResource(R.string.update_updated_body), style = DsType.std14, color = colors.labelSecondary)
-            updated.notes?.let { ReleaseNotes(it, title = stringResource(R.string.update_view_changes)) }
+    val colors = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                stringResource(R.string.update_updated_title, updated.version),
+                style = MaterialTheme.typography.headlineSmall,
+            )
         },
-        // Pinned: the notes can be long once opened, and Done must stay in reach.
-        actions = {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
-                DsButton(
-                    text = stringResource(R.string.update_done),
-                    onClick = onDismiss,
-                    variant = DsButtonVariant.Info,
-                    allowWrap = true,
-                    modifier = Modifier.fillMaxWidth(),
+        text = {
+            Column(
+                modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    stringResource(R.string.update_updated_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
                 )
-                DsButton(
-                    text = stringResource(R.string.update_open),
-                    onClick = { onOpenUrl(updated.releaseUrl) },
-                    variant = DsButtonVariant.Ghost,
-                    allowWrap = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                updated.notes?.let { ReleaseNotes(it, title = stringResource(R.string.update_view_changes)) }
             }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) { Text(stringResource(R.string.update_done)) }
+        },
+        dismissButton = {
+            TextButton(onClick = { onOpenUrl(updated.releaseUrl) }) { Text(stringResource(R.string.update_open)) }
         },
     )
 }

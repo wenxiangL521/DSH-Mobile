@@ -4,10 +4,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,11 +25,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.core.preset.PresetComposition
 import com.labteto.dshmobile.core.preset.PresetEntry
@@ -30,18 +43,10 @@ import com.labteto.dshmobile.core.wire.dto.AgentPresetDocument
 import com.labteto.dshmobile.core.wire.dto.AgentPresetEntry
 import com.labteto.dshmobile.data.HarnessFeature
 import com.labteto.dshmobile.data.SessionStore
-import com.labteto.dshmobile.ui.components.DisclosureRow
-import com.labteto.dshmobile.ui.components.DsCard
-import com.labteto.dshmobile.ui.components.DsPill
-import com.labteto.dshmobile.ui.components.DsTextAction
 import com.labteto.dshmobile.ui.components.rememberCopier
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** What the page has to show: the read is in flight, failed, or came back. */
 private sealed interface CompositionLoad {
     data object Loading : CompositionLoad
     data class Failed(val message: String) : CompositionLoad
@@ -50,15 +55,7 @@ private sealed interface CompositionLoad {
     data class Ready(val document: AgentPresetDocument, val composition: PresetComposition) : CompositionLoad
 }
 
-/**
- * What one preset is made of, read only.
- *
- * This is the official client's "View configuration": harness 0.2.1 declares a preset as a list of
- * plugin rows and answers `agentPresets/read` with that list as YAML, and nothing accepts YAML
- * back (a preset changes by installing a plugin bundle). So this page lists the rows, says whether
- * each one always mounts, is off or depends on a condition, and keeps the exact YAML one tap away
- * with Copy. Text the page does not understand stays visible in that YAML.
- */
+/** What one preset is made of, read only. */
 @Composable
 internal fun PresetCompositionPage(
     entry: AgentPresetEntry,
@@ -100,8 +97,8 @@ internal fun PresetCompositionPage(
                 FeatureProgress()
                 Text(
                     stringResource(R.string.preset_comp_loading),
-                    style = DsType.small13,
-                    color = DsTheme.colors.labelTertiary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             CompositionLoad.Missing -> Notice(stringResource(R.string.preset_comp_missing))
@@ -117,15 +114,14 @@ internal fun PresetCompositionPage(
 
 @Composable
 private fun Notice(text: String) {
-    Text(text, style = DsType.std14, color = DsTheme.colors.labelSecondary)
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CompositionBody(entry: AgentPresetEntry, ready: CompositionLoad.Ready, onCopyAll: () -> Unit) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val entries = ready.composition.entries
-    // Counted once per document rather than on every recomposition.
     val counts = remember(ready.composition) {
         Triple(
             entries.size,
@@ -133,95 +129,119 @@ private fun CompositionBody(entry: AgentPresetEntry, ready: CompositionLoad.Read
             entries.count { it.state is PresetEntryState.Disabled },
         )
     }
-    DsCard {
-        ready.document.description?.takeIf { it.isNotBlank() }?.let {
-            Text(it, style = DsType.std14, color = colors.labelSecondary)
-        }
-        Text(
-            technicalDisplay(entry.id),
-            style = DsType.mono12,
-            color = colors.labelTertiary,
-        )
-        // The counts are words and numbers, so they read the same without colour.
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
-            verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
-        ) {
-            DsPill(text = stringResource(R.string.preset_comp_plugins, counts.first))
-            if (counts.second > 0) DsPill(text = stringResource(R.string.preset_comp_conditional, counts.second))
-            if (counts.third > 0) DsPill(text = stringResource(R.string.preset_comp_off, counts.third))
+    Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ready.document.description?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+            }
+            Text(
+                technicalDisplay(entry.id),
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                color = scheme.onSurfaceVariant,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PresetPill(stringResource(R.string.preset_comp_plugins, counts.first))
+                if (counts.second > 0) PresetPill(stringResource(R.string.preset_comp_conditional, counts.second))
+                if (counts.third > 0) PresetPill(stringResource(R.string.preset_comp_off, counts.third))
+            }
         }
     }
     FeatureAction(stringResource(R.string.preset_comp_copy_all), onClick = onCopyAll)
     if (entries.isEmpty()) {
         Text(
             stringResource(R.string.preset_comp_empty),
-            style = DsType.std14,
-            color = colors.labelSecondary,
+            style = MaterialTheme.typography.bodyMedium,
+            color = scheme.onSurfaceVariant,
         )
-        // A document in a shape this build does not split is still shown whole.
         if (ready.composition.preamble.isNotBlank()) YamlBlock(ready.composition.preamble)
         return
     }
     Text(
         stringResource(R.string.preset_comp_raw),
-        style = DsType.label12,
-        color = colors.labelTertiary,
+        style = MaterialTheme.typography.labelMedium,
+        color = scheme.onSurfaceVariant,
         modifier = Modifier.semantics { heading() },
     )
     entries.forEachIndexed { index, row -> EntryCard(index, row) }
-    // Anything before the first entry (a comment) is part of the document too.
     if (ready.composition.preamble.isNotBlank()) YamlBlock(ready.composition.preamble)
+}
+
+@Composable
+private fun PresetPill(text: String, warn: Boolean = false) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = if (warn) scheme.tertiaryContainer else scheme.secondaryContainer,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (warn) scheme.onTertiaryContainer else scheme.onSecondaryContainer,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EntryCard(index: Int, row: PresetEntry) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     var expanded by remember(row.text) { mutableStateOf(false) }
     val title = row.id ?: row.module ?: stringResource(R.string.preset_comp_entry_unnamed, index + 1)
-    DsCard(verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall)) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
-            verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
-        ) {
-            Text(
-                technicalDisplay(title),
-                style = DsType.rowTitle,
-                color = colors.labelPrimary,
-            )
-            DsPill(
-                text = stringResource(
-                    when (row.state) {
-                        PresetEntryState.Enabled -> R.string.preset_comp_always_on
-                        PresetEntryState.Disabled -> R.string.preset_comp_state_off
-                        is PresetEntryState.Conditional -> R.string.preset_comp_state_conditional
-                    },
-                ),
-                warn = row.state !is PresetEntryState.Enabled,
-            )
-        }
-        // The module is the second line only when it is not already the title.
-        row.module?.takeIf { it != title }?.let { module ->
-            Text(
-                technicalDisplay(module),
-                style = DsType.mono12.copy(textDirection = TextDirection.Ltr),
-                color = colors.labelTertiary,
-            )
-        }
-        (row.state as? PresetEntryState.Conditional)?.let {
-            Text(
-                stringResource(R.string.preset_comp_condition, technicalDisplay(it.expression)),
-                style = DsType.small13,
-                color = colors.labelSecondary,
-            )
-        }
-        DisclosureRow(
-            title = stringResource(R.string.preset_comp_settings),
-            expanded = expanded,
-            onToggle = { expanded = !expanded },
-        ) {
-            YamlBlock(row.text, Modifier.padding(start = DsSpacing.medium))
+    Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    technicalDisplay(title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = scheme.onSurface,
+                )
+                PresetPill(
+                    text = stringResource(
+                        when (row.state) {
+                            PresetEntryState.Enabled -> R.string.preset_comp_always_on
+                            PresetEntryState.Disabled -> R.string.preset_comp_state_off
+                            is PresetEntryState.Conditional -> R.string.preset_comp_state_conditional
+                        },
+                    ),
+                    warn = row.state !is PresetEntryState.Enabled,
+                )
+            }
+            row.module?.takeIf { it != title }?.let { module ->
+                Text(
+                    technicalDisplay(module),
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace, textDirection = TextDirection.Ltr),
+                    color = scheme.onSurfaceVariant,
+                )
+            }
+            (row.state as? PresetEntryState.Conditional)?.let {
+                Text(
+                    stringResource(R.string.preset_comp_condition, technicalDisplay(it.expression)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                )
+            }
+            TextButton(
+                onClick = { expanded = !expanded },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+            ) {
+                Text(stringResource(R.string.preset_comp_settings), style = MaterialTheme.typography.labelLarge)
+                Icon(
+                    if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    contentDescription = null,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+            }
+            if (expanded) {
+                YamlBlock(row.text, Modifier.padding(start = 16.dp))
+            }
         }
     }
 }
@@ -234,22 +254,33 @@ private fun YamlBlock(text: String, modifier: Modifier = Modifier) {
     val copy = rememberCopier()
     val shown = if (showAll) text else clipPreview(text)
     val clipped = !showAll && shown.length != text.length
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            DsTextAction(stringResource(R.string.common_copy), onClick = { copy(text) })
+            TextButton(onClick = { copy(text) }) {
+                Text(stringResource(R.string.common_copy))
+            }
             if (clipped) {
-                DsTextAction(stringResource(R.string.work_steps_show_all), onClick = { showAll = true })
+                TextButton(onClick = { showAll = true }) {
+                    Text(stringResource(R.string.work_steps_show_all))
+                }
             }
         }
-        SelectionContainer {
-            Text(
-                shown,
-                style = DsType.mono12.copy(textDirection = TextDirection.Ltr),
-                color = DsTheme.colors.labelSecondary,
-            )
+        Surface(
+            shape = MaterialTheme.shapes.small,
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            SelectionContainer {
+                Text(
+                    shown,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, textDirection = TextDirection.Ltr),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(12.dp),
+                )
+            }
         }
     }
 }

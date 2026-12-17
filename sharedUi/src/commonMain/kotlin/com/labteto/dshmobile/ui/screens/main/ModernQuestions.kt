@@ -6,11 +6,20 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.*
@@ -21,10 +30,10 @@ import com.labteto.dshmobile.core.wire.WireJson
 import com.labteto.dshmobile.data.QuestionCardState
 import com.labteto.dshmobile.data.SessionStore
 import com.labteto.dshmobile.ui.components.*
-import com.labteto.dshmobile.ui.theme.*
 import kotlinx.serialization.builtins.ListSerializer
 import com.labteto.dshmobile.shared.resources.Res
 import com.labteto.dshmobile.shared.resources.common_loading
+import com.labteto.dshmobile.shared.resources.common_close
 import com.labteto.dshmobile.shared.resources.common_offline
 import com.labteto.dshmobile.shared.resources.harness_answered
 import com.labteto.dshmobile.shared.resources.harness_reply_queued
@@ -39,6 +48,7 @@ import com.labteto.dshmobile.shared.resources.ux_b_paused
 import com.labteto.dshmobile.shared.resources.ux_b_skipped
 import com.labteto.dshmobile.shared.resources.ux_b_view_answers
 import com.labteto.dshmobile.shared.resources.ux_b_view_questions
+import kotlinx.coroutines.launch
 
 /**
  * The timed question surface (design 10's takeover, timed variant).
@@ -76,14 +86,14 @@ internal fun ModernQuestions(store: SessionStore, sessionId: String?, modifier: 
     val shown = sessionCards.firstOrNull { it.key == selected && !it.hidden }
     if (sessionCards.isEmpty()) return
     Column(
-        modifier.fillMaxWidth().padding(horizontal = DsSpacing.medium),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+        modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val otherCards = sessionCards.filter { it.key != shown?.key }
         if (otherCards.isNotEmpty()) {
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 otherCards.forEach { card ->
                     ParkedQuestionChip(
@@ -140,7 +150,7 @@ internal fun ModernQuestions(store: SessionStore, sessionId: String?, modifier: 
 /** A parked question: what it is about and whether it is still live, as one tappable chip. */
 @Composable
 private fun ParkedQuestionChip(card: QuestionCardState, onClick: () -> Unit) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val live = card.state != "settled" && !card.queued
     val label = stringResource(if (live) Res.string.ux_b_view_questions else Res.string.ux_b_view_answers)
@@ -149,14 +159,14 @@ private fun ParkedQuestionChip(card: QuestionCardState, onClick: () -> Unit) {
             haptics.selection()
             onClick()
         },
-        shape = DsShapes.block,
-        color = colors.bgLayer1,
-        border = BorderStroke(1.dp, colors.borderL2),
+        shape = MaterialTheme.shapes.medium,
+        color = scheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = DsSpacing.medium, vertical = DsSpacing.small),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (live) {
                 StateDot(StateDotState.Warning, size = 8.dp)
@@ -166,14 +176,14 @@ private fun ParkedQuestionChip(card: QuestionCardState, onClick: () -> Unit) {
             Column(Modifier.widthIn(max = 240.dp)) {
                 Text(
                     label,
-                    style = DsType.caption11,
-                    color = if (live) colors.warnLabel else colors.labelTertiary,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (live) scheme.tertiary else scheme.onSurfaceVariant,
                     maxLines = 1,
                 )
                 Text(
                     card.questions.firstOrNull()?.question.orEmpty(),
-                    style = DsType.small13,
-                    color = colors.labelPrimary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -185,7 +195,7 @@ private fun ParkedQuestionChip(card: QuestionCardState, onClick: () -> Unit) {
 /** The counted wait: status word, the remaining time, and the one-verb hold. */
 @Composable
 private fun QuestionWaitHeader(card: QuestionCardState, onHold: () -> Unit) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val status = questionWaitStatus(card)
     val seconds = countdownSeconds(card.remainingMs ?: 0)
@@ -203,7 +213,7 @@ private fun QuestionWaitHeader(card: QuestionCardState, onHold: () -> Unit) {
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // Countdown ticks stay visual. Only a meaningful status change alters this live region.
         StateDot(
@@ -217,8 +227,8 @@ private fun QuestionWaitHeader(card: QuestionCardState, onHold: () -> Unit) {
         )
         Text(
             label,
-            style = DsType.caption11Strong,
-            color = if (status == QuestionWaitStatus.Countdown) colors.accent else colors.labelSecondary,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (status == QuestionWaitStatus.Countdown) scheme.primary else scheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).clearAndSetSemantics {
@@ -227,97 +237,134 @@ private fun QuestionWaitHeader(card: QuestionCardState, onHold: () -> Unit) {
             },
         )
         if (card.remainingMs != null && !card.held && card.state != "continued") {
-            DsButton(
-                stringResource(Res.string.harness_take_time),
+            TextButton(
                 onClick = {
                     haptics.tap()
                     onHold()
                 },
-                variant = DsButtonVariant.Ghost,
-                size = DsButtonSize.Small,
-            )
+            ) { Text(stringResource(Res.string.harness_take_time)) }
         }
     }
 }
 
 /** The answered card: what was asked, what was answered, and the way back into the answers. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QuestionReplyCard(card: QuestionCardState, onHide: () -> Unit) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     var expanded by remember(card.key) { mutableStateOf(false) }
     val state = stringResource(if (card.queued && card.state != "settled") Res.string.harness_reply_queued else Res.string.harness_answered)
-    DsCard(verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall)) {
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLow),
+    ) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
             Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                DsPill(state)
+                StatusPill(state)
                 Text(
                     card.questions.firstOrNull()?.question.orEmpty(),
-                    style = DsType.small13,
-                    color = colors.labelPrimary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            DsIconButton(
-                DsIcons.Close,
-                stringResource(Res.string.questions_dismiss),
-                {
+            IconButton(
+                onClick = {
                     haptics.tap()
                     onHide()
                 },
-            )
+            ) {
+                Icon(DsIcons.Close, contentDescription = stringResource(Res.string.questions_dismiss))
+            }
         }
         val firstAnswer = card.answers.orEmpty().firstOrNull { it.id == card.questions.firstOrNull()?.id }
         val summary = firstAnswer?.let { it.selected + listOfNotNull(it.custom?.takeIf(String::isNotBlank)) }.orEmpty()
         Text(
             if (summary.isEmpty()) stringResource(Res.string.ux_b_skipped) else summary.joinToString(" · "),
-            style = DsType.small13,
-            color = colors.labelSecondary,
+            style = MaterialTheme.typography.bodySmall,
+            color = scheme.onSurfaceVariant,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        DsButton(
-            stringResource(Res.string.ux_b_view_answers),
+        TextButton(
             onClick = {
                 haptics.tap()
                 expanded = true
             },
-            variant = DsButtonVariant.Ghost,
-        )
+        ) { Text(stringResource(Res.string.ux_b_view_answers)) }
+      }
     }
     if (expanded) {
-        DsBottomSheet(
-            title = stringResource(Res.string.ux_b_view_answers),
-            subtitle = state,
-            onDismiss = { expanded = false },
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val scope = rememberCoroutineScope()
+        val hide: (() -> Unit) -> Unit = remember(sheetState, scope) {
+            var hiding = false
+            val request: (() -> Unit) -> Unit = { then ->
+                if (!hiding) {
+                    hiding = true
+                    scope.launch { sheetState.hide() }.invokeOnCompletion { then() }
+                }
+            }
+            request
+        }
+        ModalBottomSheet(
+            onDismissRequest = { expanded = false },
+            sheetState = sheetState,
+            containerColor = scheme.surfaceContainerLow,
         ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(Res.string.ux_b_view_answers),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = scheme.onSurface,
+                    )
+                    Text(state, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                }
+                IconButton(
+                    onClick = { hide { expanded = false } },
+                    modifier = Modifier.testTag(DS_SHEET_CLOSE_TAG),
+                ) {
+                    Icon(DsIcons.Close, contentDescription = stringResource(Res.string.common_close))
+                }
+            }
             Column(
-                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 card.questions.forEach { question ->
                     val answer = card.answers.orEmpty().firstOrNull { it.id == question.id }
                     val values = answer?.let { it.selected + listOfNotNull(it.custom?.takeIf(String::isNotBlank)) }.orEmpty()
-                    DsCard {
-                        question.header?.let {
-                            Text(it.uppercase(), style = DsType.label12, color = colors.labelTertiary)
+                    Card(
+                        shape = MaterialTheme.shapes.medium,
+                        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerHighest),
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            question.header?.let {
+                                Text(it.uppercase(), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+                            }
+                            Text(question.question, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
+                            question.detail?.takeIf(String::isNotBlank)?.let { MarkdownText(it) }
+                            Text(
+                                stringResource(Res.string.ux_b_answer).uppercase(),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = scheme.onSurfaceVariant,
+                            )
+                            Text(
+                                if (values.isEmpty()) stringResource(Res.string.ux_b_skipped) else values.joinToString(" · "),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = scheme.onSurfaceVariant,
+                            )
                         }
-                        Text(question.question, style = DsType.std14Strong, color = colors.labelPrimary)
-                        question.detail?.takeIf(String::isNotBlank)?.let { MarkdownText(it) }
-                        Text(
-                            stringResource(Res.string.ux_b_answer).uppercase(),
-                            style = DsType.label12,
-                            color = colors.labelTertiary,
-                        )
-                        Text(
-                            if (values.isEmpty()) stringResource(Res.string.ux_b_skipped) else values.joinToString(" · "),
-                            style = DsType.std14,
-                            color = colors.labelSecondary,
-                        )
                     }
                 }
             }

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings IA: the seven category titles, their section titles and the archived page title. -->
+<resources>
+
+    <string name="settings_category_connection">Подключение и хосты</string>
+    <string name="settings_category_appearance">Оформление и управление</string>
+    <string name="settings_category_models_voice">Модели и голос</string>
+    <string name="settings_category_extensions">Расширения и инструменты</string>
+    <string name="settings_category_runtime">Встроенная среда</string>
+    <string name="settings_category_data_updates">Данные и обновления</string>
+    <string name="settings_category_about_support">О приложении и поддержка</string>
+
+    <string name="settings_section_current_host">Текущий хост</string>
+    <string name="settings_section_auto_connect">Автоподключение</string>
+    <string name="settings_section_background">Фон и уведомления</string>
+
+    <string name="settings_section_harness_settings">Настройки harness</string>
+    <string name="settings_section_theme">Тема и цвет</string>
+    <string name="settings_section_text_touch">Текст и касание</string>
+    <string name="settings_section_language">Язык</string>
+
+    <string name="settings_section_chat_display">Отображение чата</string>
+    <string name="settings_section_models_api_keys">Модели и ключи API</string>
+    <string name="settings_section_deepseek_account">Аккаунт DeepSeek</string>
+    <string name="settings_section_balance">Показ баланса</string>
+
+    <string name="settings_section_translation_dictation">Перевод и диктовка</string>
+    <string name="settings_section_plugins_market">Плагины и магазин</string>
+    <string name="settings_section_addons">Дополнения</string>
+
+    <string name="settings_section_automations">Автоматизация</string>
+    <string name="settings_section_builtin_runtime">Встроенный harness</string>
+    <string name="settings_section_projects">Проекты на этом телефоне</string>
+    <string name="settings_section_desktop">Desktop</string>
+
+    <string name="settings_section_termux">Другие способы запуска (Termux)</string>
+    <string name="settings_section_session_data">Сеансы и хосты</string>
+    <string name="settings_section_app_updates">Обновления приложения</string>
+    <string name="settings_section_about_version">О приложении и версия</string>
+
+    <string name="settings_section_support">Поддержка</string>
+    <string name="settings_archived_page_title">Сеансы в архиве</string>
+</resources>

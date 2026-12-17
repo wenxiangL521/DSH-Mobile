@@ -105,4 +105,8 @@
     <string name="hs_fail_rejected">harness 没有接受这个值，已恢复为之前的值。</string>
     <string name="hs_fail_conflict">这个值在别处被改过了，现在显示的是最新的。</string>
     <string name="hs_fail_unreachable">连接不上 harness，没有做任何更改。</string>
+    <string name="hs_group_account">账号</string>
+    <string name="hs_group_tools">工具</string>
+    <string name="hs_group_agent">智能体</string>
+    <string name="hs_group_data">数据</string>
 </resources>

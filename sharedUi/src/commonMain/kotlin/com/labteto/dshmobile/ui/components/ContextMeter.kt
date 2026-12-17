@@ -1,7 +1,10 @@
 package com.labteto.dshmobile.ui.components
 
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,7 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,19 +24,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
+import com.labteto.dshmobile.core.wire.dto.ContextBreakdownView
+import com.labteto.dshmobile.core.wire.dto.ContextPressureView
 import com.labteto.dshmobile.shared.resources.Res
 import com.labteto.dshmobile.shared.resources.chat_context_messages
 import com.labteto.dshmobile.shared.resources.chat_context_system
 import com.labteto.dshmobile.shared.resources.chat_context_tools
 import com.labteto.dshmobile.shared.resources.chat_context_used
-import com.labteto.dshmobile.core.wire.dto.ContextBreakdownView
-import com.labteto.dshmobile.core.wire.dto.ContextPressureView
-import com.labteto.dshmobile.ui.theme.Ds
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * "62% of context used", in the reader's digits. The string is Android's (`%1$d%%`), and Compose Multiplatform fills
@@ -62,23 +61,23 @@ fun ContextMeter(
     /** Fixed bar width in dp; null lets the caller's modifier size it (the detail reading). */
     barWidth: Int? = ContextMeterBarWidth,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val ratio = pressure?.usedRatio ?: return
     val animated by animateFloatAsState(
         targetValue = ratio,
-        animationSpec = DsAnimations.fade,
+        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
         label = "contextPressure",
     )
     val total = breakdown?.total?.takeIf { it > 0 }
     // Without a breakdown the bar still tells you how full the window is; with one it also says
     // what is filling it, which is what turns "compact soon" into "compact the messages".
     val segments = if (total == null) {
-        listOf(1f to colors.accent)
+        listOf(1f to scheme.primary)
     } else {
         listOf(
-            breakdown.systemTokens.toFloat() / total to Ds.MeterSystem,
-            breakdown.toolsTokens.toFloat() / total to Ds.MeterTools,
-            breakdown.messageTokens.toFloat() / total to Ds.MeterMessages,
+            breakdown.systemTokens.toFloat() / total to scheme.primary,
+            breakdown.toolsTokens.toFloat() / total to scheme.tertiary,
+            breakdown.messageTokens.toFloat() / total to scheme.secondary,
         )
     }
 
@@ -87,7 +86,7 @@ fun ContextMeter(
             .then(if (barWidth != null) Modifier.width(barWidth.dp) else Modifier)
             .height(ContextMeterBarHeight.dp)
             .clip(CircleShape)
-            .background(colors.bgModulePlatform),
+            .background(scheme.surfaceVariant),
     ) {
         var x = 0f
         val filled = size.width * animated
@@ -108,22 +107,22 @@ fun ContextMeterDetail(
     pressure: ContextPressureView?,
     modifier: Modifier = Modifier,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val ratio = pressure?.usedRatio
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (ratio != null) {
             Text(
                 contextUsedText((ratio * 100).toInt()),
-                style = DsType.caption11,
-                color = colors.labelSecondary,
+                style = MaterialTheme.typography.labelMedium,
+                color = scheme.onSurfaceVariant,
             )
         }
         ContextMeter(breakdown, pressure, Modifier.fillMaxWidth(), barWidth = null)
         if (breakdown != null && breakdown.total > 0) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                LegendDot(stringResource(Res.string.chat_context_system), Ds.MeterSystem)
-                LegendDot(stringResource(Res.string.chat_context_tools), Ds.MeterTools)
-                LegendDot(stringResource(Res.string.chat_context_messages), Ds.MeterMessages)
+                LegendDot(stringResource(Res.string.chat_context_system), scheme.primary)
+                LegendDot(stringResource(Res.string.chat_context_tools), scheme.tertiary)
+                LegendDot(stringResource(Res.string.chat_context_messages), scheme.secondary)
             }
         }
     }
@@ -134,6 +133,6 @@ private fun LegendDot(label: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Spacer(Modifier.size(6.dp).clip(CircleShape).background(color))
         Spacer(Modifier.width(4.dp))
-        Text(label, style = DsType.caption11, color = DsTheme.colors.labelTertiary)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

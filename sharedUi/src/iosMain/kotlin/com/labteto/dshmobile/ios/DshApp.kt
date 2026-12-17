@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +35,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.connection.ConnectionPhase
 import com.labteto.dshmobile.core.DshCore
@@ -60,9 +62,6 @@ import com.labteto.dshmobile.ui.screens.connect.DsConnectButton
 import com.labteto.dshmobile.ui.screens.connect.LocalAddressFieldProbe
 import com.labteto.dshmobile.ui.screens.pair.PairContent
 import com.labteto.dshmobile.ui.screens.pair.PairFailure
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import com.labteto.dshmobile.ui.theme.DshTheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -482,54 +481,55 @@ private fun ConnectedPage(
     onOpenSessions: (() -> Unit)?,
     onDisconnect: () -> Unit,
 ) {
-    val colors = DsTheme.colors
-    Surface(modifier = Modifier.fillMaxSize(), color = colors.bgBase) {
+    val scheme = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    Surface(modifier = Modifier.fillMaxSize(), color = scheme.background) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
-                .padding(horizontal = DsSpacing.xlarge),
+                .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.height(DsSpacing.xxlarge))
+            Spacer(Modifier.height(32.dp))
             MascotMark(size = 132.dp, state = MascotState.Done)
-            Spacer(Modifier.height(DsSpacing.large))
+            Spacer(Modifier.height(20.dp))
             Text(
                 stringResource(Res.string.common_connected),
-                style = DsType.large20,
-                color = colors.labelPrimary,
+                style = typography.headlineSmall,
+                color = scheme.onSurface,
                 textAlign = TextAlign.Center,
             )
             if (!name.isNullOrBlank() && name != authority) {
-                Spacer(Modifier.height(DsSpacing.xsmall))
-                Text(name, style = DsType.rowTitle, color = colors.labelPrimary, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(8.dp))
+                Text(name, style = typography.titleMedium, color = scheme.onSurface, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Spacer(Modifier.height(DsSpacing.xsmall))
+            Spacer(Modifier.height(8.dp))
             Text(
                 authority,
-                style = DsType.mono12,
-                color = colors.labelTertiary,
+                style = typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                color = scheme.outline,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(DsSpacing.xlarge))
-            Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(24.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (!home.isNullOrBlank()) {
-                    Text(stringResource(Res.string.connect_harness_home, home), style = DsType.small13, color = colors.labelSecondary, textAlign = TextAlign.Center)
+                    Text(stringResource(Res.string.connect_harness_home, home), style = typography.bodySmall, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
                 if (sessionCount != null) {
                     Text(
                         stringResource(Res.string.connect_session_count, localizedCount(sessionCount)),
-                        style = DsType.small13,
-                        color = colors.labelSecondary,
+                        style = typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
                 }
                 Text(
                     stringResource(Res.string.connect_protocol_baseline, DshCore.PROTOCOL_BASELINE),
-                    style = DsType.small13,
-                    color = colors.labelTertiary,
+                    style = typography.bodySmall,
+                    color = scheme.outline,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -541,7 +541,7 @@ private fun ConnectedPage(
                     large = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(DsSpacing.small))
+                Spacer(Modifier.height(8.dp))
             }
             DsConnectButton(
                 text = stringResource(Res.string.settings_connection_disconnect),
@@ -550,7 +550,7 @@ private fun ConnectedPage(
                 large = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(DsSpacing.large))
+            Spacer(Modifier.height(20.dp))
         }
     }
 }

@@ -2,11 +2,10 @@ package com.labteto.dshmobile.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import com.labteto.dshmobile.ui.components.clickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +14,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,26 +39,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.core.wire.dto.ImageAttachmentRef
+import com.labteto.dshmobile.ui.LocalSessionStore
 import com.labteto.dshmobile.ui.media.AttachmentImageState
 import com.labteto.dshmobile.ui.media.aspectRatioOf
 import com.labteto.dshmobile.ui.media.rememberAttachmentCache
 import com.labteto.dshmobile.ui.media.rememberAttachmentImage
-import com.labteto.dshmobile.ui.LocalSessionStore
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 
 /** [AttachmentImage] as the shared tool cards ask for it ([LocalAttachmentImage]); AppRoot provides it. */
 val TranscriptAttachmentImage: @Composable (ImageAttachmentRef, String?) -> Unit =
     { ref, contentDescription -> AttachmentImage(ref = ref, contentDescription = contentDescription) }
 
-/**
- * One raster attachment in the transcript: a placeholder holding the reference's own aspect ratio
- * while it loads, then the decoded image, tappable for a full-screen view.
- *
- * Reserving the right box up front matters more here than usual — the transcript auto-scrolls to
- * the bottom, and an image that grows after layout would drag the view out from under the reader.
- */
 @Composable
 fun AttachmentImage(
     ref: ImageAttachmentRef,
@@ -63,12 +56,11 @@ fun AttachmentImage(
     maxHeight: Int = 240,
     contentDescription: String? = null,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val store = LocalSessionStore.current
     val cache = rememberAttachmentCache()
     val density = LocalDensity.current
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    // Decode for the widest the transcript can ever show it, not for the source resolution.
     val targetWidthPx = remember(screenWidthDp) { with(density) { screenWidthDp.dp.roundToPx() } }
     val state by rememberAttachmentImage(
         ref = ref,
@@ -85,8 +77,8 @@ fun AttachmentImage(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(max = maxHeight.dp)
-            .clip(DsShapes.block)
-            .background(colors.bgModulePlatform),
+            .clip(MaterialTheme.shapes.medium)
+            .background(scheme.surfaceContainerHighest),
         contentAlignment = Alignment.Center,
     ) {
         when (val current = state) {
@@ -94,12 +86,12 @@ fun AttachmentImage(
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(ratio)
-                    .skeleton(base = colors.bgModulePlatform, highlight = colors.hover),
+                    .skeleton(base = scheme.surfaceContainerHighest, highlight = scheme.surfaceContainerHigh),
             )
             AttachmentImageState.Failed -> Text(
                 stringResource(R.string.chat_image_failed),
-                style = DsType.caption11,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
                 modifier = Modifier.padding(16.dp),
             )
             is AttachmentImageState.Ready -> Image(
@@ -117,18 +109,26 @@ fun AttachmentImage(
     if (zoomed && ready != null) ImageViewer(ready.image, contentDescription) { zoomed = false }
 }
 
-/** Full-screen image: a fixed close bar above it, bounded pinch zoom and drag pan. */
 @Composable
 private fun ImageViewer(bitmap: ImageBitmap, title: String?, onClose: () -> Unit) {
     var scale by remember(bitmap) { mutableFloatStateOf(1f) }
     var offset by remember(bitmap) { mutableStateOf(Offset.Zero) }
-    val colors = DsTheme.colors
-    DsFullScreenDialog(onDismissRequest = onClose) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title.orEmpty(), Modifier.weight(1f).padding(8.dp), style = DsType.caption11, color = colors.labelTertiary)
-            DsIconButton(Icons.Filled.Close, stringResource(R.string.common_close), onClose)
+    val scheme = MaterialTheme.colorScheme
+    FullScreenDialog(onDismissRequest = onClose) {
+        Surface(color = scheme.surface) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    title.orEmpty(),
+                    Modifier.weight(1f).padding(8.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant,
+                )
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.common_close))
+                }
+            }
         }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clip(DsShapes.block), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clip(MaterialTheme.shapes.medium), contentAlignment = Alignment.Center) {
             val width = with(LocalDensity.current) { maxWidth.toPx() }
             val height = with(LocalDensity.current) { maxHeight.toPx() }
             Image(
@@ -138,7 +138,6 @@ private fun ImageViewer(bitmap: ImageBitmap, title: String?, onClose: () -> Unit
                 modifier = Modifier.fillMaxSize().pointerInput(bitmap, width, height) {
                     detectTransformGestures { _, pan, zoom, _ ->
                         scale = (scale * zoom).coerceIn(1f, 6f)
-                        // Pan only as far as the scaled image overhangs the viewport.
                         val x = width * (scale - 1) / 2
                         val y = height * (scale - 1) / 2
                         offset = if (scale == 1f) Offset.Zero else Offset(

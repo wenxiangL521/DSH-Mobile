@@ -4,11 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.data.SessionStore
@@ -33,16 +36,7 @@ import com.labteto.dshmobile.shared.resources.common_cancel
 import com.labteto.dshmobile.shared.resources.common_remove
 import com.labteto.dshmobile.shared.resources.common_save
 import com.labteto.dshmobile.shared.resources.ink_chat_workspaces
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonVariant
-import com.labteto.dshmobile.ui.components.DsDialog
-import com.labteto.dshmobile.ui.components.DsIconButton
 import com.labteto.dshmobile.ui.components.DsIcons
-import com.labteto.dshmobile.ui.components.inkFieldFrame
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -66,13 +60,12 @@ internal fun NewSessionDialog(
     /** Rows after the home directory; on Android's built-in harness, the ways to start a project there. */
     extraRows: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    val colors = DsTheme.colors
-    DsDialog(title = stringResource(Res.string.chatlist_new_session_in), onDismiss = onDismiss) {
+    PickerDialog(title = stringResource(Res.string.chatlist_new_session_in), onDismiss = onDismiss) {
         if (workspaces.isEmpty()) {
             Text(
                 stringResource(Res.string.chatlist_no_workspaces),
-                style = DsType.std14,
-                color = colors.labelSecondary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         workspaces.forEach { workspace ->
@@ -94,29 +87,29 @@ internal fun NewSessionDialog(
 @Composable
 internal fun NewWorkspaceDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit) {
     var pathText by remember { mutableStateOf("") }
-    DsDialog(title = stringResource(Res.string.chatlist_new_workspace), onDismiss = onDismiss) {
-        TextField(
+    PickerDialog(title = stringResource(Res.string.chatlist_new_workspace), onDismiss = onDismiss) {
+        OutlinedTextField(
             value = pathText,
             onValueChange = { pathText = it },
-            modifier = Modifier.fillMaxWidth().inkFieldFrame(),
-            placeholder = { Text(stringResource(Res.string.chatlist_workspace_path), style = DsType.std14) },
+            modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            colors = dialogTextFieldColors(),
-            shape = DsShapes.control,
+            placeholder = {
+                Text(
+                    stringResource(Res.string.chatlist_workspace_path),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            },
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            DsButton(
-                text = stringResource(Res.string.common_cancel),
-                onClick = onDismiss,
-                variant = DsButtonVariant.Ghost,
-            )
-            Spacer(Modifier.width(DsSpacing.small))
-            DsButton(
-                text = stringResource(Res.string.common_save),
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(Res.string.common_cancel))
+            }
+            TextButton(
                 onClick = { onCreate(pathText.trim()) },
-                variant = DsButtonVariant.Info,
                 enabled = pathText.isNotBlank(),
-            )
+            ) {
+                Text(stringResource(Res.string.common_save))
+            }
         }
     }
 }
@@ -124,8 +117,8 @@ internal fun NewWorkspaceDialog(onDismiss: () -> Unit, onCreate: (String) -> Uni
 /**
  * Workspace rename and removal, the two verbs the old drawer had on a workspace header.
  *
- * The mock's flat session list has no header to hold them, so they live behind the overflow menu
- * instead of disappearing: a workspace is still a thing with a name and a registration.
+ * The flat session list has no header to hold them, so they live behind the Tools section instead of
+ * disappearing: a workspace is still a thing with a name and a registration.
  */
 @Composable
 internal fun WorkspacesDialog(
@@ -136,16 +129,16 @@ internal fun WorkspacesDialog(
     extras: (@Composable (onDismiss: () -> Unit) -> WorkspaceListExtras)? = null,
     onDismiss: () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     var renaming by remember { mutableStateOf<WorkspaceRow?>(null) }
     val added = extras?.invoke(onDismiss)
     var deleting by remember { mutableStateOf<WorkspaceRow?>(null) }
-    DsDialog(title = stringResource(Res.string.ink_chat_workspaces), onDismiss = onDismiss) {
+    PickerDialog(title = stringResource(Res.string.ink_chat_workspaces), onDismiss = onDismiss) {
         if (workspaces.isEmpty()) {
             Text(
                 stringResource(Res.string.chatlist_no_workspaces),
-                style = DsType.std14,
-                color = colors.labelSecondary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
             )
         }
         workspaces.forEach { workspace ->
@@ -153,34 +146,34 @@ internal fun WorkspacesDialog(
                 Column(Modifier.weight(1f)) {
                     Text(
                         workspace.title.ifBlank { basename(workspace.path) },
-                        style = DsType.std14Strong,
-                        color = colors.labelPrimary,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = scheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         technicalDisplay(workspace.path),
-                        style = DsType.mono12,
-                        color = colors.labelTertiary,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        color = scheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
                 added?.rowActions?.invoke(workspace)
-                DsIconButton(
-                    icon = DsIcons.Edit,
-                    contentDescription = stringResource(Res.string.chatlist_workspace_rename),
-                    onClick = { renaming = workspace },
-                    tint = colors.labelSecondary,
-                    iconSize = 18.dp,
-                )
-                DsIconButton(
-                    icon = DsIcons.Delete,
-                    contentDescription = stringResource(Res.string.chatlist_workspace_delete),
-                    onClick = { deleting = workspace },
-                    tint = colors.error,
-                    iconSize = 18.dp,
-                )
+                IconButton(onClick = { renaming = workspace }) {
+                    Icon(
+                        DsIcons.Edit,
+                        contentDescription = stringResource(Res.string.chatlist_workspace_rename),
+                        tint = scheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = { deleting = workspace }) {
+                    Icon(
+                        DsIcons.Delete,
+                        contentDescription = stringResource(Res.string.chatlist_workspace_delete),
+                        tint = scheme.error,
+                    )
+                }
             }
         }
     }

@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.labteto.dshmobile.ui.screens.main.preview
 
 import android.content.Context
@@ -26,6 +28,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -62,10 +65,6 @@ import com.labteto.dshmobile.ui.components.HapticTicker
 import com.labteto.dshmobile.ui.components.rememberHapticTicker
 import com.labteto.dshmobile.ui.components.skeleton
 import com.labteto.dshmobile.ui.screens.main.PreviewTab
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
@@ -279,7 +278,7 @@ private fun PdfPages(
     actions: PreviewActions,
     modifier: Modifier,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val density = LocalDensity.current
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     val pagesLabel = stringResource(R.string.preview_pdf_pages, session.pageCount)
@@ -314,9 +313,9 @@ private fun PdfPages(
         }
     }
     // Render at a width rounded to 64px so a pinch does not ask for a new bitmap every frame.
-    val renderWidth = ((viewport.width - with(density) { (DsSpacing.small * 2).roundToPx() }) * state.zoom / 64f)
+    val renderWidth = ((viewport.width - with(density) { (8.dp * 2).roundToPx() }) * state.zoom / 64f)
         .roundToInt().times(64).coerceAtLeast(64)
-    val pageWidth = with(density) { ((viewport.width - (DsSpacing.small * 2).roundToPx()) * state.zoom).toDp() }
+    val pageWidth = with(density) { ((viewport.width - (8.dp * 2).roundToPx()) * state.zoom).toDp() }
     PreviewFrame(
         modifier
             .onSizeChanged { viewport = it }
@@ -332,10 +331,10 @@ private fun PdfPages(
         if (viewport.width > 0) {
             Box(Modifier.fillMaxSize().horizontalScroll(horizontal)) {
                 LazyColumn(
-                    Modifier.width(pageWidth + DsSpacing.small * 2).fillMaxHeight(),
+                    Modifier.width(pageWidth + 8.dp * 2).fillMaxHeight(),
                     state = state.list,
-                    contentPadding = PaddingValues(DsSpacing.small),
-                    verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                    contentPadding = PaddingValues(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(session.pageCount, key = { it }) { index ->
                         PdfPage(session, index, renderWidth)
@@ -346,14 +345,14 @@ private fun PdfPages(
         if (session.pageCount > 0) {
             Text(
                 "${state.page + 1} / ${session.pageCount}",
-                style = DsType.mono12,
-                color = colors.labelPrimary,
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                color = colors.onSurface,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(DsSpacing.medium)
+                    .padding(12.dp)
                     .clip(RoundedCornerShape(percent = 50))
-                    .background(colors.bgLayer3)
-                    .padding(horizontal = DsSpacing.medium, vertical = DsSpacing.xsmall)
+                    .background(colors.surfaceContainerHigh)
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
                     .semantics { contentDescription = "${state.page + 1} / ${session.pageCount}" },
             )
         }
@@ -362,7 +361,7 @@ private fun PdfPages(
 
 @Composable
 private fun PdfPage(session: PdfSession, index: Int, widthPx: Int) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val aspect = session.aspects.getOrNull(index) ?: (1f / 1.414f)
     // The old bitmap stays up while a sharper one is drawn for a new zoom.
     var bitmap by remember(session, index) { mutableStateOf<ImageBitmap?>(null) }
@@ -373,8 +372,8 @@ private fun PdfPage(session: PdfSession, index: Int, widthPx: Int) {
         Modifier
             .fillMaxWidth()
             .aspectRatio(aspect)
-            .clip(DsShapes.chip)
-            .then(if (bitmap == null) Modifier.skeleton(colors.bgLayer2, colors.borderL2, DsShapes.chip) else Modifier),
+            .clip(MaterialTheme.shapes.extraSmall)
+            .then(if (bitmap == null) Modifier.skeleton(colors.surfaceContainer, colors.outline, MaterialTheme.shapes.extraSmall) else Modifier),
     ) {
         bitmap?.let { Image(it, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
     }

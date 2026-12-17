@@ -1,19 +1,23 @@
 package com.labteto.dshmobile.ui.screens.main
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -57,15 +60,9 @@ import com.labteto.dshmobile.shared.resources.ink_chat_streaming
 import com.labteto.dshmobile.ui.components.DsIcons
 import com.labteto.dshmobile.ui.components.HoldAction
 import com.labteto.dshmobile.ui.components.HoldMenu
-import com.labteto.dshmobile.ui.components.clickable
 import com.labteto.dshmobile.ui.components.clickableWithHold
 import com.labteto.dshmobile.ui.components.relativeTime
 import com.labteto.dshmobile.ui.components.rememberCopier
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -73,8 +70,6 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * What a row needs to be moved: how to lift it, and the two TalkBack steps. Null on a row that cannot
  * move.
- *
- * [onPickUp] lifts the row where it stands, with no finger on it yet; the row's own drag then moves it.
  */
 internal class RowDrag(
     val onPickUp: () -> Unit,
@@ -86,18 +81,16 @@ internal class RowDrag(
 /**
  * One session row: a leading slot, its title, a status line, and how long ago it changed.
  *
- * The leading slot is the mascot for a session that is running or needs the person, and a small idle
- * dot for every other row (see [SessionRowLead]); being [isCurrent] is shown by the row's highlight
- * alone. [depth] indents the row under whatever spawned it, and a row with [childCount] subagents
- * carries a disclosure chevron. [index] drives the cheap arrival stagger — the first few rows rise
- * in, the rest arrive with the list, so scrolling never waits on an animation.
+ * Built on the Material 3 [ListItem] with a tonal selection container. The leading slot is the mascot
+ * for a session that is running or needs the person, and a small idle dot for every other row (see
+ * [SessionRowLead]). [depth] indents the row under whatever spawned it, and a row with [childCount]
+ * subagents carries a disclosure chevron. [index] drives the cheap arrival stagger.
  *
  * A row has no drag handle. One that can be reordered ([drag] non-null) offers "Move session" in its
  * hold menu, which lifts it ([reorder] draws the lift); while it is lifted a drag on the row moves it
  * and a tap on the row lets it go. The same moves are offered to a screen reader as "Move up" and
- * "Move down" custom actions on the row. [blockKey] is the block the row belongs to, which decides
- * whether it dims while something else is held. [archived] rows are the ones in the Archived filter,
- * where the hold menu offers Restore rather than Archive.
+ * "Move down" custom actions on the row. [archived] rows are the ones in the Archived filter, where
+ * the hold menu offers Restore rather than Archive.
  */
 @Composable
 internal fun SessionRowItem(
@@ -120,7 +113,8 @@ internal fun SessionRowItem(
     /** Whether the session is pinned; null when the harness has no pinning to offer. */
     pinned: Boolean? = null,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
     var menuOpen by remember { mutableStateOf(false) }
     var renameOpen by remember { mutableStateOf(false) }
     var archiveConfirmOpen by remember { mutableStateOf(false) }
@@ -132,16 +126,22 @@ internal fun SessionRowItem(
     var archiveBusy by remember { mutableStateOf<com.labteto.dshmobile.data.ArchiveOutcome.Busy?>(null) }
     val chevronRotation by animateFloatAsState(
         targetValue = if (childrenExpanded) 90f else 0f,
-        animationSpec = DsAnimations.chevron,
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
         label = "sessionChevron",
     )
     val status = statusLine(session)
+    val shape = MaterialTheme.shapes.large
+    val rowColor = when {
+        held -> scheme.surfaceContainerHigh
+        isCurrent -> scheme.secondaryContainer
+        else -> Color.Transparent
+    }
 
     Box {
-        Row(
+        ListItem(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(start = (depth * 18).dp)
+                .padding(start = (depth * 16).dp, end = 4.dp, top = 1.dp, bottom = 1.dp)
                 .arrival(index)
                 // Raised, dimmed or following the finger: see reorderPresentation. Before the clip and
                 // fill so the whole drawn row moves, not just its contents.
@@ -152,96 +152,85 @@ internal fun SessionRowItem(
                         Modifier
                     },
                 )
-                .clip(DsShapes.row)
-                .background(
-                    when {
-                        held -> colors.bgLayer2
-                        isCurrent -> colors.sidebarNavActive
-                        else -> Color.Transparent
+                .clip(shape)
+                .background(rowColor)
+                .then(if (held) Modifier.border(1.dp, scheme.outline, shape) else Modifier)
+                .then(
+                    if (held) {
+                        // Lifted from its menu and waiting to be moved: a tap lets it go and a drag moves
+                        // it. The drag comes after the tap handler so that a drag is taken before the tap sees it.
+                        Modifier
+                            .clickable(role = Role.Button) { reorder.onGestureEnd() }
+                            .reorderHandle(reorder) {}
+                    } else {
+                        Modifier.clickableWithHold(
+                            holdLabel = stringResource(Res.string.hold_session_actions),
+                            onHold = { menuOpen = true },
+                            role = Role.Button,
+                            onClick = onOpen,
+                        )
                     },
                 )
-                .then(if (held) Modifier.border(1.dp, colors.borderL3, DsShapes.row) else Modifier),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .then(
-                        if (held) {
-                            // Lifted from its menu and waiting to be moved: a tap lets it go and a drag moves
-                            // it, however long the finger rests first. No hold handler here, or a finger that
-                            // pauses past the hold time would be taken by it and the drag never start. (The
-                            // row was lifted by its menu, so the drag has nothing left to lift: `{}`.) The drag
-                            // comes after the tap handler so that a drag is taken before the tap sees it.
-                            Modifier
-                                .clickable(role = Role.Button) { reorder.onGestureEnd() }
-                                .reorderHandle(reorder) {}
-                        } else {
-                            Modifier.clickableWithHold(
-                                holdLabel = stringResource(Res.string.hold_session_actions),
-                                // The hold gesture's own haptic fires inside clickableWithHold; adding another
-                                // here would buzz twice for one press.
-                                onHold = { menuOpen = true },
-                                role = Role.Button,
-                                onClick = onOpen,
-                            )
-                        },
-                    )
-                    .semantics {
-                        if (drag != null) {
-                            customActions = buildList {
-                                if (drag.canMoveUp) add(CustomAccessibilityAction(moveUpLabel) { drag.onStep(-1) })
-                                if (drag.canMoveDown) add(CustomAccessibilityAction(moveDownLabel) { drag.onStep(1) })
-                            }
+                .semantics {
+                    if (drag != null) {
+                        customActions = buildList {
+                            if (drag.canMoveUp) add(CustomAccessibilityAction(moveUpLabel) { drag.onStep(-1) })
+                            if (drag.canMoveDown) add(CustomAccessibilityAction(moveDownLabel) { drag.onStep(1) })
                         }
                     }
-                    .padding(horizontal = DsSpacing.small, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
+                },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            leadingContent = {
                 SessionRowLead(session, if (depth > 0) 26.dp else 32.dp, archived)
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = displaySessionTitle(session),
-                        style = DsType.rowTitle,
-                        color = colors.labelPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = status,
-                        style = DsType.small13,
-                        color = if (session.pendingInteraction != null) colors.warnLabel else colors.labelTertiary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (childCount > 0) {
-                    Box(
-                        Modifier
-                            .size(DsSpacing.touchTarget)
-                            .clip(CircleShape)
-                            .clickable(role = Role.Button, onClick = onToggleChildren),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            DsIcons.ChevronRight,
-                            contentDescription = stringResource(Res.string.chatlist_subagents),
-                            tint = colors.labelTertiary,
-                            modifier = Modifier
-                                .size(18.dp)
-                                .graphicsLayer { rotationZ = chevronRotation },
-                        )
-                    }
-                }
+            },
+            headlineContent = {
                 Text(
-                    relativeTime(session.updatedAt),
-                    style = DsType.caption11,
-                    color = colors.labelTertiary,
+                    text = displaySessionTitle(session),
+                    style = typography.bodyLarge,
+                    color = if (isCurrent) scheme.onSecondaryContainer else scheme.onSurface,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-            }
-        }
+            },
+            supportingContent = {
+                Text(
+                    text = status,
+                    style = typography.bodySmall,
+                    color = when {
+                        session.pendingInteraction != null -> scheme.error
+                        isCurrent -> scheme.onSecondaryContainer
+                        else -> scheme.onSurfaceVariant
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            trailingContent = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    if (childCount > 0) {
+                        IconButton(onClick = onToggleChildren) {
+                            Icon(
+                                DsIcons.ChevronRight,
+                                contentDescription = stringResource(Res.string.chatlist_subagents),
+                                tint = scheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .graphicsLayer { rotationZ = chevronRotation },
+                            )
+                        }
+                    }
+                    Text(
+                        relativeTime(session.updatedAt),
+                        style = typography.labelSmall,
+                        color = if (isCurrent) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            },
+        )
 
         if (menuOpen) {
             HoldMenu(
@@ -267,14 +256,11 @@ internal fun SessionRowItem(
                             ) { scope.launch { store.setPinned(session.sessionId, !pinned) } },
                         )
                     }
-                    // The way to reorder: a hold is already the menu, so lifting the row is one of its
-                    // actions. Only a row that has neighbours to move among carries a `drag`.
                     if (drag != null && reorder != null) {
                         add(HoldAction(stringResource(Res.string.chatlist_session_reorder), DsIcons.SwapVert) { drag.onPickUp() })
                     }
                     add(HoldAction(stringResource(Res.string.chatlist_session_copy_id), DsIcons.ContentCopy) { copy(session.sessionId) })
                     if (archived) {
-                        // Already archived: the verb that makes sense here is the one that undoes it.
                         add(
                             HoldAction(stringResource(Res.string.archived_restore), DsIcons.Restore) {
                                 scope.launch {
@@ -285,8 +271,6 @@ internal fun SessionRowItem(
                     } else {
                         add(
                             HoldAction(stringResource(Res.string.chatlist_session_archive), DsIcons.Archive) {
-                                // Work this row is known to be running goes straight to "Stop and archive";
-                                // otherwise the plain confirm, and the host's refusal still has its say.
                                 val stop = archiveStopDialogFor(session.sessionId, store.knownActivityOf(session))
                                 if (stop != null) archiveBusy = stop else archiveConfirmOpen = true
                             },
@@ -297,8 +281,6 @@ internal fun SessionRowItem(
         }
     }
 
-    // The action is gone for a child; the dialog is the same refused write reached another way,
-    // so it stays closed there too.
     if (renameOpen && session.origin != "subagent") {
         RenameDialog(
             initial = session.title.orEmpty(),
@@ -353,11 +335,8 @@ private fun statusLine(session: SessionRow): String {
 }
 
 /**
- * Cheap arrival stagger for the first rows of the list.
- *
- * A LazyColumn composes and recycles rows as it scrolls, so this only ever runs for the rows that
- * happen to be laid out first — which are also the only ones whose arrival anyone watches. Past
- * [DsAnimations.staggerDelay]'s cap the delay stops growing, so a long list still settles quickly.
+ * Cheap arrival stagger for the first rows of the list: a short Material 3 fade-and-rise for the first
+ * rows laid out, none for rows recycled while scrolling.
  */
 @Composable
 internal fun Modifier.arrival(index: Int): Modifier {
@@ -366,7 +345,7 @@ internal fun Modifier.arrival(index: Int): Modifier {
     LaunchedEffect(Unit) {
         progress.animateTo(
             1f,
-            tween(320, delayMillis = DsAnimations.staggerDelay(index), easing = DsAnimations.inkDecelerate),
+            tween(240, delayMillis = index * 24, easing = FastOutSlowInEasing),
         )
     }
     return this.graphicsLayer {

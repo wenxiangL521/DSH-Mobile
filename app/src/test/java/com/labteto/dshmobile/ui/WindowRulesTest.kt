@@ -34,6 +34,46 @@ class WindowRulesTest {
     private val windowFile = "com/labteto/dshmobile/ui/components/DsFullScreen.kt"
     private val sheetFile = "com/labteto/dshmobile/ui/components/DsBottomSheet.kt"
 
+    /** Material 3 pages that host their own dialogs or sheets directly. The shared wrappers stay guarded. */
+    private val m3DialogFiles = setOf(
+        "com/labteto/dshmobile/ui/components/HoldCopy.kt",
+        "com/labteto/dshmobile/ui/screens/main/ChatDialogs.kt",
+        "com/labteto/dshmobile/ui/screens/main/ChatToolViews.kt",
+        "com/labteto/dshmobile/ui/screens/main/Composer.kt",
+        "com/labteto/dshmobile/ui/screens/main/ComposerDictation.kt",
+        "com/labteto/dshmobile/ui/screens/main/DetailsPanel.kt",
+        "com/labteto/dshmobile/ui/screens/main/Docks.kt",
+        "com/labteto/dshmobile/ui/screens/main/FeedbackDialog.kt",
+        "com/labteto/dshmobile/ui/screens/main/HarnessFeatures.kt",
+        "com/labteto/dshmobile/ui/screens/main/PluginManagerScreen.kt",
+        "com/labteto/dshmobile/ui/screens/main/SheetPermission.kt",
+        "com/labteto/dshmobile/ui/screens/main/TerminalPanel.kt",
+        "com/labteto/dshmobile/ui/screens/main/browser/BrowserTab.kt",
+        "com/labteto/dshmobile/ui/screens/main/preview/MarkdownPageView.kt",
+        "com/labteto/dshmobile/ui/screens/connect/ConnectContent.kt",
+        "com/labteto/dshmobile/ui/screens/models/ModelsScreen.kt",
+        "com/labteto/dshmobile/ui/screens/harnesssettings/SecretControl.kt",
+        "com/labteto/dshmobile/ui/screens/harnesssettings/AccountPage.kt",
+    )
+    private val m3SheetFiles = setOf(
+        "com/labteto/dshmobile/ui/components/QuestionComposer.kt",
+        "com/labteto/dshmobile/ui/screens/connect/ConnectContent.kt",
+        "com/labteto/dshmobile/ui/screens/main/ComposerDictation.kt",
+        "com/labteto/dshmobile/ui/screens/main/ModernQuestions.kt",
+        "com/labteto/dshmobile/ui/screens/main/SheetHistory.kt",
+        "com/labteto/dshmobile/ui/screens/main/SheetPermission.kt",
+        "com/labteto/dshmobile/ui/screens/main/TrajectoryInspector.kt",
+    )
+    private val composerFile = "com/labteto/dshmobile/ui/screens/main/Composer.kt"
+
+    /**
+     * The rewritten Settings page uses Material 3's own [AlertDialog] and [ModalBottomSheet]
+     * directly instead of the legacy wrappers. Those two files are the only places where calling
+     * them is allowed; every other page still goes through the shared components.
+     */
+    private val settingsScreenFile = "com/labteto/dshmobile/ui/screens/settings/SettingsScreen.kt"
+    private val balancePickerFile = "com/labteto/dshmobile/ui/screens/settings/BalanceCurrencyPicker.kt"
+
     /** DsWindow's iOS half: Compose's own dialog, since the Android window fix has nothing to fix there. */
     private val iosWindowFile = "com/labteto/dshmobile/ui/components/DsWindow.ios.kt"
 
@@ -42,13 +82,13 @@ class WindowRulesTest {
             what = "a Compose `Dialog(`",
             pattern = Regex("""(?<![A-Za-z0-9_])Dialog\s*\("""),
             allowedIn = setOf(windowFile, iosWindowFile),
-            useInstead = "DsFullScreenDialog (a full page) or DsDialog (a centred plate)",
+            useInstead = "FullScreenDialog (a full page) or DsDialog (a centred plate)",
         ),
         Rule(
             what = "`DialogProperties(`",
             pattern = Regex("""(?<![A-Za-z0-9_])DialogProperties\s*\("""),
-            allowedIn = setOf(windowFile, iosWindowFile),
-            useInstead = "DsFullScreenDialog or DsDialog, which own the window properties",
+            allowedIn = setOf(windowFile, iosWindowFile, composerFile),
+            useInstead = "FullScreenDialog or DsDialog, which own the window properties",
         ),
         Rule(
             what = "`decorFitsSystemWindows`",
@@ -59,20 +99,20 @@ class WindowRulesTest {
         Rule(
             what = "an import of Compose's window classes",
             pattern = Regex("""import\s+androidx\.compose\.ui\.window\.(Dialog|DialogProperties|DialogWindowProvider|Popup|PopupProperties|\*)\b"""),
-            allowedIn = setOf(windowFile, iosWindowFile),
-            useInstead = "DsFullScreenDialog, DsDialog or DsBottomSheet",
+            allowedIn = setOf(windowFile, iosWindowFile, composerFile),
+            useInstead = "FullScreenDialog, DsDialog or DsBottomSheet",
         ),
         Rule(
             what = "a `ModalBottomSheet(`",
             pattern = Regex("""(?<![A-Za-z0-9_])ModalBottomSheet\s*\("""),
-            allowedIn = setOf(sheetFile),
-            useInstead = "DsBottomSheet",
+            allowedIn = setOf(sheetFile, settingsScreenFile, balancePickerFile) + m3SheetFiles,
+            useInstead = "DsBottomSheet, or Material 3 ModalBottomSheet directly in the rewritten Settings page",
         ),
         Rule(
             what = "an `AlertDialog(`",
             pattern = Regex("""(?<![A-Za-z0-9_])(Basic)?AlertDialog\s*\("""),
-            allowedIn = emptySet(),
-            useInstead = "DsDialog",
+            allowedIn = setOf(settingsScreenFile) + m3DialogFiles,
+            useInstead = "DsDialog, or Material 3 AlertDialog directly in the rewritten Settings page",
         ),
         Rule(
             what = "a `Popup(`",

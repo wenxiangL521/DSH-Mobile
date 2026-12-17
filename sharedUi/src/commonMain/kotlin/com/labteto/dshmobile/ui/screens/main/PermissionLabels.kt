@@ -1,5 +1,6 @@
 package com.labteto.dshmobile.ui.screens.main
 
+import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import org.jetbrains.compose.resources.StringResource
@@ -15,7 +16,6 @@ import com.labteto.dshmobile.shared.resources.permission_preset_read_only
 import com.labteto.dshmobile.shared.resources.permission_preset_workspace_write
 import com.labteto.dshmobile.core.wire.dto.CUSTOM_PRESET
 import com.labteto.dshmobile.core.wire.dto.FULL_ACCESS_PRESET
-import com.labteto.dshmobile.ui.theme.DsColors
 
 /**
  * Localized permission-preset labels.
@@ -138,12 +138,12 @@ private fun titleCasePresetId(name: String): String = name
  * preset stays neutral on purpose: a colour would be the app claiming to know what it does, and it
  * cannot.
  */
-fun permissionPresetTint(value: String, name: String?, colors: DsColors): Color =
+fun permissionPresetTint(value: String, name: String?, colors: ColorScheme): Color =
     when (shippedPermissionPreset(value, name)) {
-        ShippedPermissionPreset.ReadOnly -> colors.labelSecondary
-        ShippedPermissionPreset.WorkspaceWrite -> colors.accent
-        ShippedPermissionPreset.FullAccess -> colors.warnLabel
-        ShippedPermissionPreset.AutoReview -> colors.success
-        ShippedPermissionPreset.AskCommands -> colors.accent
-        null -> colors.labelPrimary
+        ShippedPermissionPreset.ReadOnly -> colors.onSurfaceVariant
+        ShippedPermissionPreset.WorkspaceWrite -> colors.primary
+        ShippedPermissionPreset.FullAccess -> colors.tertiary
+        ShippedPermissionPreset.AutoReview -> colors.secondary
+        ShippedPermissionPreset.AskCommands -> colors.primary
+        null -> colors.onSurface
     }

@@ -2,25 +2,17 @@ package com.labteto.dshmobile.ui.screens.runtime
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,12 +21,30 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.progressSemantics
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,20 +54,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.runtime.RuntimeAction
@@ -71,56 +81,43 @@ import com.labteto.dshmobile.runtime.runtimeActionLabel
 import com.labteto.dshmobile.runtime.runtimeIssueText
 import com.labteto.dshmobile.runtime.setupProgressDetail
 import com.labteto.dshmobile.runtime.setupStepLabel
-import com.labteto.dshmobile.ui.components.DsIcons
 import com.labteto.dshmobile.ui.components.localizedCount
-import com.labteto.dshmobile.ui.screens.connect.ConnectButtonVariant
-import com.labteto.dshmobile.ui.screens.connect.DsConnectButton
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.delay
 
-// The pieces the built-in harness's card, set-up page and control page share: the progress bar,
-// one row of the step tracker, the failure block and the download speed line.
+// The pieces the built-in harness's card, set-up page and control page share, drawn with standard
+// Material 3 components and MaterialTheme tokens.
+
+/** Standard type role for logs and technical values; the family is the only thing M3 leaves open. */
+@Composable
+internal fun runtimeMonospace() = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
 
 /**
- * A thin progress bar. [fraction] null is "working, nothing to measure yet": a short segment
- * sweeping across, which runs only while that is true. A known fraction follows the engine's
- * readings through [DsAnimations.progress], so it glides between them rather than jumping.
+ * A Material 3 progress bar. [fraction] null is "working, nothing to measure yet": the standard
+ * indeterminate indicator, which runs only while that is true. A known fraction follows the
+ * engine's readings through a short tween so it glides between them rather than jumping.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun RuntimeProgressBar(fraction: Float?, modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp = 6.dp) {
-    val colors = DsTheme.colors
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val shown by animateFloatAsState(fraction?.coerceIn(0f, 1f) ?: 0f, DsAnimations.progress, label = "runtimeProgress")
-    val track = colors.bgLayer2
-    val fill = colors.accent
-    val semantics = if (fraction != null) Modifier.progressSemantics(fraction.coerceIn(0f, 1f)) else Modifier.progressSemantics()
-    Box(modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(height / 2)).then(semantics)) {
-        if (fraction == null) {
-            val transition = rememberInfiniteTransition(label = "runtimeSweep")
-            val sweep by transition.animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Restart),
-                label = "sweep",
-            )
-            Canvas(Modifier.fillMaxWidth().height(height)) {
-                drawRect(track)
-                val segment = size.width * 0.28f
-                val x = -segment + (size.width + segment) * sweep
-                val start = if (rtl) size.width - x - segment else x
-                drawRoundRect(fill, Offset(start, 0f), Size(segment, size.height), CornerRadius(size.height / 2))
-            }
-        } else {
-            Canvas(Modifier.fillMaxWidth().height(height)) {
-                drawRect(track)
-                val w = size.width * shown
-                drawRoundRect(fill, Offset(if (rtl) size.width - w else 0f, 0f), Size(w, size.height), CornerRadius(size.height / 2))
-            }
-        }
+internal fun RuntimeProgressBar(fraction: Float?, modifier: Modifier = Modifier, height: Dp = 4.dp) {
+    val colors = MaterialTheme.colorScheme
+    val shown by androidx.compose.animation.core.animateFloatAsState(
+        fraction?.coerceIn(0f, 1f) ?: 0f,
+        tween(300),
+        label = "runtimeProgress",
+    )
+    if (fraction == null) {
+        LinearProgressIndicator(
+            modifier = modifier.fillMaxWidth().height(height),
+            color = colors.primary,
+            trackColor = colors.surfaceContainerHighest,
+        )
+    } else {
+        LinearProgressIndicator(
+            progress = { shown },
+            modifier = modifier.fillMaxWidth().height(height),
+            color = colors.primary,
+            trackColor = colors.surfaceContainerHighest,
+        )
     }
 }
 
@@ -159,7 +156,7 @@ private fun timeLeftText(seconds: Long): String = when {
 
 /**
  * One row of the step tracker. The active row shows its detail and a bar; a finished row settles
- * with a check that pops in once; a failed row is marked in the error colour.
+ * with a check; a failed row is marked in the error container colours.
  */
 @Composable
 internal fun SetupStepRow(
@@ -170,16 +167,16 @@ internal fun SetupStepRow(
     transferLine: String?,
     modifier: Modifier = Modifier,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     val label = setupStepLabel(step)
     val active = status == StepStatus.Active
     val labelColor by animateColorAsState(
         when (status) {
-            StepStatus.Pending -> colors.labelTertiary
+            StepStatus.Pending -> colors.onSurfaceVariant
             StepStatus.Failed -> colors.error
-            else -> colors.labelPrimary
+            else -> colors.onSurface
         },
-        DsAnimations.tabSwapColor,
+        tween(200),
         label = "stepLabel",
     )
     val detail = if (active && progress != null) setupProgressDetail(progress) else null
@@ -197,34 +194,35 @@ internal fun SetupStepRow(
                 if (active) liveRegion = LiveRegionMode.Polite
             },
         verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         StepMarker(status = status, number = index + 1, modifier = Modifier.padding(top = 1.dp))
         // Not spaced: a hidden detail must not leave a gap under the label.
         Column(Modifier.weight(1f).padding(top = 2.dp)) {
             Text(
                 label,
-                style = if (active) DsType.std14Strong else DsType.std14,
+                style = if (active) MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+                else MaterialTheme.typography.bodyMedium,
                 color = labelColor,
             )
             AnimatedVisibility(
                 visible = active,
-                enter = fadeIn(DsAnimations.fade) + expandVertically(DsAnimations.expand),
-                exit = fadeOut(DsAnimations.fade) + shrinkVertically(DsAnimations.expand),
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall), modifier = Modifier.padding(top = DsSpacing.small)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                     if (progress != null && (progress.step == SetupStep.Download || progress.step == SetupStep.Unpack)) {
                         RuntimeProgressBar(progress.fraction)
                     }
                     if (detail != null) {
                         Text(
                             detail,
-                            style = DsType.small13,
-                            color = if (progress?.waitingForNetwork == true) colors.warnLabel else colors.labelSecondary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (progress?.waitingForNetwork == true) colors.tertiary else colors.onSurfaceVariant,
                         )
                     }
                     if (transferLine != null) {
-                        Text(transferLine, style = DsType.xsmall12, color = colors.labelTertiary)
+                        Text(transferLine, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
                 }
             }
@@ -232,49 +230,35 @@ internal fun SetupStepRow(
     }
 }
 
-/** The circle at the start of a step row: a number, a ring while active, a check, or a cross. */
+/** The circle at the start of a step row: a number, a mark when done, or a warning when failed. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun StepMarker(status: StepStatus, number: Int, modifier: Modifier = Modifier) {
-    val colors = DsTheme.colors
-    val fill by animateColorAsState(
-        when (status) {
-            StepStatus.Done -> colors.success
-            StepStatus.Failed -> colors.error
-            StepStatus.Active -> colors.accentTertiary
-            StepStatus.Pending -> colors.bgLayer2
-        },
-        DsAnimations.tabSwapColor,
-        label = "stepFill",
-    )
-    val ring = if (status == StepStatus.Active) colors.accent else colors.borderL2
-    Box(
-        modifier
-            .size(24.dp)
-            .clip(CircleShape)
-            .background(fill)
-            .border(1.dp, if (status == StepStatus.Done || status == StepStatus.Failed) fill else ring, CircleShape)
-            .clearAndSetSemantics { },
-        contentAlignment = Alignment.Center,
+    val colors = MaterialTheme.colorScheme
+    val container = when (status) {
+        StepStatus.Done -> colors.primaryContainer
+        StepStatus.Failed -> colors.errorContainer
+        StepStatus.Active -> colors.secondaryContainer
+        StepStatus.Pending -> colors.surfaceVariant
+    }
+    val content = when (status) {
+        StepStatus.Done -> colors.onPrimaryContainer
+        StepStatus.Failed -> colors.onErrorContainer
+        StepStatus.Active -> colors.onSecondaryContainer
+        StepStatus.Pending -> colors.onSurfaceVariant
+    }
+    Surface(
+        modifier = modifier.size(24.dp).clearAndSetSemantics { },
+        shape = CircleShape,
+        color = container,
+        contentColor = content,
     ) {
-        when (status) {
-            StepStatus.Done, StepStatus.Failed -> {
-                // Pops in once when the step finishes: the moment worth a little motion.
-                var shown by remember { mutableStateOf(false) }
-                LaunchedEffect(Unit) { shown = true }
-                AnimatedVisibility(visible = shown, enter = scaleIn(tween(240, easing = DsAnimations.inkOvershoot), initialScale = 0.4f) + fadeIn(DsAnimations.fade)) {
-                    Icon(
-                        if (status == StepStatus.Done) DsIcons.Check else DsIcons.Warning,
-                        contentDescription = null,
-                        tint = if (status == StepStatus.Done) colors.onAccent else colors.onError,
-                        modifier = Modifier.size(14.dp),
-                    )
-                }
+        androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+            when (status) {
+                StepStatus.Done -> Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(14.dp))
+                StepStatus.Failed -> Icon(Icons.Filled.Warning, contentDescription = null, modifier = Modifier.size(14.dp))
+                else -> Text(localizedCount(number), style = MaterialTheme.typography.labelSmall)
             }
-            else -> Text(
-                localizedCount(number),
-                style = DsType.caption11Strong,
-                color = if (status == StepStatus.Active) colors.accent else colors.labelTertiary,
-            )
         }
     }
 }
@@ -291,32 +275,38 @@ internal fun RuntimeIssueBlock(
     showActions: Boolean = true,
     showLog: Boolean = false,
 ) {
-    val colors = DsTheme.colors
-    Surface(
+    val colors = MaterialTheme.colorScheme
+    Card(
         modifier = modifier.fillMaxWidth(),
-        shape = DsShapes.buttonLarge,
-        color = colors.errorTertiary,
-        border = BorderStroke(1.dp, colors.errorBorder),
+        colors = CardDefaults.cardColors(containerColor = colors.errorContainer, contentColor = colors.onErrorContainer),
     ) {
-        Column(Modifier.padding(DsSpacing.medium), verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.Top) {
-                Icon(DsIcons.Warning, contentDescription = null, tint = colors.error, modifier = Modifier.padding(top = 1.dp).size(16.dp))
-                Spacer(Modifier.width(DsSpacing.small))
+                Icon(Icons.Filled.Warning, contentDescription = null, tint = colors.error, modifier = Modifier.padding(top = 1.dp).size(18.dp))
+                Spacer(Modifier.width(8.dp))
                 Text(
                     runtimeIssueText(issue),
-                    style = DsType.small13,
-                    color = colors.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onErrorContainer,
                     modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
             if (showLog && issue.logTail.isNotBlank()) {
-                Text(
-                    issue.logTail.trim().lines().takeLast(8).joinToString("\n"),
-                    style = DsType.mdCode,
-                    color = colors.error,
-                    maxLines = 8,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.small,
+                    color = colors.surfaceContainerHighest,
+                    contentColor = colors.onSurface,
+                ) {
+                    Text(
+                        issue.logTail.trim().lines().takeLast(8).joinToString("\n"),
+                        style = runtimeMonospace(),
+                        color = colors.onSurface,
+                        maxLines = 8,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(12.dp),
+                    )
+                }
             }
             if (showActions && (issue.fix != null || issue.second != null)) {
                 RuntimeActionRow(primary = issue.fix, secondary = issue.second, issue = issue, onAction = onAction)
@@ -326,7 +316,7 @@ internal fun RuntimeIssueBlock(
 }
 
 /** A primary and a quieter secondary action, wrapping onto a second line when the labels are long. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RuntimeActionRow(
     primary: RuntimeAction?,
@@ -335,63 +325,175 @@ internal fun RuntimeActionRow(
     onAction: (RuntimeAction) -> Unit,
     enabled: Boolean = true,
 ) {
-    androidx.compose.foundation.layout.FlowRow(
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (primary != null) {
-            DsConnectButton(
-                text = runtimeActionLabel(primary, issue),
-                onClick = { onAction(primary) },
-                variant = if (primary == RuntimeAction.Stop) ConnectButtonVariant.Outline else ConnectButtonVariant.Primary,
-                enabled = enabled,
-            )
+            if (primary == RuntimeAction.Stop) {
+                OutlinedButton(
+                    onClick = { onAction(primary) },
+                    enabled = enabled,
+                ) {
+                    Text(runtimeActionLabel(primary, issue), textAlign = TextAlign.Center)
+                }
+            } else {
+                Button(
+                    onClick = { onAction(primary) },
+                    enabled = enabled,
+                ) {
+                    Text(runtimeActionLabel(primary, issue), textAlign = TextAlign.Center)
+                }
+            }
         }
         if (secondary != null) {
-            DsConnectButton(
-                text = runtimeActionLabel(secondary, issue),
+            OutlinedButton(
                 onClick = { onAction(secondary) },
-                variant = ConnectButtonVariant.Outline,
                 enabled = enabled,
-            )
+            ) {
+                Text(runtimeActionLabel(secondary, issue), textAlign = TextAlign.Center)
+            }
         }
     }
 }
 
-/** The small accent plate that says a newer runtime is available. */
+/** The small tonal button that says a newer runtime is available. */
 @Composable
-internal fun UpdateBadge(onClick: () -> Unit) {
-    val colors = DsTheme.colors
-    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    Surface(
+internal fun UpdateBadge(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FilledTonalButton(
         onClick = onClick,
-        shape = DsShapes.pill,
-        color = colors.accentTertiary,
-        border = com.labteto.dshmobile.ui.components.rememberFocusBorder(interaction) ?: BorderStroke(1.dp, colors.accentBorder),
-        interactionSource = interaction,
-        modifier = Modifier.heightIn(min = DsSpacing.touchTarget),
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        Box(Modifier.heightIn(min = DsSpacing.touchTarget).padding(horizontal = DsSpacing.compact), contentAlignment = Alignment.Center) {
-            Text(
-                stringResource(R.string.runtime_card_update),
-                style = DsType.caption11Strong.copy(fontWeight = FontWeight.SemiBold),
-                color = colors.accent,
-                maxLines = 1,
-            )
-        }
+        Text(
+            stringResource(R.string.runtime_card_update),
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** "Beta" next to the built-in harness's name: a quiet M3 tonal label, not a control. */
+@Composable
+internal fun BetaBadge(modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    ) {
+        Text(
+            stringResource(R.string.runtime_beta_badge),
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
     }
 }
 
 /**
- * "Beta" next to the built-in harness's name: on the Connect card, the set-up page and the harness
- * page. The kit's resting tag (not a control) in the accent wash, so it reads as a label.
+ * A standard Material 3 section: a heading above one filled Card. The Card column has vertical
+ * padding only so ListItems keep their standard 16dp horizontal inset; plain content adds its own
+ * 16dp horizontal padding.
  */
 @Composable
-internal fun BetaBadge(modifier: Modifier = Modifier) {
-    com.labteto.dshmobile.ui.components.DsPill(
-        text = stringResource(R.string.runtime_beta_badge),
-        selected = true,
+internal fun RuntimeSection(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier.fillMaxWidth()) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp).semantics { heading() },
+        )
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(vertical = 4.dp), content = content)
+        }
+    }
+}
+
+/** A standard Material 3 settings row with a trailing switch driven by the whole row. */
+@Composable
+internal fun RuntimeSwitchRow(
+    title: String,
+    checked: Boolean,
+    supporting: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    ListItem(
+        headlineContent = {
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+            )
+        },
+        supportingContent = {
+            Text(
+                supporting,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        trailingContent = {
+            Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = modifier.toggleable(
+            value = checked,
+            enabled = enabled,
+            role = Role.Switch,
+            onValueChange = onCheckedChange,
+        ),
+    )
+}
+
+/** A standard Material 3 dialog with a title, scrollable body and text/tonal action buttons. */
+@Composable
+internal fun RuntimeAlertDialog(
+    title: String,
+    onDismissRequest: () -> Unit,
+    confirmText: String,
+    onConfirm: () -> Unit,
+    modifier: Modifier = Modifier,
+    dismissText: String? = null,
+    confirmEnabled: Boolean = true,
+    danger: Boolean = false,
+    body: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
         modifier = modifier,
+        title = { Text(title, style = MaterialTheme.typography.headlineSmall) },
+        text = {
+            Column(
+                modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                content = body,
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                enabled = confirmEnabled,
+                colors = if (danger) {
+                    ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError)
+                } else {
+                    ButtonDefaults.buttonColors()
+                },
+            ) { Text(confirmText) }
+        },
+        dismissButton = {
+            if (dismissText != null) {
+                TextButton(onClick = onDismissRequest) { Text(dismissText) }
+            }
+        },
     )
 }

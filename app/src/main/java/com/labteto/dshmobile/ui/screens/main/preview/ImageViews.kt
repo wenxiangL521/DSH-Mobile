@@ -1,5 +1,7 @@
 package com.labteto.dshmobile.ui.screens.main.preview
 
+import androidx.compose.ui.unit.dp
+
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
@@ -43,13 +45,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
 import com.labteto.dshmobile.R
-import com.labteto.dshmobile.ui.components.DsHaptics
 import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.components.HapticTicker
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
 import com.labteto.dshmobile.ui.media.sampleSizeFor
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsSpacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -179,11 +178,9 @@ internal class ZoomState(private val maxScale: Float = 8f) {
      * Where the snaps are felt: a firmer tick when a pinch comes back to the fitted picture or hits
      * the largest zoom, and when a double-tap lands. Set by the composable that draws the picture.
      */
-    var haptics: DsHaptics? = null
-        set(value) {
-            if (field !== value) ticker = value?.ticker()
-            field = value
-        }
+    fun setTicker(value: HapticTicker?) {
+        ticker = value
+    }
     private var ticker: HapticTicker? = null
 
     private fun center() = Offset(viewport.width / 2f, viewport.height / 2f)
@@ -230,7 +227,7 @@ internal class ZoomState(private val maxScale: Float = 8f) {
         }
         val fromScale = scale
         val fromOffset = offset
-        animate(0f, 1f, animationSpec = tween(220, easing = DsAnimations.inkDecelerate)) { t, _ ->
+        animate(0f, 1f, animationSpec = tween(220, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { t, _ ->
             scale = fromScale + (next - fromScale) * t
             offset = Offset(fromOffset.x + (goal.x - fromOffset.x) * t, fromOffset.y + (goal.y - fromOffset.y) * t)
         }
@@ -284,7 +281,7 @@ internal fun ImageStage(
     }
     val picture = decoded
     val haptics = rememberDsHaptics()
-    SideEffect { zoom?.haptics = haptics }
+    SideEffect { zoom?.setTicker(haptics.ticker()) }
     when {
         failed -> NoticeCard(
             icon = FeatherIcons.Image,
@@ -328,7 +325,7 @@ internal fun ImageStage(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .then(layer)
-                                .then(if (zoom == null) Modifier.padding(DsSpacing.small) else Modifier),
+                                .then(if (zoom == null) Modifier.padding(8.dp) else Modifier),
                             contentScale = if (fill) ContentScale.Crop else ContentScale.Fit,
                         )
                         is DecodedImage.Animated -> AnimatedPicture(picture.drawable, fill, Modifier.fillMaxSize().then(layer))

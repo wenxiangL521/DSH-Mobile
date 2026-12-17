@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.labteto.dshmobile.ui.screens.pair
 
 import androidx.compose.animation.AnimatedVisibility
@@ -6,9 +8,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,17 +17,26 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,14 +46,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -81,21 +89,12 @@ import com.labteto.dshmobile.shared.resources.pair_title
 import com.labteto.dshmobile.shared.resources.pair_url_hint
 import com.labteto.dshmobile.shared.resources.pair_url_label
 import com.labteto.dshmobile.shared.resources.pair_working
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonSize
-import com.labteto.dshmobile.ui.components.DsButtonVariant
-import com.labteto.dshmobile.ui.components.DsIconButton
 import com.labteto.dshmobile.ui.components.DsIcons
 import com.labteto.dshmobile.ui.components.MascotMark
 import com.labteto.dshmobile.ui.components.MascotState
 import com.labteto.dshmobile.ui.components.PlatformBackHandler
 import com.labteto.dshmobile.ui.components.localizedCount
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.screens.connect.InkTextField
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
@@ -106,16 +105,12 @@ private const val PAIR_COMMAND = "dsh relay pair"
 private const val FAILURE_SCROLL_DELAY_MS = 120L
 
 /**
- * Enrol this device with a relay, by QR or by typed code (design 05).
+ * Enrol this device with a relay, by QR or by typed code.
  *
- * Both routes end in the same `POST /relay/pair`, but they do not establish the same thing, and the
- * screen says which one happened rather than reporting "paired" twice. The QR carries the relay's
- * public key, so the claim is verified before a byte leaves; a typed address has no key to check
- * against until the relay answers, so it is trusted on first contact.
- *
- * The pairing code itself is only issuable from the machine running the harness. That is the
- * property the whole flow rests on: an endpoint that minted its own invitations would authenticate
- * nobody.
+ * Both routes end in the same `POST /relay/pair`, but they do not establish the same thing, and
+ * the screen says which one happened rather than reporting "paired" twice. The QR carries the
+ * relay's public key, so the claim is verified before a byte leaves; a typed address has no key to
+ * check against until the relay answers, so it is trusted on first contact.
  */
 @Composable
 fun PairContent(
@@ -124,26 +119,14 @@ fun PairContent(
     onClose: () -> Unit,
     scanner: PairScanner,
     prefillUrl: String? = null,
-    /** Open with the scanner already up; a debug launch uses it to show the camera sheet without a tap. */
     initiallyScanning: Boolean = false,
-    /**
-     * Scroll the failure card into view when one appears.
-     *
-     * The card is the last thing on a long form, so on a short screen it can arrive below the fold and the
-     * person sees a Pair button that did nothing. The Android screen has never scrolled to it and keeps it
-     * that way (pixel for pixel); iOS asks for it.
-     */
     scrollToFailure: Boolean = false,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     PlatformBackHandler(enabled = true, onBack = onClose)
 
     LaunchedEffect(prefillUrl) { prefillUrl?.let(controller::prefill) }
-    // The connection is already under way by the time this fires; the screen's job is done.
-    // Consumed before closing, not after: `onClose` removes this composable, which cancels the
-    // effect — so a clear that came second would never run, and the flag would still be set the
-    // next time pairing opened.
     LaunchedEffect(state.paired) {
         if (state.paired != null) {
             controller.acknowledgePaired()
@@ -154,11 +137,6 @@ fun PairContent(
         if (state.failure != null) haptics.reject()
     }
 
-    // The scanner is a sheet over this screen, not a separate destination: the typed form stays
-    // composed underneath it, so closing the camera lands on the fallback already in place rather
-    // than on a blank screen — which is what a refused camera permission used to look like.
-    // Remembered across configuration changes: turning the phone while the camera is open used to
-    // tear the sheet down, which reads as the scanner "closing itself" mid-scan.
     var scanning by rememberSaveable { mutableStateOf(initiallyScanning) }
     var focusCode by remember { mutableStateOf(false) }
     val codeFocus = remember { FocusRequester() }
@@ -166,15 +144,12 @@ fun PairContent(
     val scrollState = rememberScrollState()
     LaunchedEffect(state.failure, scrollToFailure) {
         if (scrollToFailure && state.failure != null) {
-            // Let the card be measured first: until then the scroll range does not include it.
             delay(FAILURE_SCROLL_DELAY_MS)
             scrollState.animateScrollTo(scrollState.maxValue)
         }
     }
     LaunchedEffect(focusCode) {
         if (focusCode) {
-            // Coming back from the scanner: the typed form is below the fold, so bring the code
-            // field (and its keyboard) into view rather than leaving the person on the scan button.
             scrollState.animateScrollTo(scrollState.maxValue)
             codeFocus.requestFocus()
             keyboard?.show()
@@ -182,125 +157,122 @@ fun PairContent(
         }
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = colors.bgBase) {
+    Surface(modifier = Modifier.fillMaxSize(), color = scheme.background) {
         Box(modifier = Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .safeDrawingPadding(),
-            ) {
-                // A plain top bar, like the design's: back, the screen's name, and the balance space
-                // that keeps the title centred rather than leaning on the back arrow.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = DsSpacing.touchTarget)
-                        .padding(horizontal = DsSpacing.small),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    DsIconButton(
-                        icon = DsIcons.ArrowBack,
-                        contentDescription = stringResource(Res.string.common_back),
-                        onClick = onClose,
+            Scaffold(
+                modifier = Modifier.fillMaxSize().imePadding(),
+                containerColor = scheme.background,
+                topBar = {
+                    TopAppBar(
+                        title = {
+                            Text(
+                                stringResource(Res.string.pair_title),
+                                style = MaterialTheme.typography.titleLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        navigationIcon = {
+                            IconButton(onClick = onClose) {
+                                Icon(
+                                    DsIcons.ArrowBack,
+                                    contentDescription = stringResource(Res.string.common_back),
+                                )
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = scheme.background,
+                            titleContentColor = scheme.onSurface,
+                            navigationIconContentColor = scheme.onSurface,
+                        ),
                     )
-                    Text(
-                        stringResource(Res.string.pair_title),
-                        style = DsType.large20,
-                        color = colors.labelPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = DsSpacing.small),
-                    )
-                    Spacer(Modifier.width(DsSpacing.touchTarget))
-                }
-
+                },
+            ) { padding ->
                 Column(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
+                        .fillMaxSize()
+                        .padding(padding)
                         .verticalScroll(scrollState)
-                        .padding(horizontal = DsSpacing.large)
-                        .padding(top = DsSpacing.small, bottom = DsSpacing.xlarge),
-                    verticalArrangement = Arrangement.spacedBy(DsSpacing.large),
+                        .padding(horizontal = 20.dp)
+                        .padding(bottom = 32.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     PairHero()
 
-                    // The one unambiguous action on the screen, as the design draws it. Everything
-                    // else here is a fallback for the case where the camera cannot do its job.
-                    DsButton(
-                        text = stringResource(Res.string.pair_scan),
+                    Button(
                         onClick = {
                             haptics.tap()
                             scanning = true
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                         enabled = !state.busy,
-                        variant = DsButtonVariant.Primary,
-                        size = DsButtonSize.Large,
-                        icon = DsIcons.QrCodeScanner,
-                    )
+                    ) {
+                        Icon(DsIcons.QrCodeScanner, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.size(8.dp))
+                        Text(stringResource(Res.string.pair_scan), style = MaterialTheme.typography.titleMedium)
+                    }
 
                     state.scanned?.let { payload ->
                         Text(
                             stringResource(Res.string.pair_scanned, payload.url),
-                            style = DsType.small13,
-                            color = colors.labelSecondary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
                         )
                     }
 
                     PairSteps()
 
-                    // ---- Manual entry ------------------------------------------------
-                    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
                         Text(
-                            stringResource(Res.string.pair_manual_title).uppercase(),
-                            style = DsType.label12,
-                            color = colors.labelTertiary,
+                            stringResource(Res.string.pair_manual_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = scheme.onSurface,
                         )
-                        InkTextField(
+                        OutlinedTextField(
                             value = state.url,
                             onValueChange = controller::setUrl,
                             modifier = Modifier.fillMaxWidth(),
-                            label = stringResource(Res.string.pair_url_label),
-                            placeholder = stringResource(Res.string.pair_url_hint),
-                            mono = true,
                             enabled = !state.busy,
+                            label = { Text(stringResource(Res.string.pair_url_label)) },
+                            placeholder = { Text(stringResource(Res.string.pair_url_hint)) },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                         )
-                        InkTextField(
+                        OutlinedTextField(
                             value = state.code,
                             onValueChange = { controller.setCode(it.take(8)) },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = stringResource(Res.string.pair_code_label),
-                            mono = true,
+                            modifier = Modifier.fillMaxWidth().focusRequester(codeFocus),
                             enabled = !state.busy,
+                            label = { Text(stringResource(Res.string.pair_code_label)) },
+                            supportingText = { Text(stringResource(Res.string.pair_code_hint)) },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                            focusRequester = codeFocus,
                         )
-                        Text(
-                            stringResource(Res.string.pair_code_hint),
-                            style = DsType.xsmall12,
-                            color = colors.labelTertiary,
-                        )
-                        InkTextField(
+                        OutlinedTextField(
                             value = state.deviceName,
                             onValueChange = controller::setDeviceName,
                             modifier = Modifier.fillMaxWidth(),
-                            label = stringResource(Res.string.pair_name_label),
                             enabled = !state.busy,
+                            label = { Text(stringResource(Res.string.pair_name_label)) },
+                            singleLine = true,
                         )
-                        DsButton(
-                            text = stringResource(
-                                if (state.busy) Res.string.pair_working else Res.string.pair_submit,
-                            ),
+                        FilledTonalButton(
                             onClick = controller::submit,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                             enabled = !state.busy,
-                            variant = DsButtonVariant.Info,
-                            size = DsButtonSize.Large,
-                        )
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (state.busy) Res.string.pair_working else Res.string.pair_submit,
+                                ),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
                     }
 
                     TransportNotice(state.provenance())
@@ -314,7 +286,6 @@ fun PairContent(
                 enter = fadeIn(tween(160)) + slideInVertically(tween(260)) { it },
                 exit = fadeOut(tween(140)) + slideOutVertically(tween(200)) { it },
             ) {
-                // Positional: a function type's parameter names are documentation, not argument names.
                 scanner(
                     { scanning = false },
                     { text ->
@@ -331,48 +302,37 @@ fun PairContent(
     }
 }
 
-/**
- * The screen's masthead: mascot, what to do, and why the camera is worth allowing.
- *
- * The subtitle keeps the design's wording but not its length: it says both routes exist and both
- * expire, which is the one thing a person needs before choosing between them.
- */
 @Composable
 private fun PairHero() {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         MascotMark(size = 48.dp, state = MascotState.Idle)
         Column(Modifier.weight(1f)) {
             Text(
                 stringResource(Res.string.pair_hero_title),
-                style = DsType.large20,
-                color = colors.labelPrimary,
+                style = MaterialTheme.typography.headlineSmall,
+                color = scheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 stringResource(Res.string.pair_subtitle),
-                style = DsType.small13,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
             )
         }
     }
 }
 
-/**
- * The design's two numbered steps, with `dsh relay pair` set as the command it is rather than as
- * prose. The command is passed through the translated sentence as an argument, so a translator can
- * put it wherever their grammar needs it; the span styling finds it in the finished string.
- */
 @Composable
 private fun PairSteps() {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val run = stringResource(Res.string.pair_step_run, PAIR_COMMAND)
-    val runStyled = remember(run, colors) {
+    val runStyled = remember(run, scheme.surfaceContainerHighest, scheme.onSurface) {
         buildAnnotatedString {
             val at = run.indexOf(PAIR_COMMAND)
             if (at < 0) {
@@ -381,9 +341,9 @@ private fun PairSteps() {
                 append(run.substring(0, at))
                 withStyle(
                     SpanStyle(
-                        fontFamily = com.labteto.dshmobile.ui.theme.DsType.codeFont,
-                        color = colors.labelPrimary,
-                        background = colors.bgLayer3,
+                        fontFamily = FontFamily.Monospace,
+                        color = scheme.onSurface,
+                        background = scheme.surfaceContainerHighest,
                     ),
                 ) {
                     append(PAIR_COMMAND)
@@ -392,75 +352,91 @@ private fun PairSteps() {
             }
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.medium)) {
-        PairStep(number = 1, text = runStyled)
-        PairStep(number = 2, text = AnnotatedString(stringResource(Res.string.pair_step_scan)))
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLow),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            PairStep(number = 1, text = runStyled)
+            PairStep(number = 2, text = AnnotatedString(stringResource(Res.string.pair_step_scan)))
+        }
     }
 }
 
 @Composable
 private fun PairStep(number: Int, text: AnnotatedString) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Box(
-            modifier = Modifier
-                .size(26.dp)
-                .clip(DsShapes.chip)
-                .background(colors.bgLayer3),
-            contentAlignment = Alignment.Center,
+        Surface(
+            modifier = Modifier.size(26.dp),
+            shape = CircleShape,
+            color = scheme.secondaryContainer,
+            contentColor = scheme.onSecondaryContainer,
         ) {
-            Text(
-                number.toString(),
-                style = DsType.mono12,
-                color = colors.labelSecondary,
-            )
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    number.toString(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = scheme.onSecondaryContainer,
+                )
+            }
         }
         Text(
             text,
-            style = DsType.std14,
-            color = colors.labelSecondary,
+            style = MaterialTheme.typography.bodyMedium,
+            color = scheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
         )
     }
 }
 
-/**
- * What this pairing will actually establish about the relay.
- *
- * Shown before the user commits rather than after. "Paired" reads the same in all three cases, and
- * only one of them means the key was checked — the client integration contract asks for the
- * plaintext case to be stated plainly, and the trust-on-first-use case deserves the same honesty.
- */
 @Composable
 private fun TransportNotice(provenance: KeyProvenance) {
-    val colors = DsTheme.colors
-    val (text, warn) = when (provenance) {
-        KeyProvenance.Verified -> stringResource(Res.string.pair_key_verified) to false
-        KeyProvenance.TrustedOnFirstUse -> stringResource(Res.string.pair_key_first_use) to true
-        KeyProvenance.Plaintext -> stringResource(Res.string.pair_key_plaintext) to true
+    val scheme = MaterialTheme.colorScheme
+    val (text, verified) = when (provenance) {
+        KeyProvenance.Verified -> stringResource(Res.string.pair_key_verified) to true
+        KeyProvenance.TrustedOnFirstUse -> stringResource(Res.string.pair_key_first_use) to false
+        KeyProvenance.Plaintext -> stringResource(Res.string.pair_key_plaintext) to false
     }
+    val container = if (verified) scheme.primaryContainer else scheme.tertiaryContainer
+    val content = if (verified) scheme.onPrimaryContainer else scheme.onTertiaryContainer
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = DsShapes.buttonLarge,
-        color = if (warn) colors.warnTertiary else colors.accentTertiary,
-        border = BorderStroke(1.dp, if (warn) colors.warnBorder else colors.accentBorder),
+        shape = MaterialTheme.shapes.medium,
+        color = container,
+        contentColor = content,
     ) {
-        Text(
-            text,
-            style = DsType.small13,
-            color = if (warn) colors.warnText else colors.accent,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = DsSpacing.medium),
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                if (verified) DsIcons.Check else DsIcons.Warning,
+                contentDescription = null,
+                tint = content,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text,
+                style = MaterialTheme.typography.bodySmall,
+                color = content,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 
-/** Why the claim did not produce a credential, in terms of what to do next. */
 @Composable
 private fun PairFailureCard(failure: PairFailure) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val body = when (failure) {
         PairFailure.NotAPairingCode -> stringResource(Res.string.pair_fail_not_a_code)
         is PairFailure.TooNew -> stringResource(Res.string.pair_fail_too_new, localizedCount(failure.version))
@@ -478,22 +454,22 @@ private fun PairFailureCard(failure: PairFailure) {
     }
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = DsShapes.buttonLarge,
-        color = colors.errorTertiary,
-        border = BorderStroke(1.dp, colors.errorBorder),
+        shape = MaterialTheme.shapes.medium,
+        color = scheme.errorContainer,
+        contentColor = scheme.onErrorContainer,
     ) {
         Row(
-            modifier = Modifier.padding(DsSpacing.medium),
+            modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(
                 DsIcons.Warning,
                 contentDescription = null,
-                tint = colors.error,
+                tint = scheme.onErrorContainer,
                 modifier = Modifier.size(16.dp),
             )
-            Text(body, style = DsType.small13, color = colors.error)
+            Text(body, style = MaterialTheme.typography.bodySmall, color = scheme.onErrorContainer)
         }
     }
 }

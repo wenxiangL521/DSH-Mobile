@@ -105,4 +105,8 @@
     <string name="hs_fail_rejected">harness ไม่รับค่านี้ ค่าเดิมของคุณกลับมาแล้ว</string>
     <string name="hs_fail_conflict">ค่านี้ถูกเปลี่ยนที่อื่น กำลังแสดงค่าล่าสุด</string>
     <string name="hs_fail_unreachable">ติดต่อ harness ไม่ได้ ยังไม่มีอะไรเปลี่ยนแปลง</string>
+    <string name="hs_group_account">บัญชี</string>
+    <string name="hs_group_tools">เครื่องมือ</string>
+    <string name="hs_group_agent">เอเจนต์</string>
+    <string name="hs_group_data">ข้อมูล</string>
 </resources>

@@ -47,11 +47,8 @@ import com.labteto.dshmobile.ui.adaptive.TabletopSplit
 import com.labteto.dshmobile.ui.adaptive.readingGutter
 import com.labteto.dshmobile.ui.adaptive.tabletopRegions
 import com.labteto.dshmobile.ui.components.AnimatedPresence
-import com.labteto.dshmobile.ui.components.DsToastHost
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.animation.core.tween
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -149,7 +146,7 @@ fun ChatContent(
 ) {
     val store = LocalSessionStore.current
     val scope = rememberCoroutineScope()
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
 
     val conversation by store.currentConversation.collectAsStateWithLifecycle()
     val currentSessionId by store.currentSessionId.collectAsStateWithLifecycle()
@@ -181,7 +178,7 @@ fun ChatContent(
         modifier = Modifier
             .fillMaxSize()
             .then(surfaceModifier),
-        color = colors.bgBase,
+        color = scheme.surface,
     ) {
         // The activity draws edge to edge, so every top-level surface has to consume the insets
         // itself or the chrome ends up underneath the status bar. safeDrawing covers the status
@@ -261,9 +258,9 @@ fun ChatContent(
                         val forward = targetState.ordinal > initialState.ordinal
                         (
                             slideInHorizontally { width -> if (forward) width / 6 else -width / 6 } +
-                                fadeIn(DsAnimations.fade)
+                                fadeIn(tween(200))
                             )
-                            .togetherWith(fadeOut(DsAnimations.fade)) using SizeTransform(clip = false)
+                            .togetherWith(fadeOut(tween(200))) using SizeTransform(clip = false)
                     },
                     modifier = (if (regions != null) Modifier.height(regions.topHeight) else Modifier.weight(1f))
                         .then(tabAreaModifier),
@@ -349,7 +346,7 @@ fun ChatContent(
                 if (regions != null) {
                     // The hinge: a hairline where the device folds, so the two halves read as two
                     // surfaces rather than a transcript that stops for no reason.
-                    val rule = colors.borderL2
+                    val rule = scheme.outlineVariant
                     Spacer(
                         Modifier
                             .fillMaxWidth()
@@ -392,9 +389,9 @@ fun ChatContent(
                     if (currentSubagent?.continuable == false) {
                         Text(
                             stringResource(Res.string.subagents_readonly),
-                            style = DsType.caption11,
-                            color = colors.labelTertiary,
-                            modifier = Modifier.padding(horizontal = DsSpacing.medium),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = scheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp),
                         )
                     }
 
@@ -472,7 +469,7 @@ fun ChatContent(
             }
         }
         overlay()
-        DsToastHost(toast, modifier = Modifier.fillMaxWidth())
+        M3ToastHost(toast, modifier = Modifier.fillMaxWidth())
     }
 }
 

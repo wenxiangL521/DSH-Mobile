@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.labteto.dshmobile.ui.screens.main.preview
 
 import androidx.compose.foundation.background
@@ -11,10 +13,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -27,15 +33,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.R
-import com.labteto.dshmobile.ui.components.DsButton
-import com.labteto.dshmobile.ui.components.DsButtonSize
-import com.labteto.dshmobile.ui.components.DsButtonVariant
 import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.components.skeleton
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 
 /** Where a file is being shown: the quick look inside the Preview tab, or the full-screen viewer. */
 internal enum class PreviewSurface { Inline, Full }
@@ -56,7 +55,7 @@ internal data class PreviewActions(
 @Composable
 internal fun PreviewFrame(
     modifier: Modifier = Modifier,
-    background: Color = DsTheme.colors.bgLayer1,
+    background: Color = MaterialTheme.colorScheme.surface,
     /** False for the full-screen viewer, where the content runs to the screen edges. */
     framed: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
@@ -64,9 +63,9 @@ internal fun PreviewFrame(
     Box(
         if (framed) {
             modifier
-                .clip(DsShapes.code)
+                .clip(MaterialTheme.shapes.small)
                 .background(background)
-                .border(1.dp, DsTheme.colors.borderL1, DsShapes.code)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)
         } else {
             modifier.background(background)
         },
@@ -81,33 +80,33 @@ internal fun NoticeCard(
     title: String,
     body: String?,
     modifier: Modifier = Modifier,
-    tint: Color = DsTheme.colors.labelTertiary,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     action: (@Composable () -> Unit)? = null,
 ) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     PreviewFrame(modifier) {
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(DsSpacing.large),
+                .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(DsSpacing.small, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         ) {
             Box(
-                Modifier.size(44.dp).clip(DsShapes.control).background(colors.bgLayer3),
+                Modifier.size(44.dp).clip(MaterialTheme.shapes.medium).background(colors.surfaceContainerHigh),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
             }
-            Text(title, style = DsType.rowTitle, color = colors.labelPrimary, textAlign = TextAlign.Center)
+            Text(title, style = MaterialTheme.typography.titleSmall, color = colors.onSurface, textAlign = TextAlign.Center)
             if (body != null) {
                 SelectionContainer {
-                    Text(body, style = DsType.small13, color = colors.labelTertiary, textAlign = TextAlign.Center)
+                    Text(body, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
             }
             if (action != null) {
-                Box(Modifier.padding(top = DsSpacing.xsmall)) { action() }
+                Box(Modifier.padding(top = 6.dp)) { action() }
             }
         }
     }
@@ -116,21 +115,21 @@ internal fun NoticeCard(
 /** "Save a copy" as a button, for the notices that have nothing else to offer. */
 @Composable
 internal fun SaveCopyButton(actions: PreviewActions, modifier: Modifier = Modifier) {
-    DsButton(
-        text = stringResource(R.string.preview_save_copy),
+    OutlinedButton(
         onClick = actions.onSave,
         modifier = modifier,
         enabled = actions.canSave && !actions.saving,
-        variant = DsButtonVariant.Outline,
-        size = DsButtonSize.Small,
-        icon = PreviewIcons.Download,
-    )
+    ) {
+        Icon(PreviewIcons.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.preview_save_copy))
+    }
 }
 
 /** A load that failed: what the host said, and a way to try again. */
 @Composable
 internal fun ErrorCard(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     NoticeCard(
         icon = FeatherIcons.AlertTriangle,
         title = stringResource(R.string.panel_failed),
@@ -138,13 +137,11 @@ internal fun ErrorCard(message: String, onRetry: () -> Unit, modifier: Modifier 
         modifier = modifier,
         tint = colors.error,
         action = {
-            DsButton(
-                text = stringResource(R.string.common_retry),
-                onClick = onRetry,
-                variant = DsButtonVariant.Outline,
-                size = DsButtonSize.Small,
-                icon = FeatherIcons.RefreshCw,
-            )
+            OutlinedButton(onClick = onRetry) {
+                Icon(FeatherIcons.RefreshCw, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.common_retry))
+            }
         },
     )
 }
@@ -152,18 +149,18 @@ internal fun ErrorCard(message: String, onRetry: () -> Unit, modifier: Modifier 
 /** Placeholder lines for a text file that is still loading. */
 @Composable
 internal fun SourceSkeleton(modifier: Modifier = Modifier) {
-    val colors = DsTheme.colors
-    PreviewFrame(modifier, background = colors.codeBlockBg) {
+    val colors = MaterialTheme.colorScheme
+    PreviewFrame(modifier, background = colors.surfaceContainerLowest) {
         Column(
-            Modifier.fillMaxSize().padding(DsSpacing.medium),
-            verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+            Modifier.fillMaxSize().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             repeat(10) { index ->
                 Box(
                     Modifier
                         .fillMaxWidth(if (index % 4 == 0) 0.62f else if (index % 4 == 1) 0.86f else 0.74f)
                         .height(10.dp)
-                        .skeleton(colors.bgLayer2, colors.borderL2, DsShapes.chip),
+                        .skeleton(colors.surfaceContainer, colors.outline, MaterialTheme.shapes.extraSmall),
                 )
             }
         }
@@ -173,13 +170,13 @@ internal fun SourceSkeleton(modifier: Modifier = Modifier) {
 /** A grey plate where a picture, page or player will be. */
 @Composable
 internal fun ImageSkeleton(modifier: Modifier = Modifier) {
-    val colors = DsTheme.colors
+    val colors = MaterialTheme.colorScheme
     PreviewFrame(modifier) {
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(DsSpacing.large)
-                .skeleton(colors.bgLayer2, colors.borderL2, DsShapes.code),
+                .padding(20.dp)
+                .skeleton(colors.surfaceContainer, colors.outline, MaterialTheme.shapes.small),
         )
     }
 }

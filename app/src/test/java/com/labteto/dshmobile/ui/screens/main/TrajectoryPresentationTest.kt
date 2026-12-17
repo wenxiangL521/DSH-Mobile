@@ -1,9 +1,10 @@
 package com.labteto.dshmobile.ui.screens.main
 
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.labteto.dshmobile.core.session.TimeKind
-import com.labteto.dshmobile.ui.theme.DsThemeTokens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,7 +24,7 @@ class TrajectoryPresentationTest {
 
     @Test
     fun neighbouringSlicesDifferInLightnessInTheLightAndTheDarkScheme() {
-        val schemes = listOf("light" to DsThemeTokens.light, "dark" to DsThemeTokens.dark)
+        val schemes = listOf("light" to lightColorScheme(), "dark" to darkColorScheme())
         for ((name, colors) in schemes) {
             TimeKind.entries.zipWithNext().forEach { (a, b) ->
                 val ratio = contrast(timingFill(a, colors), timingFill(b, colors))
@@ -34,7 +35,7 @@ class TrajectoryPresentationTest {
 
     @Test
     fun everyKindHasItsOwnFillInEachScheme() {
-        for (colors in listOf(DsThemeTokens.light, DsThemeTokens.dark)) {
+        for (colors in listOf(lightColorScheme(), darkColorScheme())) {
             val fills = TimeKind.entries.map { timingFill(it, colors) }
             assertEquals(fills.size, fills.toSet().size)
         }

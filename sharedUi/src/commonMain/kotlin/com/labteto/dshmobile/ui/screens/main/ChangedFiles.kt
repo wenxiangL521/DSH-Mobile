@@ -2,13 +2,13 @@ package com.labteto.dshmobile.ui.screens.main
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import com.labteto.dshmobile.ui.components.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +30,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,9 +40,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -53,12 +55,6 @@ import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.components.LocalFileOpener
 import com.labteto.dshmobile.ui.components.clickableWithHold
 import com.labteto.dshmobile.ui.components.localizedCount
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSizes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -122,7 +118,7 @@ fun ChangedFilesRow(
 ) {
     val files = remember(nodes, turn) { changedFiles(nodes, turn) }
     if (files.isEmpty()) return
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val open = LocalFileOpener.current
     var held by remember(turn) { mutableStateOf<String?>(null) }
     // Closed by default, and remembered per turn so opening one turn's list does not open the next.
@@ -130,14 +126,14 @@ fun ChangedFilesRow(
     val holdLabel = stringResource(Res.string.hold_file_actions)
     val rotation by animateFloatAsState(
         targetValue = if (expanded) 90f else 0f,
-        animationSpec = DsAnimations.chevron,
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
         label = "changedFilesChevron",
     )
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = DsShapes.block,
-        color = colors.bgLayer1,
-        border = BorderStroke(1.dp, colors.borderL2),
+        shape = MaterialTheme.shapes.medium,
+        color = scheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
     ) {
         Column {
             // The padding sits inside the clickable so the whole header takes the tap, not just the
@@ -153,7 +149,7 @@ fun ChangedFilesRow(
                 Icon(
                     FeatherIcons.ChevronRight,
                     contentDescription = null,
-                    tint = colors.labelTertiary,
+                    tint = scheme.onSurfaceVariant,
                     modifier = Modifier
                         .size(14.dp)
                         .graphicsLayer { rotationZ = rotation },
@@ -161,13 +157,13 @@ fun ChangedFilesRow(
                 Icon(
                     FeatherIcons.Edit3,
                     contentDescription = null,
-                    tint = colors.success,
+                    tint = scheme.primary,
                     modifier = Modifier.padding(start = 6.dp).size(14.dp),
                 )
                 Text(
                     pluralStringResource(Res.plurals.chat_changed_files, files.size, localizedCount(files.size)),
-                    style = DsType.small13Strong,
-                    color = colors.labelSecondary,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                    color = scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(start = 8.dp).weight(1f, fill = false),
@@ -175,8 +171,8 @@ fun ChangedFilesRow(
             }
             AnimatedVisibility(
                 visible = expanded,
-                enter = expandVertically(DsAnimations.expand) + fadeIn(DsAnimations.fade),
-                exit = shrinkVertically(DsAnimations.expand) + fadeOut(DsAnimations.fade),
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
             ) {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
@@ -184,25 +180,28 @@ fun ChangedFilesRow(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     files.forEach { path ->
-                        Row(
-                            Modifier
-                                .heightIn(min = DsSizes.chip)
-                                .clip(DsShapes.pillFull)
-                                .background(colors.bgModulePlatform)
-                                .border(1.dp, colors.borderL3, DsShapes.pillFull)
-                                .clickableWithHold(holdLabel, onHold = { held = path }, role = Role.Button) { open(path) }
-                                .padding(horizontal = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                        Surface(
+                            shape = MaterialTheme.shapes.large,
+                            color = scheme.surfaceContainerHighest,
+                            border = BorderStroke(1.dp, scheme.outlineVariant),
                         ) {
-                            Icon(FeatherIcons.FileText, null, Modifier.size(13.dp), tint = colors.labelSecondary)
-                            Text(
-                                technicalDisplay(relativizeToCwd(path, cwd)),
-                                style = DsType.small13.copy(fontFamily = DsType.codeFont),
-                                color = colors.labelPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(start = 6.dp),
-                            )
+                            Row(
+                                Modifier
+                                    .heightIn(min = 36.dp)
+                                    .clickableWithHold(holdLabel, onHold = { held = path }, role = Role.Button) { open(path) }
+                                    .padding(horizontal = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(FeatherIcons.FileText, null, Modifier.size(13.dp), tint = scheme.onSurfaceVariant)
+                                Text(
+                                    technicalDisplay(relativizeToCwd(path, cwd)),
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                    color = scheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(start = 6.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -264,7 +263,7 @@ fun SessionFilesTab(
     /** Extra room at each side, so a wide pane keeps the list to a reading width. */
     gutter: Dp = 0.dp,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     if (files.isEmpty()) {
         Column(
             modifier = modifier.fillMaxSize().padding(32.dp),
@@ -274,14 +273,14 @@ fun SessionFilesTab(
             Icon(
                 FeatherIcons.Edit3,
                 contentDescription = null,
-                tint = colors.labelDimmed,
+                tint = scheme.outline,
                 modifier = Modifier.size(28.dp),
             )
-            Spacer(Modifier.height(DsSpacing.small))
+            Spacer(Modifier.height(8.dp))
             Text(
                 stringResource(Res.string.ink_chat_files_empty),
-                style = DsType.std14,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
             )
         }
         return
@@ -290,15 +289,15 @@ fun SessionFilesTab(
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = DsSpacing.medium + gutter, vertical = DsSpacing.small),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+        contentPadding = PaddingValues(horizontal = 16.dp + gutter, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(key = "files-card") {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = DsShapes.block,
-                color = colors.bgLayer1,
-                border = androidx.compose.foundation.BorderStroke(1.dp, colors.borderL2),
+                shape = MaterialTheme.shapes.medium,
+                color = scheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, scheme.outlineVariant),
             ) {
                 Column {
                     Row(
@@ -309,16 +308,16 @@ fun SessionFilesTab(
                     ) {
                         Text(
                             stringResource(Res.string.ink_chat_changed_this_session).uppercase(),
-                            style = DsType.label12,
-                            color = colors.labelTertiary,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = scheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
                         Text(
                             files.size.toString(),
-                            style = DsType.mono12,
-                            color = colors.labelCaption,
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                            color = scheme.onSurfaceVariant,
                             maxLines = 1,
                         )
                     }
@@ -327,7 +326,7 @@ fun SessionFilesTab(
                             HorizontalDivider(
                                 modifier = Modifier.padding(horizontal = 14.dp),
                                 thickness = 1.dp,
-                                color = colors.borderL1,
+                                color = scheme.outlineVariant,
                             )
                         }
                         Row(
@@ -337,18 +336,18 @@ fun SessionFilesTab(
                                 .clickable(role = Role.Button) { open(path) }
                                 .padding(horizontal = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Icon(
                                 FeatherIcons.FileText,
                                 contentDescription = null,
-                                tint = colors.labelSecondary,
+                                tint = scheme.onSurfaceVariant,
                                 modifier = Modifier.size(16.dp),
                             )
                             Text(
                                 technicalDisplay(relativizeToCwd(path, cwd)),
-                                style = DsType.mono13,
-                                color = colors.labelPrimary,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                                color = scheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
@@ -356,7 +355,7 @@ fun SessionFilesTab(
                             Icon(
                                 FeatherIcons.ChevronRight,
                                 contentDescription = null,
-                                tint = colors.labelTertiary,
+                                tint = scheme.onSurfaceVariant,
                                 modifier = Modifier.size(14.dp),
                             )
                         }

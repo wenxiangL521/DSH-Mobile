@@ -1,8 +1,7 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.labteto.dshmobile.ui.screens.main
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import com.labteto.dshmobile.ui.components.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,13 +13,19 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,9 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.R
@@ -39,19 +42,10 @@ import com.labteto.dshmobile.connection.DELIVERY_QUEUE
 import com.labteto.dshmobile.connection.DELIVERY_STEER
 import com.labteto.dshmobile.core.wire.dto.CommandDescriptor
 import com.labteto.dshmobile.core.wire.dto.SkillEntry
-import com.labteto.dshmobile.ui.components.DsBottomSheet
-import com.labteto.dshmobile.ui.components.DsIconButton
-import com.labteto.dshmobile.ui.components.DsSearchField
-import com.labteto.dshmobile.ui.components.DsSegment
-import com.labteto.dshmobile.ui.components.DsSegmented
 import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSpacing
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 
-/** The two catalogs this sheet can show. The keys are what [DsSegmented] tracks. */
+/** The two catalogs this sheet can show. */
 private enum class SheetCatalog(val key: String) {
     Commands("commands"),
     Skills("skills"),
@@ -64,26 +58,6 @@ private enum class SheetCatalog(val key: String) {
 
 /**
  * The `+` sheet: everything you can add to a message that is not the message.
- *
- * Commands come from the harness's own per-session catalog rather than a hardcoded list. When the
- * harness exposes no catalog the section says so instead of inventing entries — a menu that offers
- * a command the host will reject is worse than a menu that admits it does not know.
- *
- * **Shape.** A harness can publish dozens of commands and a machine can carry dozens of skills, and
- * the old sheet put both behind one endless scroll: the search field scrolled out of reach exactly
- * when the catalog got big enough to need it, and there was no way to tell where commands stopped
- * and skills began. Now the two catalogs are tabs with live counts, the tabs and the search are
- * pinned above the list, and only the list scrolls — so a search can be refined without losing the
- * field, and a tab with matches says so even while the other one is open.
- *
- * The attach actions and the send-mode choice moved to a footer bar for the same reason: they are
- * per-message settings, not catalog entries, and pinning them keeps the catalog from being pushed
- * off the bottom by chrome that never changes.
- *
- * The sheet used to be a Column of sections with two separately-capped LazyColumns inside it; a full
- * catalog made the outer Column taller than the screen, so the title sat under the status bar and the
- * last rows were cut off below the nav bar. Everything scrolls together or — as now — exactly one
- * region scrolls inside a bounded sheet, and the sheet keeps the system-bar insets it is handed.
  */
 @Composable
 internal fun CommandSheet(
@@ -93,10 +67,6 @@ internal fun CommandSheet(
     mode: String,
     running: Boolean,
     canAttach: Boolean,
-    /**
-     * False in a subagent child's chat: the host refuses every file upload for a subagent, while
-     * image parts ride `subagents/prompt` normally. The control still says why instead of vanishing.
-     */
     fileAttachEnabled: Boolean = true,
     onModeChange: (String) -> Unit,
     onAttach: () -> Unit,
@@ -105,62 +75,57 @@ internal fun CommandSheet(
     onPrefillDraft: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     var query by remember { mutableStateOf("") }
     var tab by remember { mutableStateOf(SheetCatalog.Commands) }
     val filteredCommands = remember(commands, query) { commands.filterByQuery(query) { it.name to it.description } }
     val filteredSkills = remember(skills, query) { skills.filterByQuery(query) { it.name to it.description } }
     val searchable = commands.size + skills.size > 12
-    // A session with no skills must not be able to open a Skills tab that cannot be left; the same
-    // holds for a catalog whose skills all disappear while that tab is showing.
     val active = if (tab == SheetCatalog.Skills && skills.isEmpty()) SheetCatalog.Commands else tab
 
-    DsBottomSheet(
+    MainModalSheet(
         title = stringResource(R.string.chat_composer_commands),
-        onDismiss = {
-            haptics.tap()
-            onDismiss()
-        },
+        onDismiss = onDismiss,
     ) {
-        Column(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val commandsLabel = stringResource(R.string.chat_composer_commands)
             val skillsLabel = stringResource(R.string.skills_title)
-            // Counts are of what the query matches: a search that only hits skills then says so on
-            // the tab the reader is not looking at, instead of leaving them on an empty list.
-            DsSegmented(
-                segments = listOfNotNull(
-                    DsSegment(SheetCatalog.Commands.key, "$commandsLabel (${filteredCommands.size})"),
-                    if (skills.isEmpty()) {
-                        null
-                    } else {
-                        DsSegment(SheetCatalog.Skills.key, "$skillsLabel (${filteredSkills.size})")
-                    },
-                ),
-                selectedKey = active.key,
-                onSelect = { key -> tab = SheetCatalog.of(key) },
-                modifier = Modifier.fillMaxWidth(),
-                role = Role.Tab,
-                stretch = true,
+            val tabs = listOfNotNull(
+                SheetCatalog.Commands to "$commandsLabel (${filteredCommands.size})",
+                if (skills.isEmpty()) null else SheetCatalog.Skills to "$skillsLabel (${filteredSkills.size})",
             )
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                tabs.forEachIndexed { index, (catalog, label) ->
+                    SegmentedButton(
+                        selected = active == catalog,
+                        onClick = { tab = catalog },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = tabs.size),
+                        label = {
+                            Text(
+                                label,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        },
+                    )
+                }
+            }
 
             if (searchable) {
-                Spacer(Modifier.height(DsSpacing.small))
-                DsSearchField(
+                MainSheetSearch(
                     value = query,
                     onValueChange = { query = it },
                     placeholder = stringResource(R.string.common_search),
                 )
             }
-            Spacer(Modifier.height(DsSpacing.small))
 
-            // The only scrolling region. `fill = false` lets a short catalog leave a short sheet,
-            // while a long one is capped at the sheet's height and scrolls inside it.
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f, fill = false),
-                verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 when (active) {
                     SheetCatalog.Commands -> when {
@@ -179,9 +144,6 @@ internal fun CommandSheet(
                         else -> items(filteredCommands, key = { "c:" + it.name }) { command ->
                             SheetRow(
                                 leading = { GlyphTile(FeatherIcons.Terminal) },
-                                // The canonical invocation is what the user types, so it leads the
-                                // row; the localized label used to replace it for four built-ins,
-                                // which made the same list mix "/compact" with translated names.
                                 title = command.line,
                                 subtitle = listOfNotNull(
                                     localizedCommandLabel(command.name),
@@ -190,9 +152,6 @@ internal fun CommandSheet(
                                 trailing = command.input?.hint,
                                 onClick = {
                                     onDismiss()
-                                    // A bare command runs immediately; one that takes an argument
-                                    // prefills the composer so the argument can be typed where the
-                                    // hint is visible.
                                     if (command.input == null) {
                                         onRunCommand(command.line)
                                     } else {
@@ -226,63 +185,64 @@ internal fun CommandSheet(
                 }
             }
 
-            // Attach and send mode: settings for the next message, kept out of the catalog's way.
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = DsSpacing.small),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                DsIconButton(
-                    icon = Icons.Filled.Image,
-                    contentDescription = stringResource(R.string.chat_composer_attach),
+                FilledTonalIconButton(
                     onClick = {
                         onDismiss()
                         onAttach()
                     },
                     enabled = canAttach,
-                    bordered = true,
-                )
-                // Harness 0.1.3 takes any file, not only pictures. The bytes go up as soon as one is
-                // picked and the message cites the receipt, so the control stays enabled exactly when
-                // the image one is: both need an open session to upload against.
-                DsIconButton(
-                    icon = Icons.Filled.AttachFile,
-                    contentDescription = stringResource(R.string.chat_composer_attach_file),
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    Icon(
+                        Icons.Filled.Image,
+                        contentDescription = stringResource(R.string.chat_composer_attach),
+                    )
+                }
+                FilledTonalIconButton(
                     onClick = {
                         onDismiss()
                         onAttachFile()
                     },
                     enabled = canAttach && fileAttachEnabled,
-                    bordered = true,
-                )
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    Icon(
+                        Icons.Filled.AttachFile,
+                        contentDescription = stringResource(R.string.chat_composer_attach_file),
+                    )
+                }
                 Spacer(Modifier.weight(1f))
-                // Steering splices into a turn that is already running. With an idle agent it still
-                // selects: the caption below says there is nothing to steer yet, and a send in that
-                // state falls back to a queued prompt.
-                DsSegmented(
-                    segments = listOf(
-                        DsSegment(DELIVERY_QUEUE, stringResource(R.string.chat_composer_queue)),
-                        DsSegment(DELIVERY_STEER, stringResource(R.string.chat_composer_steer)),
-                    ),
-                    selectedKey = if (mode == DELIVERY_STEER) DELIVERY_STEER else DELIVERY_QUEUE,
-                    onSelect = onModeChange,
+                val modeOptions = listOf(
+                    DELIVERY_QUEUE to stringResource(R.string.chat_composer_queue),
+                    DELIVERY_STEER to stringResource(R.string.chat_composer_steer),
                 )
+                SingleChoiceSegmentedButtonRow {
+                    modeOptions.forEachIndexed { index, (key, label) ->
+                        SegmentedButton(
+                            selected = (if (mode == DELIVERY_STEER) DELIVERY_STEER else DELIVERY_QUEUE) == key,
+                            onClick = { onModeChange(key) },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = modeOptions.size),
+                            label = { Text(label, maxLines = 1) },
+                        )
+                    }
+                }
             }
-            // Why a control is dead, in the same place the mode's own explanation goes, rather than
-            // as a subtitle that would have to repeat itself on both attach rows.
             if (!canAttach) {
                 Text(
                     stringResource(R.string.err_attachment_failed),
-                    style = DsType.caption11,
-                    color = colors.warnLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.error,
                 )
             } else if (!fileAttachEnabled) {
                 Text(
                     stringResource(R.string.err_file_subagent_unsupported),
-                    style = DsType.caption11,
-                    color = colors.warnLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.error,
                 )
             }
             Text(
@@ -293,15 +253,14 @@ internal fun CommandSheet(
                         else -> R.string.chat_composer_mode_queue_hint
                     },
                 ),
-                style = DsType.caption11,
-                color = colors.labelTertiary,
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
             )
-            // The per-message version of this choice is a hold on send, which nothing else points at.
             if (running) {
                 Text(
                     stringResource(R.string.hold_send_tip),
-                    style = DsType.caption11,
-                    color = colors.labelTertiary,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant,
                 )
             }
         }
@@ -313,29 +272,30 @@ internal fun CommandSheet(
 private fun SheetEmptyText(text: String) {
     Text(
         text,
-        style = DsType.small13,
-        color = DsTheme.colors.labelTertiary,
-        modifier = Modifier.padding(start = DsSpacing.tiny).padding(vertical = DsSpacing.tiny),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 4.dp),
     )
 }
 
-/** The 28dp bordered glyph square that leads a sheet row in the Ink kit. */
+/** A Material 3 tonalglyph tile that leads a sheet row. */
 @Composable
 internal fun GlyphTile(icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    val colors = DsTheme.colors
-    Box(
-        modifier = Modifier
-            .size(28.dp)
-            .clip(DsShapes.chip)
-            .background(colors.bgLayer3)
-            .border(1.dp, colors.borderL2, DsShapes.chip),
-        contentAlignment = Alignment.Center,
+    Surface(
+        modifier = Modifier.size(32.dp),
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(15.dp), tint = colors.labelSecondary)
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                icon,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
-
-// SheetRow moved to :sharedUi (SheetRow.kt) with the session list, whose dialogs use it.
 
 /** Case-insensitive contains over a row's name and description. */
 private inline fun <T> List<T>.filterByQuery(query: String, selector: (T) -> Pair<String, String>): List<T> {

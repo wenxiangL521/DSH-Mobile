@@ -454,7 +454,7 @@
     <string name="ink_chat_steer_hint">Direcione o agente…</string>
     <string name="ink_chat_streaming">Respondendo</string>
     <string name="ink_chat_today">Hoje</string>
-    <string name="ink_chat_workspaces">Projetos</string>
+    <string name="ink_chat_workspaces">Espaços de trabalho</string>
     <string name="ink_chat_yesterday">Ontem</string>
     <string name="ink_panel_permission_full_desc">Tudo no computador. Sem pedidos de aprovação.</string>
     <string name="ink_panel_permission_readonly_desc">Lê arquivos e responde. Nada é alterado.</string>

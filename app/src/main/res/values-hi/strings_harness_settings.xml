@@ -105,4 +105,8 @@
     <string name="hs_fail_rejected">harness ने इसे नहीं माना। आपका पिछला मान वापस आ गया है।</string>
     <string name="hs_fail_conflict">इसे कहीं और बदल दिया गया था। नवीनतम मान दिखाया जा रहा है।</string>
     <string name="hs_fail_unreachable">harness तक नहीं पहुँचा जा सका। कुछ नहीं बदला।</string>
+    <string name="hs_group_account">खाता</string>
+    <string name="hs_group_tools">टूल</string>
+    <string name="hs_group_agent">एजेंट</string>
+    <string name="hs_group_data">डेटा</string>
 </resources>

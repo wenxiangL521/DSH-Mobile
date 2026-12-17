@@ -105,4 +105,8 @@
     <string name="hs_fail_rejected">Harness не принял это значение. Прежнее значение возвращено.</string>
     <string name="hs_fail_conflict">Значение изменили в другом месте. Показано последнее.</string>
     <string name="hs_fail_unreachable">Не удалось связаться с harness. Ничего не изменилось.</string>
+    <string name="hs_group_account">Аккаунт</string>
+    <string name="hs_group_tools">Инструменты</string>
+    <string name="hs_group_agent">Агент</string>
+    <string name="hs_group_data">Данные</string>
 </resources>

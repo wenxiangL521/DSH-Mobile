@@ -1,6 +1,6 @@
 package com.labteto.dshmobile.ui.screens.settings
 
-import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,11 +13,8 @@ import com.labteto.dshmobile.R
 import com.labteto.dshmobile.core.wire.RpcResult
 import com.labteto.dshmobile.core.wire.translationLimits
 import com.labteto.dshmobile.translation.canTranslate
-import com.labteto.dshmobile.ui.components.ToggleRow
-import com.labteto.dshmobile.ui.rememberReasoningTranslationEngine
 import com.labteto.dshmobile.ui.LocalSessionStore
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
+import com.labteto.dshmobile.ui.rememberReasoningTranslationEngine
 import kotlinx.coroutines.CancellationException
 
 /** What Settings knows about translation on the host the app is connected to. */
@@ -51,11 +48,11 @@ internal fun AutoTranslateReasoningRow(checked: Boolean, onToggle: () -> Unit) {
         }
         availability = if (limits?.canTranslate() == true) TranslationAvailability.Available else TranslationAvailability.Unavailable
     }
-    ToggleRow(
-        label = stringResource(R.string.settings_auto_translate_reasoning),
+    SettingsSwitchRow(
+        title = stringResource(R.string.settings_auto_translate_reasoning),
         checked = checked,
-        hint = stringResource(R.string.settings_auto_translate_reasoning_hint),
-        onChange = onToggle,
+        onCheckedChange = { onToggle() },
+        supporting = stringResource(R.string.settings_auto_translate_reasoning_hint),
     )
     val notice = when (availability) {
         TranslationAvailability.NoHost -> R.string.settings_auto_translate_reasoning_no_host
@@ -63,6 +60,6 @@ internal fun AutoTranslateReasoningRow(checked: Boolean, onToggle: () -> Unit) {
         else -> null
     }
     if (notice != null) {
-        Text(stringResource(notice), style = DsType.caption11, color = DsTheme.colors.warnText)
+        SettingsHintText(stringResource(notice), color = MaterialTheme.colorScheme.error)
     }
 }

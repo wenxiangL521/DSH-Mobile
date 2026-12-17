@@ -2,6 +2,8 @@ package com.labteto.dshmobile.ui.screens.main
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -20,7 +22,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,17 +44,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.core.wire.dto.GoalPhase
 import com.labteto.dshmobile.core.wire.dto.GoalSnapshot
-import com.labteto.dshmobile.ui.components.DsPill
 import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.components.StateDot
 import com.labteto.dshmobile.ui.components.clickable
 import com.labteto.dshmobile.ui.components.localizedCount
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
-import com.labteto.dshmobile.ui.theme.DsAnimations
-import com.labteto.dshmobile.ui.theme.DsShapes
-import com.labteto.dshmobile.ui.theme.DsSizes
-import com.labteto.dshmobile.ui.theme.DsTheme
-import com.labteto.dshmobile.ui.theme.DsType
 import org.jetbrains.compose.resources.stringResource
 import com.labteto.dshmobile.shared.resources.Res
 import com.labteto.dshmobile.shared.resources.chat_todo_progress
@@ -85,25 +83,26 @@ fun DockBar(
     accent: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     val chevron by animateFloatAsState(
         targetValue = if (expanded) 90f else 0f,
-        animationSpec = DsAnimations.chevron,
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
         label = "dockChevron",
     )
-    val tint = if (accent) colors.accent else colors.labelSecondary
+    val tint = if (accent) scheme.primary else scheme.onSurfaceVariant
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = DsShapes.control,
-        color = colors.bgLayer2,
-        border = BorderStroke(1.dp, colors.borderL1),
+        shape = MaterialTheme.shapes.medium,
+        color = scheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
+        tonalElevation = 1.dp,
     ) {
         Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = DsSizes.button)
+                    .heightIn(min = 44.dp)
                     .clickable(role = Role.Button) {
                         haptics.tap()
                         onToggle()
@@ -115,8 +114,8 @@ fun DockBar(
                 Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
                 Text(
                     title,
-                    style = DsType.dockTitle,
-                    color = colors.labelSecondary,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
@@ -124,8 +123,8 @@ fun DockBar(
                 if (trailing != null) {
                     Text(
                         trailing,
-                        style = DsType.mono12,
-                        color = colors.labelTertiary,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                        color = scheme.onSurfaceVariant,
                         maxLines = 1,
                     )
                 }
@@ -134,22 +133,22 @@ fun DockBar(
                         Modifier
                             .width(48.dp)
                             .height(4.dp)
-                            .clip(DsShapes.pillFull)
-                            .background(colors.borderL2),
+                            .clip(CircleShape)
+                            .background(scheme.surfaceVariant),
                     ) {
                         Box(
                             Modifier
                                 .fillMaxWidth(fraction.coerceIn(0f, 1f))
                                 .height(4.dp)
-                                .clip(DsShapes.pillFull)
-                                .background(colors.accent),
+                                .clip(CircleShape)
+                                .background(scheme.primary),
                         )
                     }
                 }
                 Icon(
                     FeatherIcons.ChevronRight,
                     contentDescription = null,
-                    tint = colors.labelTertiary,
+                    tint = scheme.onSurfaceVariant,
                     modifier = Modifier
                         .size(14.dp)
                         .graphicsLayer { rotationZ = chevron },
@@ -157,8 +156,8 @@ fun DockBar(
             }
             AnimatedVisibility(
                 visible = expanded,
-                enter = expandVertically(DsAnimations.expand) + fadeIn(DsAnimations.fade),
-                exit = shrinkVertically(DsAnimations.expand) + fadeOut(DsAnimations.fade),
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
             ) {
                 Column(
                     Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
@@ -174,8 +173,8 @@ fun DockBar(
 private fun DockLabel(text: String) {
     Text(
         text.uppercase(),
-        style = DsType.label12,
-        color = DsTheme.colors.labelTertiary,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(top = 2.dp),
@@ -211,8 +210,8 @@ fun TodoDock(todos: List<TodoEntry>, modifier: Modifier = Modifier) {
                 Spacer(Modifier.width(8.dp))
                 Text(
                     todo.content,
-                    style = DsType.small13,
-                    color = if (todo.status == "completed") DsTheme.colors.labelTertiary else DsTheme.colors.labelSecondary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (todo.status == "completed") MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -228,13 +227,13 @@ fun TodoDock(todos: List<TodoEntry>, modifier: Modifier = Modifier) {
 /** The read-only goal summary shown inline in the transcript when a goal event lands. */
 @Composable
 fun GoalSummary(goal: GoalSnapshot) {
-    val colors = DsTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(FeatherIcons.Target, contentDescription = null, tint = colors.accent, modifier = Modifier.size(16.dp))
+        Icon(FeatherIcons.Target, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(16.dp))
         Text(
             stringResource(Res.string.ink_chat_goal_dock, goal.objective),
-            style = DsType.dockTitle,
-            color = colors.labelSecondary,
+            style = MaterialTheme.typography.titleSmall,
+            color = scheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -244,8 +243,8 @@ fun GoalSummary(goal: GoalSnapshot) {
     goal.blockedReason?.let {
         Text(
             stringResource(Res.string.goal_blocked_reason, it.message),
-            style = DsType.caption11,
-            color = colors.warnText,
+            style = MaterialTheme.typography.labelSmall,
+            color = scheme.tertiary,
         )
     }
 }
@@ -254,5 +253,5 @@ fun GoalSummary(goal: GoalSnapshot) {
 @Composable
 private fun GoalPhaseBadge(phase: GoalPhase) {
     val label = goalPhaseLabel(phase)
-    Box(Modifier.clearAndSetSemantics { contentDescription = label }) { DsPill(text = label) }
+    Box(Modifier.clearAndSetSemantics { contentDescription = label }) { StatusPill(label) }
 }
