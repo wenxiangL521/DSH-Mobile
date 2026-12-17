@@ -129,6 +129,8 @@ import java.util.Locale
 fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val settings by viewModel.state.collectAsStateWithLifecycle()
     val connectionState by viewModel.connectionState.collectAsStateWithLifecycle()
+    val builtInHarnessVersion = rememberBuiltInHarnessVersion()
+    val protocolVersion = connectionState.hostVersion ?: if (connectionState.host?.isLoopback == true) builtInHarnessVersion else null
     val store = LocalSessionStore.current
     val plugins by store.plugins.collectAsStateWithLifecycle()
     val pluginManagementAvailable by store.pluginManagementAvailable.collectAsStateWithLifecycle()
@@ -384,7 +386,7 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
                                         SettingsCard { UpdateSettingsRows(settings, viewModel::set) }
                                     }
                                 }
-                                SettingsSection.AboutVersion -> AboutVersionSection()
+                                SettingsSection.AboutVersion -> AboutVersionSection(protocolVersion)
                                 SettingsSection.Diagnostics -> DiagnosticsSection(viewModel)
                                 SettingsSection.Help -> HelpSection()
                                 SettingsSection.Support -> SupportSection()
@@ -1165,14 +1167,13 @@ private fun SessionDataSection(
 }
 
 @Composable
-private fun AboutVersionSection() {
-    val protocolVersion = rememberBuiltInHarnessVersion() ?: DshCore.PROTOCOL_BASELINE
+private fun AboutVersionSection(protocolVersion: String?) {
     SettingsSectionCard(SettingsSection.AboutVersion.titleRes) {
         SettingsNoteRow(
             stringResource(
                 R.string.settings_about_version,
                 BuildConfig.VERSION_NAME,
-                protocolVersion,
+                protocolVersion ?: "—",
             ),
         )
     }

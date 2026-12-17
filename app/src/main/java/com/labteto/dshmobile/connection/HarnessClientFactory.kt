@@ -1,5 +1,7 @@
 package com.labteto.dshmobile.connection
 
+import okhttp3.Request
+
 import com.labteto.dshmobile.core.wire.DshApiClient
 import com.labteto.dshmobile.core.wire.OkHttpRpcTransport
 import com.labteto.dshmobile.core.wire.RelayTls
@@ -10,6 +12,18 @@ import okhttp3.OkHttpClient
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/**
+ * The host release version carried by the web index's boot graph. The graph is the host's own
+ * identity (`globalThis["__DSH_BOOT__"] = {..., "release":{"version":...}}`), not a client
+ * constant.
+ */
+internal fun hostReleaseFromIndex(html: String): String? {
+    val start = html.indexOf("__DSH_BOOT__")
+    if (start < 0) return null
+    return Regex("\"release\"\\s*:\\s*\\{\\s*\"version\"\\s*:\\s*\"([^\"]+)\"")
+        .find(html.substring(start))?.groupValues?.getOrNull(1)
+}
 
 /**
  * The one place a [DshApiClient] is built.
@@ -104,6 +118,35 @@ class HarnessClientFactory @Inject constructor(
         val cookie = cookieFor(target)
         return RemoteStreamMux { sink ->
             WsChannel(com.labteto.dshmobile.core.wire.resolveHarnessUrl(base, REMOTE_STREAM_MUX_PATH).toString(), http, sink, authorization, cookie)
+        }
+    }
+
+    /**
+     * Detect the host release from the web index boot graph. The graph publishes the host package
+     * version; the same cookie/bearer used by the connection reaches the index. Null when the index
+     * cannot be read or does not carry the release identity.
+     */
+    suspend fun fetchHostVersion(config: HostConfig): String? {
+        val target = endpointFor(config)
+        val http = httpClient(target.relayFingerprint)
+        val authorization = authorizationFor(target)
+        val cookie = cookieFor(config)
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val request = Request.Builder()
+                    .url(com.labteto.dshmobile.core.wire.resolveHarnessUrl(target.baseUrl, "/").toString())
+                    .header("Accept", "text/html")
+                    .apply {
+                        authorization?.let { header("Authorization", it) }
+                        cookie?.let { header("Cookie", it) }
+                    }
+                    .build()
+                http.newBuilder().callTimeout(6, java.util.concurrent.TimeUnit.SECONDS).build()
+                    .newCall(request).execute().use { response ->
+                        if (!response.isSuccessful) return@use null
+                        hostReleaseFromIndex(response.body?.string().orEmpty())
+                    }
+            }.getOrNull()
         }
     }
 

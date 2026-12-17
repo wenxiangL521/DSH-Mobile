@@ -55,8 +55,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -97,6 +95,7 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.TextFieldValue
@@ -156,6 +155,7 @@ import org.jetbrains.compose.resources.stringResource
 
 private val ComposerCardPadding = PaddingValues(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 4.dp)
 private val ActionRowMinHeight = 48.dp
+private val ActionControlSize = 40.dp
 private val ComposerGutter = 8.dp
 private val TrayOverlap = 16.dp
 private val TrayShape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
@@ -552,14 +552,14 @@ fun Composer(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth().heightIn(min = ActionRowMinHeight),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         if (onOpenSheet != null) {
                             val commandsLabel = stringResource(Res.string.chat_composer_commands)
                             ExpressiveTonalIconButton(
                                 onClick = { haptics.tap(); onOpenSheet() },
                                 enabled = controlsEnabled,
-                                modifier = Modifier.semantics { contentDescription = commandsLabel },
+                                modifier = Modifier.size(ActionControlSize).semantics { contentDescription = commandsLabel },
                             ) {
                                 Icon(DsIcons.Add, contentDescription = null)
                             }
@@ -570,7 +570,7 @@ fun Composer(
                             ExpressiveTonalIconButton(
                                 onClick = { haptics.tap(); onAddReference() },
                                 enabled = controlsEnabled,
-                                modifier = Modifier.semantics { contentDescription = addLabel },
+                                modifier = Modifier.size(ActionControlSize).semantics { contentDescription = addLabel },
                             ) {
                                 Icon(FeatherIcons.AtSign, contentDescription = null)
                             }
@@ -768,7 +768,7 @@ private fun SendButton(
         FilledIconButton(
             onClick = onClick,
             enabled = enabled,
-            modifier = modifier.semantics { contentDescription = description },
+            modifier = modifier.size(ActionControlSize).semantics { contentDescription = description },
             shapes = IconButtonDefaults.shapes(
                 shape = IconButtonDefaults.smallRoundShape,
                 pressedShape = IconButtonDefaults.smallPressedShape,
@@ -800,7 +800,7 @@ private fun SendButton(
             contentAlignment = Alignment.Center,
         ) {
             Surface(
-                modifier = Modifier.pressScale(interaction, 0.9f).size(40.dp),
+                modifier = Modifier.pressScale(interaction, 0.9f).size(ActionControlSize),
                 shape = CircleShape,
                 color = background,
                 contentColor = tint,
@@ -1062,7 +1062,7 @@ private fun PermissionChip(
                     menuOpen = true
                 },
                 enabled = enabled,
-                modifier = Modifier.semantics { contentDescription = label },
+                modifier = Modifier.size(ActionControlSize).semantics { contentDescription = label },
                 containerColor = if (effective == FULL_ACCESS_PRESET) scheme.tertiaryContainer else scheme.surfaceContainerHighest,
                 contentColor = if (effective == FULL_ACCESS_PRESET) scheme.onTertiaryContainer else scheme.onSurfaceVariant,
             ) {
@@ -1075,50 +1075,47 @@ private fun PermissionChip(
             }
         } else {
             val fullAccess = effective == FULL_ACCESS_PRESET
-            AssistChip(
-                onClick = {
-                    haptics.tap()
-                    menuOpen = true
-                },
-                // Never gated on pending: the switch in flight always ends, and a chip that went
-                // dead while it waited took the whole control with it. A second pick replaces the first.
-                enabled = enabled,
-                shape = CircleShape,
-                colors = AssistChipDefaults.assistChipColors(
-                    containerColor = if (fullAccess) scheme.tertiaryContainer else scheme.surfaceContainerHigh,
-                    labelColor = if (fullAccess) scheme.onTertiaryContainer else scheme.onSurface,
-                    leadingIconContentColor = if (fullAccess) scheme.onTertiaryContainer else scheme.onSurfaceVariant,
-                ),
-                border = AssistChipDefaults.assistChipBorder(
-                    enabled = enabled,
-                    borderColor = if (fullAccess) scheme.tertiary.copy(alpha = 0.35f) else scheme.outlineVariant.copy(alpha = 0.55f),
-                ),
-                label = {
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.wrapContentHeight(Alignment.CenterVertically),
-                    )
-                },
-                leadingIcon = {
-                    if (pending != null) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            color = scheme.primary,
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        Icon(
-                            DsIcons.Shield,
-                            contentDescription = null,
-                            tint = if (fullAccess) scheme.onTertiaryContainer else scheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
+            Box(Modifier.height(ActionRowMinHeight), contentAlignment = Alignment.Center) {
+                Surface(
+                    shape = CircleShape,
+                    color = if (fullAccess) scheme.tertiaryContainer else scheme.surfaceContainerHighest,
+                    contentColor = if (fullAccess) scheme.onTertiaryContainer else scheme.onSurface,
+                    modifier = Modifier
+                        .height(ActionControlSize)
+                        .clip(CircleShape)
+                        .clickable(enabled = enabled, role = Role.Button) {
+                            haptics.tap()
+                            menuOpen = true
+                        },
+                ) {
+                    Row(
+                        modifier = Modifier.height(ActionControlSize).padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (pending != null) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                color = scheme.primary,
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            Icon(
+                                DsIcons.Shield,
+                                contentDescription = null,
+                                tint = if (fullAccess) scheme.onTertiaryContainer else scheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
-                },
-            )
+                }
+            }
         }
 
         if (menuOpen) {

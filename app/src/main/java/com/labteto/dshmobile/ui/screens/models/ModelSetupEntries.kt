@@ -12,7 +12,10 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,6 +33,7 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -162,12 +166,12 @@ private fun SetupNotice(text: String, onOpen: () -> Unit) {
     Surface(
         color = scheme.tertiaryContainer,
         contentColor = scheme.onTertiaryContainer,
-        border = BorderStroke(1.dp, scheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val barWidth = maxWidth
-            val iconSlot = 16.dp + 8.dp
+            val iconSlot = 32.dp + 10.dp
             val textWidth = barWidth - 16.dp * 2 - iconSlot
             val fullHeight = with(density) {
                 val words = measurer.measure(text, textStyle, constraints = Constraints(maxWidth = textWidth.roundToPx().coerceAtLeast(0))).size.height.toDp()
@@ -175,14 +179,15 @@ private fun SetupNotice(text: String, onOpen: () -> Unit) {
             }
             val folded = setupNoticeIsCompact(fullHeight.value, screenHeightDp)
             val button: @Composable (Modifier) -> Unit = { modifier ->
-                Button(
+                FilledTonalButton(
                     onClick = {
                         haptics.tap()
                         onOpen()
                     },
-                    modifier = modifier.heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(22.dp),
+                    modifier = modifier.heightIn(min = 40.dp),
                 ) {
-                    Text(stringResource(R.string.models_open))
+                    Text(stringResource(R.string.models_open), style = MaterialTheme.typography.titleSmall)
                 }
             }
             if (!folded || open) {
@@ -196,8 +201,12 @@ private fun SetupNotice(text: String, onOpen: () -> Unit) {
                         Modifier.then(if (folded) Modifier.clickable(role = Role.Button) { open = false } else Modifier),
                         verticalAlignment = Alignment.Top,
                     ) {
-                        Icon(Icons.Filled.Warning, contentDescription = null, tint = scheme.onTertiaryContainer, modifier = Modifier.padding(top = 1.dp).size(16.dp))
-                        Spacer(Modifier.width(8.dp))
+                        Surface(shape = CircleShape, color = scheme.surfaceContainerLowest, contentColor = scheme.onTertiaryContainer, modifier = Modifier.size(32.dp)) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Filled.Warning, contentDescription = null, tint = scheme.onTertiaryContainer, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                        Spacer(Modifier.width(10.dp))
                         Text(
                             text,
                             style = textStyle,
@@ -222,7 +231,7 @@ private fun SetupNotice(text: String, onOpen: () -> Unit) {
                             .clickable(role = Role.Button) { open = true },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Filled.Warning, contentDescription = null, tint = scheme.onTertiaryContainer, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Filled.Warning, contentDescription = null, tint = scheme.onTertiaryContainer, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text,

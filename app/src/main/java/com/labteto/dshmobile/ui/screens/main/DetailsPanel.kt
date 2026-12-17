@@ -197,6 +197,8 @@ fun DetailsPanel(
     val agentPresets by store.agentPresets.collectAsState()
     val currentSubagent by store.currentSubagent.collectAsState()
     val connection by store.connectionState.collectAsStateWithLifecycle()
+    val builtInVersion = rememberBuiltInHarnessVersion()
+    val protocolVersion = connection.hostVersion ?: if (connection.host?.isLoopback == true) builtInVersion else null
     val quota by store.quotaStatus.collectAsStateWithLifecycle()
     val quotaSelection by store.modelSelection.collectAsStateWithLifecycle()
     val quotaProvider = store.quotaProvider()
@@ -392,6 +394,7 @@ fun DetailsPanel(
                                     models = models,
                                     presets = agentPresets,
                                     host = connection.host,
+                                    protocolVersion = protocolVersion,
                                     subagentChild = subagentChild,
                                     forkBusy = forkBusy,
                                     exportBusy = exportBusy,
@@ -519,7 +522,7 @@ fun DetailsPanel(
                                 }
 
                                 PanelSection(stringResource(R.string.details_section_host))
-                                HostCard(hostInfo, connection.host, models)
+                                HostCard(hostInfo, connection.host, models, protocolVersion)
                                 if (automationAvailable != false) {
                                     AutomationsCard(onClick = onOpenAutomations)
                                 }
@@ -800,6 +803,7 @@ private fun SessionCard(
     models: SessionModelsValue?,
     presets: AgentPresetListValue?,
     host: HostConfig?,
+    protocolVersion: String?,
     /** A subagent child, whose rename, model and preset writes the host refuses. */
     subagentChild: Boolean = false,
     /** A fork is on its way; the button waits instead of starting a second copy. */
@@ -823,8 +827,6 @@ private fun SessionCard(
     }
     val address = host?.displayAddress
     val identityLine = listOfNotNull(modeLabel, address).joinToString(" · ")
-    val builtInVersion = rememberBuiltInHarnessVersion()
-    val protocolVersion = if (host?.isLoopback == true) builtInVersion ?: DshCore.PROTOCOL_BASELINE else DshCore.PROTOCOL_BASELINE
     val modelName = modelDisplayName(models)
     val presetLabel = session.agentPreset?.let { agentPresetLabel(it, presets) }
 
@@ -862,7 +864,7 @@ private fun SessionCard(
                     )
                 }
                 Text(
-                    stringResource(R.string.connect_protocol_baseline, protocolVersion),
+                    stringResource(R.string.connect_protocol_baseline, protocolVersion ?: "—"),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
@@ -1719,10 +1721,8 @@ private fun WorkflowRow(workflows: List<WorkflowView>) {
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun HostCard(hostInfo: HostDescription?, host: HostConfig?, models: SessionModelsValue?) {
+private fun HostCard(hostInfo: HostDescription?, host: HostConfig?, models: SessionModelsValue?, protocolVersion: String?) {
     val colors = MaterialTheme.colorScheme
-    val builtInVersion = rememberBuiltInHarnessVersion()
-    val protocolVersion = if (host?.isLoopback == true) builtInVersion ?: DshCore.PROTOCOL_BASELINE else DshCore.PROTOCOL_BASELINE
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = colors.surfaceBright),
@@ -1760,7 +1760,7 @@ private fun HostCard(hostInfo: HostDescription?, host: HostConfig?, models: Sess
             )
         }
         Text(
-            stringResource(R.string.connect_protocol_baseline, protocolVersion),
+            stringResource(R.string.connect_protocol_baseline, protocolVersion ?: "—"),
             style = MaterialTheme.typography.labelSmall,
             color = colors.onSurfaceVariant,
         )

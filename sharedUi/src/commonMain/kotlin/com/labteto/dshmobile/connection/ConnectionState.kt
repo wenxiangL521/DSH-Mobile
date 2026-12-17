@@ -19,6 +19,11 @@ data class ConnectionUiState(
     val phase: ConnectionPhase = ConnectionPhase.DISCONNECTED,
     val host: HostConfig? = null,
     val description: HostDescription? = null,
+    /**
+     * The host release identity detected from the host's boot graph once connected, if it could be
+     * read. Null until detection succeeds; the UI shows a dash rather than a stale constant.
+     */
+    val hostVersion: String? = null,
     val stage: ConnectStage = ConnectStage.Idle,
     /**
      * Why the most recent generation failed, or null.

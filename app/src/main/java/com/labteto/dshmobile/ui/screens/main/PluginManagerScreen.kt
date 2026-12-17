@@ -50,6 +50,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -95,6 +96,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 
 @Composable
 internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit = onClose) {
@@ -320,10 +327,10 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
     @Composable
     fun Operations() {
         pending.filter { it.host == host }.forEach { state ->
-            OutlinedCard(
+            Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
+                colors = CardDefaults.cardColors(containerColor = scheme.surfaceBright),
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -363,9 +370,9 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
             }
         }
         current?.let { state -> state.result?.let { result ->
-            OutlinedCard(
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
+                colors = CardDefaults.cardColors(containerColor = scheme.surfaceBright),
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -487,9 +494,9 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
                 Text(stringResource(R.string.harness_inspect))
             }
             inspection?.let { inspected ->
-                OutlinedCard(
+                Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
+                    colors = CardDefaults.cardColors(containerColor = scheme.surfaceBright),
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(listOfNotNull(inspected.name, inspected.version).joinToString(" · ", transform = ::technicalDisplay), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
@@ -531,21 +538,39 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
                 )
             },
             pinned = {
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    val entries = listOfNotNull(
-                        PluginView.INSTALLED to stringResource(R.string.ux_a_installed),
-                        if (marketAvailable == true) PluginView.DISCOVER to stringResource(R.string.market_view_discover) else null,
-                        PluginView.MARKET to stringResource(R.string.community_market_title),
-                    )
-                    entries.forEachIndexed { index, (entryView, label) ->
-                        SegmentedButton(
-                            selected = view == entryView,
+                val entries = listOfNotNull(
+                    PluginView.INSTALLED to stringResource(R.string.ux_a_installed),
+                    if (marketAvailable == true) PluginView.DISCOVER to stringResource(R.string.market_view_discover) else null,
+                    PluginView.MARKET to stringResource(R.string.community_market_title),
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    entries.forEach { (entryView, label) ->
+                        val selected = view == entryView
+                        Surface(
                             onClick = { viewChoice = entryView },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = entries.size),
-                            label = {
-                                Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                            },
-                        )
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(22.dp),
+                            color = if (selected) scheme.primaryContainer else scheme.surfaceContainerLowest,
+                            contentColor = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                            ) {
+                                if (selected) {
+                                    Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                }
+                                Text(
+                                    label,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                        }
                     }
                 }
                 if (view == PluginView.DISCOVER) {
@@ -599,7 +624,7 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
                 Card(
                     onClick = { operationOpen = true },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLowest),
+                    colors = CardDefaults.cardColors(containerColor = scheme.surfaceBright),
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -669,9 +694,9 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
                     )
                 }
                 items(unbundled.open, key = { "plugin:${it.entryId}" }) { plugin ->
-                    OutlinedCard(
+                    Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
+                        colors = CardDefaults.cardColors(containerColor = scheme.surfaceBright),
                     ) {
                         PluginToggleRow(
                             label = technicalDisplay(model.names[plugin.moduleName] ?: plugin.moduleName),
@@ -683,9 +708,9 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
                     }
                 }
                 items(unbundled.locked, key = { "locked:${it.reason}" }) { locked ->
-                    OutlinedCard(
+                    Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
+                        colors = CardDefaults.cardColors(containerColor = scheme.surfaceBright),
                     ) {
                         Column(Modifier.padding(vertical = 8.dp)) {
                             PluginLockedHeader(
@@ -814,17 +839,37 @@ internal fun PluginDiagnostics(text: String?) {
     )
 }
 
-/** A search field in the Material 3 style, used by the plugin lists and the market. */
+/** The same search field the Settings home uses, so plugin lists and the market match it. */
 @Composable
 internal fun PluginSearchField(value: String, onValueChange: (String) -> Unit, hint: String) {
+    val scheme = MaterialTheme.colorScheme
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
         shape = RoundedCornerShape(22.dp),
-        placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        placeholder = { Text(hint, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        trailingIcon = if (value.isNotEmpty()) {
+            {
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(20.dp)
+                        .clickable { onValueChange("") },
+                )
+            }
+        } else {
+            null
+        },
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = scheme.surfaceBright,
+            unfocusedContainerColor = scheme.surfaceBright,
+            focusedBorderColor = scheme.primary,
+            unfocusedBorderColor = scheme.outlineVariant.copy(alpha = 0.55f),
+        ),
     )
 }
 
@@ -876,7 +921,14 @@ private fun PluginFilterChips(counts: PluginFilterCounts, selected: PluginFilter
             FilterChip(
                 selected = selected == filter,
                 onClick = { onSelect(filter) },
-                shape = RoundedCornerShape(16.dp),
+                shape = CircleShape,
+                border = null,
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ),
                 label = {
                     Text(
                         stringResource(
@@ -917,7 +969,7 @@ private fun PluginBundleCard(
     val openLabel = stringResource(R.string.plugins_open_details)
     val localizedTitle = bundle.localizedTitle(languages)
     val localizedSummary = bundle.localizedSummary(languages)
-    OutlinedCard(
+    Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClickLabel = openLabel) {
@@ -925,7 +977,7 @@ private fun PluginBundleCard(
                 onOpen()
             },
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
+        colors = CardDefaults.cardColors(containerColor = scheme.surfaceBright),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -936,7 +988,7 @@ private fun PluginBundleCard(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     localizedTitle ?: technicalDisplay(name),
-                    style = if (localizedTitle != null) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleSmall.copy(fontFamily = FontFamily.Monospace),
+                    style = if (localizedTitle != null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall.copy(fontFamily = FontFamily.Monospace),
                     color = scheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -1027,9 +1079,9 @@ private fun PluginBundleDetailPage(
         listState = listState,
     ) {
         item(key = "summary") {
-            OutlinedCard(
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
+                colors = CardDefaults.cardColors(containerColor = scheme.surfaceBright),
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     bundle.localizedSummary(languages)?.takeIf { it.isNotBlank() }?.let {
@@ -1161,6 +1213,13 @@ private fun PluginSwitch(name: String, checked: Boolean, enabled: Boolean, onTog
         },
         enabled = enabled,
         modifier = Modifier.semantics { contentDescription = name },
+        thumbContent = {
+            Icon(
+                imageVector = if (checked) Icons.Filled.Check else Icons.Filled.Close,
+                contentDescription = null,
+                modifier = Modifier.size(SwitchDefaults.IconSize),
+            )
+        },
     )
 }
 
@@ -1238,6 +1297,13 @@ private fun PluginToggleRow(
             checked = checked,
             onCheckedChange = null,
             enabled = enabled,
+            thumbContent = {
+                Icon(
+                    imageVector = if (checked) Icons.Filled.Check else Icons.Filled.Close,
+                    contentDescription = null,
+                    modifier = Modifier.size(SwitchDefaults.IconSize),
+                )
+            },
         )
     }
 }
@@ -1301,16 +1367,16 @@ internal fun PluginRowDivider() {
 internal fun PluginGlyph(size: Dp = 40.dp) {
     Surface(
         modifier = Modifier.size(size),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 Icons.Outlined.Extension,
                 contentDescription = null,
                 modifier = Modifier.size(size * 0.45f),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         }
     }
@@ -1346,9 +1412,9 @@ internal fun SkeletonPluginCards() {
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         repeat(3) {
-            OutlinedCard(
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
+                colors = CardDefaults.cardColors(containerColor = scheme.surfaceBright),
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),

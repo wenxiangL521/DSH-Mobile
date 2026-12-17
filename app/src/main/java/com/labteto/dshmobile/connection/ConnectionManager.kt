@@ -105,6 +105,19 @@ class ConnectionManager @Inject constructor(
                 connectedGeneration = generationsOpened,
             )
             maybeStartService()
+            val versionHost = transportHost ?: activeHost
+            if (versionHost != null) {
+                val expectedGeneration = generationsOpened
+                scope.launch {
+                    val detected = runCatching { clientFactory.fetchHostVersion(versionHost) }.getOrNull()
+                    if (detected != null) {
+                        val latest = _state.value
+                        if (latest.phase == ConnectionPhase.CONNECTED && latest.connectedGeneration == expectedGeneration) {
+                            _state.value = latest.copy(hostVersion = detected)
+                        }
+                    }
+                }
+            }
         }
 
         override fun onStateChange(state: ConnectionState) {

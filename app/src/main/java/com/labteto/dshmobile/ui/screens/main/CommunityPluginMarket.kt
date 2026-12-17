@@ -299,7 +299,7 @@ private fun CommunityMarketCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLowest),
+        colors = CardDefaults.cardColors(containerColor = scheme.surfaceBright),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),

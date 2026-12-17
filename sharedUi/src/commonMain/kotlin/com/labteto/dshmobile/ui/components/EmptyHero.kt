@@ -110,15 +110,14 @@ fun EmptyHero(
                             onChipClick(chip)
                         },
                         shape = RoundedCornerShape(22.dp),
-                        color = scheme.surfaceContainerLow,
+                        color = scheme.surfaceBright,
                         contentColor = scheme.onSurface,
-                        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.55f)),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
                             modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                                .heightIn(min = 56.dp)
+                                .padding(horizontal = 18.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {

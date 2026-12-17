@@ -527,7 +527,7 @@ private fun ConnectedPage(
                     )
                 }
                 Text(
-                    stringResource(Res.string.connect_protocol_baseline, DshCore.PROTOCOL_BASELINE),
+                    stringResource(Res.string.connect_protocol_baseline, "—"),
                     style = typography.bodySmall,
                     color = scheme.outline,
                     textAlign = TextAlign.Center,

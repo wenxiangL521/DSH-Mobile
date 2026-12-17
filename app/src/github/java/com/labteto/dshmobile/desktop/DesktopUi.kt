@@ -34,6 +34,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
@@ -123,7 +124,17 @@ object DesktopOverlayState {
 fun DesktopMonitorButton() {
     val running by DesktopOverlayState.running.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
-    IconButton(onClick = DesktopOverlayState::requestOpen) {
+    FilledTonalIconButton(
+        onClick = DesktopOverlayState::requestOpen,
+        shapes = IconButtonDefaults.shapes(
+            shape = IconButtonDefaults.smallRoundShape,
+            pressedShape = IconButtonDefaults.smallPressedShape,
+        ),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = colors.surfaceContainerHighest,
+            contentColor = colors.onSurfaceVariant,
+        ),
+    ) {
         Icon(
             FeatherIcons.Monitor,
             contentDescription = stringResource(R.string.desktop_title),

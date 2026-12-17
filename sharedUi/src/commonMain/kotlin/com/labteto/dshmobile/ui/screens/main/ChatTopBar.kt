@@ -200,7 +200,7 @@ fun ChatTopBar(
     val showLabel = stringResource(Res.string.chatlist_show)
     val historyLabel = stringResource(Res.string.chat_history_title)
     val detailsLabel = stringResource(Res.string.chat_details_title)
-    val barColor = scheme.surfaceContainerLow
+    val barColor = scheme.surfaceContainer
     Column(modifier.fillMaxWidth().background(barColor)) {
         TopAppBar(
             title = {
@@ -573,7 +573,7 @@ private fun ChatTabRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.weight(1f).fadeWhereMoreToScroll(tabScroll, scheme.surfaceContainerLow),
+            Modifier.weight(1f).fadeWhereMoreToScroll(tabScroll, scheme.surfaceContainer),
             contentAlignment = Alignment.CenterStart,
         ) {
             Row(
@@ -645,7 +645,7 @@ private fun ChatTabButton(label: String, selected: Boolean, onClick: () -> Unit)
         role = Role.Tab,
         containerColor = if (selected) scheme.primaryContainer else scheme.surfaceBright,
         contentColor = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
-        borderColor = if (selected) scheme.primary.copy(alpha = 0.35f) else scheme.outlineVariant.copy(alpha = 0.55f),
+        borderColor = null,
     ) {
         Text(
             label,

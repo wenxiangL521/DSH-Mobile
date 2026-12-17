@@ -29,10 +29,11 @@ object DshCore {
      * `terminal/write` and `terminal/resize` calls onto the uplink of one `terminal/attach` stream.
      * Hosts before 0.2.1-alpha.3 still get the follow-and-call terminal.
      *
-     * The displayed baseline follows the host line this fork now targets. The wire itself stays
-     * unversioned; the contract fixture below still pins the older 0.2.1-rc.2 transcription.
+     * The wire is unversioned. The UI no longer displays this fixture baseline: it detects the
+     * host release from the boot graph (or the installed built-in runtime) and shows a dash until
+     * detection succeeds. The contract fixture below still pins the 0.2.1-rc.2 transcription.
      */
-    const val PROTOCOL_BASELINE = "0.3.0-rc.3"
+    const val PROTOCOL_BASELINE = "0.2.1-rc.2"
 
     /** Commit of the pinned 0.2.1-rc.2 wire fixture used by the core contract tests. */
     const val PROTOCOL_COMMIT = "687f282e8625c6b8d11ff58211a90524be2e4317"

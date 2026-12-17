@@ -184,7 +184,7 @@ fun ChatContent(
         modifier = Modifier
             .fillMaxSize()
             .then(surfaceModifier),
-        color = scheme.surface,
+        color = scheme.surfaceContainer,
     ) {
         // The activity draws edge to edge, so every top-level surface has to consume the insets
         // itself or the chrome ends up underneath the status bar. safeDrawing covers the status

@@ -67,6 +67,8 @@ import com.labteto.dshmobile.ui.components.rememberDsHaptics
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilterChipDefaults
 
 // ---- The Discover view of the Plugins page, its entry page and the sources page. ----
 
@@ -89,6 +91,14 @@ internal fun MarketFilterChips(chips: List<MarketChip>, onTap: (MarketChip) -> U
             FilterChip(
                 selected = chip.selected,
                 onClick = { onTap(chip) },
+                shape = CircleShape,
+                border = null,
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ),
                 label = { Text(chip.title, maxLines = 1) },
             )
         }
@@ -198,9 +208,9 @@ private fun MarketHeaderRow(title: String?, onOpenSources: () -> Unit) {
 @Composable
 private fun MarketNoSources(onOpenSources: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    OutlinedCard(
+    Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLow),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -276,14 +286,14 @@ private fun MarketCardView(card: MarketCard, onOpen: () -> Unit) {
     val haptics = rememberDsHaptics()
     val openLabel = stringResource(R.string.plugins_open_details)
     val meta = listOfNotNull(card.version?.let(::technicalDisplay), card.publisher?.let(::technicalDisplay)).joinToString(" · ")
-    OutlinedCard(
+    Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClickLabel = openLabel) {
                 haptics.tap()
                 onOpen()
             },
-        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLow),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -357,9 +367,9 @@ private fun MarketFactsCard(facts: List<MarketFact>) {
     val scheme = MaterialTheme.colorScheme
     val uri = LocalUriHandler.current
     val browserLabel = stringResource(R.string.market_open_in_browser)
-    OutlinedCard(
+    Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLow),
     ) {
         Column {
             facts.forEachIndexed { index, fact ->
@@ -456,9 +466,9 @@ internal fun PluginMarketEntryPage(
         listState = listState,
     ) {
         item(key = "summary") {
-            OutlinedCard(
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+                colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLow),
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -649,9 +659,9 @@ internal fun PluginMarketSourcesPage(
     ) {
         MarketNote(stringResource(R.string.market_sources_trust))
         sources.forEach { source ->
-            OutlinedCard(
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+                colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLow),
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
