@@ -691,3 +691,14 @@ node tools/shared-strings/sync.mjs --check
 - 修正分类页多行被当成独立 Single 卡片的问题：引入 `settingsCardPosition(index, total)`，对所有多行 section 传入 SmartSidebar 的 `First / Middle / Last` 位置，使同一组条目共享 22dp 外圆角 + 4dp 内圆角 + 2dp 连接间隙：当前主机、自动连接、通知、主题、触感反馈、聊天显示、会话数据、听写（开关+语言）等。
 - 首页同样保持 10 类 First/Middle/Last 连接卡组；不再使用任何显式横线分隔。
 - 真机截图：`connect-home-final.png`（Connect 首页内置 harness 白卡）、`settings-connected-appearance.png`（外观页连接卡片组）。
+
+## 17. 对照 dsh-Go 补齐 P0 设置能力（2026-12-17 第 10 轮）
+
+- 设置首页加入圆角搜索框：按分类、section 与常用设置行标题过滤（11 语言），结果可点击进入分类并滚动到对应 section；新增「全部设置」列表，同样可跳转 section。
+- 通用新增「权限与后台」section：通知、麦克风、电池优化、Termux 四项实时状态，点击跳转对应系统设置/应用详情/Termux。
+- 数据与更新新增「诊断」section：版本、Android 版本、连接状态、主机、内置运行时状态，一键复制脱敏诊断文本到剪贴板。
+- 关于与支持新增「帮助与指南」section：连接、模型与账号、内置运行时、Termux、权限说明卡片与 GitHub 入口；统一复用 M3E 22dp 白卡。
+- 通知 section：顶部增加通知权限状态行；把「等待你处理」拆分为「等待授权」和「等待提问」两个开关，保留旧 notify_action 偏好迁移到新键。
+- 消息操作栏新增「朗读消息」：Android 系统 TTS 实现，带 TTS_SERVICE 包可见性查询；其他平台未提供 speaker 时不显示该按钮。
+- 新增 11 语言字符串：strings_settings_tools.xml、共享 chat_speak_message；更新 SettingsCategoryTest（33 个持久化字段）、SettingsScreenStructureTest、DsIconsMatchMaterialTest。
+- 验证通过：testGithubDebugUnitTest、assembleGithubDebug、compilePlayDebugKotlin、testPlayDebugUnitTest、compileGithubDebugAndroidTestKotlin。

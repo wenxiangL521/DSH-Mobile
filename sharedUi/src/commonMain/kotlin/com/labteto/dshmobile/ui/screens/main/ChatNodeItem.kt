@@ -66,6 +66,7 @@ import com.labteto.dshmobile.ui.components.localizedCount
 import com.labteto.dshmobile.ui.components.CallStateMark
 import com.labteto.dshmobile.ui.components.LeftToRight
 import com.labteto.dshmobile.ui.components.LocalCodeOwner
+import com.labteto.dshmobile.ui.components.LocalSpeechSpeaker
 import com.labteto.dshmobile.ui.components.OutputViewerDialog
 import com.labteto.dshmobile.ui.components.DisclosureRow
 import com.labteto.dshmobile.ui.components.FeatherIcons
@@ -94,6 +95,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.compose.resources.stringResource
 import com.labteto.dshmobile.shared.resources.Res
 import com.labteto.dshmobile.shared.resources.chat_branch_message
+import com.labteto.dshmobile.shared.resources.chat_speak_message
 import com.labteto.dshmobile.shared.resources.chat_compaction
 import com.labteto.dshmobile.shared.resources.chat_compaction_summary
 import com.labteto.dshmobile.shared.resources.chat_context_title
@@ -546,12 +548,18 @@ private fun AssistantMessage(node: AssistantMessageNode, context: ChatNodeContex
 @Composable
 private fun MessageActionsRow(node: AssistantMessageNode, context: ChatNodeContext) {
     val copy = com.labteto.dshmobile.ui.components.rememberCopier()
+    val speaker = LocalSpeechSpeaker.current
     Row(
         horizontalArrangement = Arrangement.spacedBy(0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ActionIcon(DsIcons.ContentCopyFilled, stringResource(Res.string.chat_copy_message)) {
             copy(node.plainText)
+        }
+        speaker?.let { voice ->
+            ActionIcon(DsIcons.VolumeUp, stringResource(Res.string.chat_speak_message)) {
+                voice.speak(node.plainText)
+            }
         }
         context.onBranchFrom?.let { branch ->
             ActionIcon(DsIcons.CallSplit, stringResource(Res.string.chat_branch_message)) {

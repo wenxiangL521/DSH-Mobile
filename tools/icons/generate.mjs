@@ -64,6 +64,7 @@ const ICONS = [
   ['TextFields', 'Outlined.TextFields'],
   ['ThumbUp', 'Filled.ThumbUp'],
   ['ThumbDown', 'Filled.ThumbDown'],
+  ['VolumeUp', 'Filled.VolumeUp'],
   ['Description', 'Outlined.Description'],
   ['Undo', 'AutoMirrored.Outlined.Undo'],
   ['AlternateEmail', 'Outlined.AlternateEmail'],

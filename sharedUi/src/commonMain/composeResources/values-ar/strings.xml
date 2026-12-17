@@ -867,4 +867,5 @@
         <item quantity="many">سيستمر العمل خلال %1$s ثانية</item>
         <item quantity="other">سيستمر العمل خلال %1$s ثانية</item>
     </plurals>
+    <string name="chat_speak_message">قراءة الرسالة بصوت عالٍ</string>
 </resources>

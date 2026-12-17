@@ -46,4 +46,7 @@
     <string name="settings_section_work_steps">Этапы работы</string>
     <string name="settings_section_auto_translate">Автоперевод</string>
     <string name="settings_section_dictation">Диктовка</string>
+    <string name="settings_section_permissions">Разрешения и фон</string>
+    <string name="settings_section_diagnostics">Диагностика</string>
+    <string name="settings_section_help">Помощь и руководство</string>
 </resources>

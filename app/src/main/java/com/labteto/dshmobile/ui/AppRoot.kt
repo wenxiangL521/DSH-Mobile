@@ -54,6 +54,8 @@ import com.labteto.dshmobile.ui.adaptive.CaptionBarStyle
 import com.labteto.dshmobile.ui.adaptive.FormPane
 import com.labteto.dshmobile.ui.addons.LocalUiAddonsHost
 import com.labteto.dshmobile.ui.addons.rememberUiAddonsHost
+import com.labteto.dshmobile.ui.components.LocalSpeechSpeaker
+import com.labteto.dshmobile.ui.voice.rememberAndroidSpeechSpeaker
 import com.labteto.dshmobile.ui.screens.main.MainScreen
 import com.labteto.dshmobile.ui.screens.pair.PairScreen
 import com.labteto.dshmobile.ui.screens.settings.SettingsScreen
@@ -88,11 +90,13 @@ fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
     }
 
     val sessionStore = rememberProcessSessionStore()
+    val speechSpeaker = rememberAndroidSpeechSpeaker()
 
     CompositionLocalProvider(
         LocalSessionStore provides sessionStore,
         LocalAttachmentImage provides TranscriptAttachmentImage,
         LocalReasoningContent provides TranscriptReasoningContent,
+        LocalSpeechSpeaker provides speechSpeaker,
     ) {
         DshTheme(
             customization = customization,

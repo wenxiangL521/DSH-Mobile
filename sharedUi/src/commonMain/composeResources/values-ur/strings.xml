@@ -767,4 +767,5 @@
         <item quantity="one">%1$s سیکنڈ میں کام جاری ہوگا</item>
         <item quantity="other">%1$s سیکنڈ میں کام جاری ہوگا</item>
     </plurals>
+    <string name="chat_speak_message">پیغام بلند آواز میں پڑھیں</string>
 </resources>

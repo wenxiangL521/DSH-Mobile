@@ -742,4 +742,5 @@
     <plurals name="ux_b_countdown_seconds">
         <item quantity="other">%1$s 秒后继续工作</item>
     </plurals>
+    <string name="chat_speak_message">朗读消息</string>
 </resources>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search_hint">ค้นหาการตั้งค่า</string>
+    <string name="settings_search_empty">ไม่พบการตั้งค่าที่ตรงกัน</string>
+    <string name="settings_all_settings_title">การตั้งค่าทั้งหมด</string>
+    <string name="settings_permission_notifications">การแจ้งเตือน</string>
+    <string name="settings_permission_microphone">ไมโครโฟน</string>
+    <string name="settings_permission_background">การทำงานเบื้องหลัง</string>
+    <string name="settings_permission_termux">Termux</string>
+    <string name="settings_permission_allowed">อนุญาตแล้ว</string>
+    <string name="settings_permission_denied">ไม่อนุญาต</string>
+    <string name="settings_permission_unrestricted">ไม่จำกัด</string>
+    <string name="settings_permission_optimized">เพิ่มประสิทธิภาพแบตเตอรี่</string>
+    <string name="settings_permission_installed">ติดตั้งแล้ว</string>
+    <string name="settings_permission_not_installed">ยังไม่ได้ติดตั้ง</string>
+    <string name="settings_diagnostics_copy">คัดลอกการวินิจฉัย</string>
+    <string name="settings_diagnostics_copied">คัดลอกการวินิจฉัยแล้ว</string>
+    <string name="settings_diagnostics_android">เวอร์ชัน Android</string>
+    <string name="settings_help_intro">คำตอบสั้น ๆ เกี่ยวกับการเชื่อมต่อ โมเดล รันไทม์ และสิทธิ์</string>
+    <string name="settings_help_connect_desc">บนโทรศัพท์นี้ใช้ harness ที่มีในตัว LAN ค้นหา harness บน Wi-Fi เดียวกัน Relay จับคู่ผ่านอินเทอร์เน็ตด้วยคิวอาร์โค้ด</string>
+    <string name="settings_help_models_desc">เพิ่มผู้ให้บริการโมเดลและคีย์ API ได้ที่หน้่าโมเดล การเข้าสู่ระบบ DeepSeek และการตั้งค่า harness อยู่ในโมเดลและบัญชี</string>
+    <string name="settings_help_permissions_desc">ตรวจสอบสิทธิ์การแจ้งเตือน ไมโครโฟน และพื้นหลังได้ที่นี่ Termux เป็นตัวเลือกและใช้เฉพาะโหมด harness ภายนอก</string>
+    <string name="settings_notifications_approvals">แจ้งเมื่อต้องการการอนุมัติ</string>
+    <string name="settings_notifications_approvals_hint">คำสั่งหรือเครื่องมือที่รอการอนุมัติของคุณ</string>
+    <string name="settings_notifications_questions">แจ้งเมื่อมีคำถามรออยู่</string>
+    <string name="settings_notifications_questions_hint">คำถามที่เอเจนต์ถามระหว่างรอบ</string>
+</resources>

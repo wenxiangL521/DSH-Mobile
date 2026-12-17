@@ -817,4 +817,5 @@
         <item quantity="many">Продолжение через %1$s секунд</item>
         <item quantity="other">Продолжение через %1$s секунды</item>
     </plurals>
+    <string name="chat_speak_message">Прочитать сообщение вслух</string>
 </resources>

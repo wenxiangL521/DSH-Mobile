@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search_hint">सेटिंग खोजें</string>
+    <string name="settings_search_empty">कोई मेल खाती सेटिंग नहीं</string>
+    <string name="settings_all_settings_title">सभी सेटिंग्स</string>
+    <string name="settings_permission_notifications">सूचनाएँ</string>
+    <string name="settings_permission_microphone">माइक्रोफ़ोन</string>
+    <string name="settings_permission_background">पृष्ठभूमि में चलना</string>
+    <string name="settings_permission_termux">Termux</string>
+    <string name="settings_permission_allowed">अनुमत</string>
+    <string name="settings_permission_denied">अनुमत नहीं</string>
+    <string name="settings_permission_unrestricted">अप्रतिबंधित</string>
+    <string name="settings_permission_optimized">बैटरी अनुकूलित</string>
+    <string name="settings_permission_installed">इंस्टॉल है</string>
+    <string name="settings_permission_not_installed">इंस्टॉल नहीं है</string>
+    <string name="settings_diagnostics_copy">डायग्नोस्टिक्स कॉपी करें</string>
+    <string name="settings_diagnostics_copied">डायग्नोस्टिक्स कॉपी हो गए</string>
+    <string name="settings_diagnostics_android">Android संस्करण</string>
+    <string name="settings_help_intro">कनेक्ट, मॉडल, रनटाइम और अनुमतियों के लिए संक्षिप्त उत्तर।</string>
+    <string name="settings_help_connect_desc">इस फ़ोन पर बिल्ट-इन harness उपयोग होता है। LAN उसी Wi-Fi पर harness ढूँढता है। Relay QR कोड से इंटरनेट पर जोड़ता है।</string>
+    <string name="settings_help_models_desc">मॉडल पृष्ठ पर मॉडल प्रदाता और API कुंजियाँ जोड़ें। DeepSeek साइन-इन और harness सेटिंग मॉडल और खाता में हैं।</string>
+    <string name="settings_help_permissions_desc">यहाँ सूचना, माइक्रोफ़ोन और पृष्ठभूमि की अनुमतियाँ देखें। Termux वैकल्पिक है और केवल बाहरी harness मोड के लिए आवश्यक है।</string>
+    <string name="settings_notifications_approvals">स्वीकृति चाहिए तो सूचित करें</string>
+    <string name="settings_notifications_approvals_hint">आपकी स्वीकृति की प्रतीक्षा करता कमांड या टूल</string>
+    <string name="settings_notifications_questions">कोई प्रश्न प्रतीक्षा कर रहा हो तो सूचित करें</string>
+    <string name="settings_notifications_questions_hint">टर्न के दौरान एजेंट का पूछा प्रश्न</string>
+</resources>

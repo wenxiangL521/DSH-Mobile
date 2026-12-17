@@ -46,4 +46,7 @@
     <string name="settings_section_work_steps">خطوات العمل</string>
     <string name="settings_section_auto_translate">الترجمة التلقائية</string>
     <string name="settings_section_dictation">الإملاء</string>
+    <string name="settings_section_permissions">الأذونات والخلفية</string>
+    <string name="settings_section_diagnostics">التشخيص</string>
+    <string name="settings_section_help">المساعدة والدليل</string>
 </resources>

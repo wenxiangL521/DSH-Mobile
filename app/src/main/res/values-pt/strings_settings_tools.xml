@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search_hint">Pesquisar configurações</string>
+    <string name="settings_search_empty">Nenhuma configuração correspondente</string>
+    <string name="settings_all_settings_title">Todas as configurações</string>
+    <string name="settings_permission_notifications">Notificações</string>
+    <string name="settings_permission_microphone">Microfone</string>
+    <string name="settings_permission_background">Execução em segundo plano</string>
+    <string name="settings_permission_termux">Termux</string>
+    <string name="settings_permission_allowed">Permitido</string>
+    <string name="settings_permission_denied">Não permitido</string>
+    <string name="settings_permission_unrestricted">Sem restrições</string>
+    <string name="settings_permission_optimized">Otimizado para bateria</string>
+    <string name="settings_permission_installed">Instalado</string>
+    <string name="settings_permission_not_installed">Não instalado</string>
+    <string name="settings_diagnostics_copy">Copiar diagnóstico</string>
+    <string name="settings_diagnostics_copied">Diagnóstico copiado</string>
+    <string name="settings_diagnostics_android">Versão do Android</string>
+    <string name="settings_help_intro">Respostas rápidas sobre conexão, modelos, runtime e permissões.</string>
+    <string name="settings_help_connect_desc">Neste telefone usa o harness integrado. LAN encontra um harness no mesmo Wi-Fi. Relay emparelha pela internet com um QR code.</string>
+    <string name="settings_help_models_desc">Adicione provedores e chaves de API na página de modelos. O login DeepSeek e as configurações do harness ficam em Modelos e conta.</string>
+    <string name="settings_help_permissions_desc">Verifique aqui as permissões de notificações, microfone e segundo plano. O Termux é opcional e só é necessário no modo harness externo.</string>
+    <string name="settings_notifications_approvals">Avisar quando for necessária aprovação</string>
+    <string name="settings_notifications_approvals_hint">Um comando ou ferramenta aguardando sua aprovação</string>
+    <string name="settings_notifications_questions">Avisar quando houver uma pergunta aguardando</string>
+    <string name="settings_notifications_questions_hint">Uma pergunta feita pelo agente durante um turno</string>
+</resources>

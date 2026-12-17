@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search_hint">সেটিংস খুঁজুন</string>
+    <string name="settings_search_empty">মিলছে এমন কোনো সেটিং নেই</string>
+    <string name="settings_all_settings_title">সব সেটিংস</string>
+    <string name="settings_permission_notifications">বিজ্ঞপ্তি</string>
+    <string name="settings_permission_microphone">মাইক্রোফোন</string>
+    <string name="settings_permission_background">পটভূমিতে চলা</string>
+    <string name="settings_permission_termux">Termux</string>
+    <string name="settings_permission_allowed">অনুমোদিত</string>
+    <string name="settings_permission_denied">অনুমোদিত নয়</string>
+    <string name="settings_permission_unrestricted">অসীমিত</string>
+    <string name="settings_permission_optimized">ব্যাটারি অপ্টিমাইজড</string>
+    <string name="settings_permission_installed">ইনস্টল করা আছে</string>
+    <string name="settings_permission_not_installed">ইনস্টল করা নেই</string>
+    <string name="settings_diagnostics_copy">ডায়াগনস্টিকস কপি করুন</string>
+    <string name="settings_diagnostics_copied">ডায়াগনস্টিকস কপি হয়েছে</string>
+    <string name="settings_diagnostics_android">Android সংস্করণ</string>
+    <string name="settings_help_intro">সংযোগ, মডেল, রানটাইম ও অনুমতির সংক্ষিপ্ত উত্তর।</string>
+    <string name="settings_help_connect_desc">এই ফোনে বিল্ট-ইন harness ব্যবহার করে। LAN একই Wi-Fi-তে harness খুঁজে পায়। Relay QR কোড দিয়ে ইন্টারনেটের মাধ্যমে জোড়া লাগে।</string>
+    <string name="settings_help_models_desc">মডেল পেজে মডেল প্রদানকারী ও API কী যোগ করুন। DeepSeek সাইন-ইন ও harness সেটিংস মডেল ও অ্যাকাউন্টে আছে।</string>
+    <string name="settings_help_permissions_desc">এখানে বিজ্ঞপ্তি, মাইক্রোফোন ও পটভূমির অনুমতি দেখুন। Termux ঐচ্ছিক এবং শুধু বাহ্যিক harness মোডের জন্য দরকার।</string>
+    <string name="settings_notifications_approvals">অনুমোদন দরকার হলে জানান</string>
+    <string name="settings_notifications_approvals_hint">আপনার অনুমোদনের অপেক্ষায় থাকা কমান্ড বা টুল</string>
+    <string name="settings_notifications_questions">প্রশ্ন অপেক্ষা করলে জানান</string>
+    <string name="settings_notifications_questions_hint">একটি টার্নের সময় এজেন্টের করা প্রশ্ন</string>
+</resources>

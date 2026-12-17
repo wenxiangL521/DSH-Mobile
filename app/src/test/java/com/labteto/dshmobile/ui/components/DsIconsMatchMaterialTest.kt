@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.outlined.AlternateEmail
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Description
@@ -98,6 +99,7 @@ class DsIconsMatchMaterialTest {
         Triple("TextFields", DsIcons.TextFields, Icons.Outlined.TextFields),
         Triple("ThumbUp", DsIcons.ThumbUp, Icons.Filled.ThumbUp),
         Triple("ThumbDown", DsIcons.ThumbDown, Icons.Filled.ThumbDown),
+        Triple("VolumeUp", DsIcons.VolumeUp, Icons.Filled.VolumeUp),
         Triple("Description", DsIcons.Description, Icons.Outlined.Description),
         Triple("Undo", DsIcons.Undo, Icons.AutoMirrored.Outlined.Undo),
         Triple("AlternateEmail", DsIcons.AlternateEmail, Icons.Outlined.AlternateEmail),

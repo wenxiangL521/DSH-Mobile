@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search_hint">搜索设置</string>
+    <string name="settings_search_empty">没有匹配的设置</string>
+    <string name="settings_all_settings_title">全部设置</string>
+    <string name="settings_permission_notifications">通知权限</string>
+    <string name="settings_permission_microphone">麦克风权限</string>
+    <string name="settings_permission_background">后台运行</string>
+    <string name="settings_permission_termux">Termux</string>
+    <string name="settings_permission_allowed">已允许</string>
+    <string name="settings_permission_denied">未允许</string>
+    <string name="settings_permission_unrestricted">不受限制</string>
+    <string name="settings_permission_optimized">受电池优化限制</string>
+    <string name="settings_permission_installed">已安装</string>
+    <string name="settings_permission_not_installed">未安装</string>
+    <string name="settings_diagnostics_copy">复制诊断信息</string>
+    <string name="settings_diagnostics_copied">诊断信息已复制</string>
+    <string name="settings_diagnostics_android">Android 版本</string>
+    <string name="settings_help_intro">连接、模型、运行环境与权限的快速说明。</string>
+    <string name="settings_help_connect_desc">本机模式连接内置 harness。局域网模式查找同一 Wi-Fi 下的 harness。中继模式通过二维码经互联网配对。</string>
+    <string name="settings_help_models_desc">在「模型与账号」页添加模型渠道和 API Key。DeepSeek 登录和 Harness 设置也在「模型与账号」里。</string>
+    <string name="settings_help_permissions_desc">在这里检查通知、麦克风和后台运行权限。Termux 是可选的，只在外置 harness 模式下需要。</string>
+    <string name="settings_notifications_approvals">需要授权时通知</string>
+    <string name="settings_notifications_approvals_hint">等待你批准的命令或工具</string>
+    <string name="settings_notifications_questions">等待回答提问时通知</string>
+    <string name="settings_notifications_questions_hint">智能体在回合中提出的问题</string>
+</resources>

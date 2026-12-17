@@ -46,4 +46,7 @@
     <string name="settings_section_work_steps">কাজের ধাপ</string>
     <string name="settings_section_auto_translate">স্বয়ংক্রিয় অনুবাদ</string>
     <string name="settings_section_dictation">ডিকটেশন</string>
+    <string name="settings_section_permissions">অনুমতি ও পটভূমি</string>
+    <string name="settings_section_diagnostics">ডায়াগনস্টিকস</string>
+    <string name="settings_section_help">সহায়তা ও নির্দেশিকা</string>
 </resources>

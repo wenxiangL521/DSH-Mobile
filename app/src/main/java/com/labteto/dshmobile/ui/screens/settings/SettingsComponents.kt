@@ -61,11 +61,15 @@ import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -100,6 +104,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.labteto.dshmobile.R
 
 /**
  * Settings components modelled on AviumUI SmartSidebar's M3 Expressive settings:
@@ -261,6 +266,42 @@ private fun SettingsBadge(text: String, modifier: Modifier = Modifier) {
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+/** M3E rounded search field on the Settings home page. */
+@Composable
+internal fun SettingsSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = modifier.fillMaxWidth().testTag("settings-search"),
+        singleLine = true,
+        shape = RoundedCornerShape(22.dp),
+        placeholder = {
+            Text(stringResource(R.string.settings_search_hint), style = MaterialTheme.typography.bodyLarge)
+        },
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        trailingIcon = if (query.isNotEmpty()) {
+            {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(Icons.Filled.Close, contentDescription = null)
+                }
+            }
+        } else {
+            null
+        },
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = scheme.surfaceBright,
+            unfocusedContainerColor = scheme.surfaceBright,
+            focusedBorderColor = scheme.primary,
+            unfocusedBorderColor = scheme.outlineVariant.copy(alpha = 0.55f),
+        ),
+    )
 }
 
 /** One category row inside a SmartSidebar-style connected card group. */

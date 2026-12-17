@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search_hint">Поиск настроек</string>
+    <string name="settings_search_empty">Подходящих настроек нет</string>
+    <string name="settings_all_settings_title">Все настройки</string>
+    <string name="settings_permission_notifications">Уведомления</string>
+    <string name="settings_permission_microphone">Микрофон</string>
+    <string name="settings_permission_background">Работа в фоне</string>
+    <string name="settings_permission_termux">Termux</string>
+    <string name="settings_permission_allowed">Разрешено</string>
+    <string name="settings_permission_denied">Не разрешено</string>
+    <string name="settings_permission_unrestricted">Без ограничений</string>
+    <string name="settings_permission_optimized">Оптимизация батареи</string>
+    <string name="settings_permission_installed">Установлено</string>
+    <string name="settings_permission_not_installed">Не установлено</string>
+    <string name="settings_diagnostics_copy">Скопировать диагностику</string>
+    <string name="settings_diagnostics_copied">Диагностика скопирована</string>
+    <string name="settings_diagnostics_android">Версия Android</string>
+    <string name="settings_help_intro">Короткие ответы о подключении, моделях, среде и разрешениях.</string>
+    <string name="settings_help_connect_desc">На этом телефоне используется встроенный harness. LAN находит harness в той же Wi-Fi. Relay сопрягается через интернет по QR-коду.</string>
+    <string name="settings_help_models_desc">Добавьте провайдеров и API-ключи на странице моделей. Вход DeepSeek и настройки harness находятся в разделе Модели и аккаунт.</string>
+    <string name="settings_help_permissions_desc">Здесь проверяются разрешения на уведомления, микрофон и фон. Termux необязателен и нужен только для внешнего режима harness.</string>
+    <string name="settings_notifications_approvals">Уведомлять, когда нужно одобрение</string>
+    <string name="settings_notifications_approvals_hint">Команда или инструмент ожидают вашего одобрения</string>
+    <string name="settings_notifications_questions">Уведомлять, когда ждёт вопрос</string>
+    <string name="settings_notifications_questions_hint">Вопрос, который агент задаёт во время хода</string>
+</resources>

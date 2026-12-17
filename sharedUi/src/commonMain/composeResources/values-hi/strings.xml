@@ -767,4 +767,5 @@
         <item quantity="one">%1$s सेकंड में काम जारी होगा</item>
         <item quantity="other">%1$s सेकंड में काम जारी होगा</item>
     </plurals>
+    <string name="chat_speak_message">संदेश ज़ोर से पढ़ें</string>
 </resources>

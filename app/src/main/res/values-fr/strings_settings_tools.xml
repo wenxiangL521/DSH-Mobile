@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search_hint">Rechercher dans les paramètres</string>
+    <string name="settings_search_empty">Aucun paramètre correspondant</string>
+    <string name="settings_all_settings_title">Tous les paramètres</string>
+    <string name="settings_permission_notifications">Notifications</string>
+    <string name="settings_permission_microphone">Microphone</string>
+    <string name="settings_permission_background">Exécution en arrière-plan</string>
+    <string name="settings_permission_termux">Termux</string>
+    <string name="settings_permission_allowed">Autorisé</string>
+    <string name="settings_permission_denied">Non autorisé</string>
+    <string name="settings_permission_unrestricted">Sans restriction</string>
+    <string name="settings_permission_optimized">Optimisé pour la batterie</string>
+    <string name="settings_permission_installed">Installé</string>
+    <string name="settings_permission_not_installed">Non installé</string>
+    <string name="settings_diagnostics_copy">Copier le diagnostic</string>
+    <string name="settings_diagnostics_copied">Diagnostic copié</string>
+    <string name="settings_diagnostics_android">Version Android</string>
+    <string name="settings_help_intro">Réponses rapides pour la connexion, les modèles, l environnement et les autorisations.</string>
+    <string name="settings_help_connect_desc">Sur ce téléphone utilise le harness intégré. LAN trouve un harness sur le même Wi-Fi. Relay s associe par internet avec un QR code.</string>
+    <string name="settings_help_models_desc">Ajoutez des fournisseurs et clés API sur la page Modèles. La connexion DeepSeek et les réglages du harness sont dans Modèles et compte.</string>
+    <string name="settings_help_permissions_desc">Vérifiez ici les autorisations de notifications, microphone et arrière-plan. Termux est facultatif et ne sert qu au mode harness externe.</string>
+    <string name="settings_notifications_approvals">Avertir quand une approbation est requise</string>
+    <string name="settings_notifications_approvals_hint">Une commande ou un outil en attente de votre approbation</string>
+    <string name="settings_notifications_questions">Avertir quand une question attend</string>
+    <string name="settings_notifications_questions_hint">Une question posée par l agent pendant un tour</string>
+</resources>

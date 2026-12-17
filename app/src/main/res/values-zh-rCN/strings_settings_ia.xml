@@ -46,4 +46,7 @@
     <string name="settings_section_work_steps">工作步骤</string>
     <string name="settings_section_auto_translate">自动翻译</string>
     <string name="settings_section_dictation">听写</string>
+    <string name="settings_section_permissions">权限与后台</string>
+    <string name="settings_section_diagnostics">诊断</string>
+    <string name="settings_section_help">帮助与指南</string>
 </resources>

@@ -767,4 +767,5 @@
         <item quantity="one">Continuing in %1$s second</item>
         <item quantity="other">Continuing in %1$s seconds</item>
     </plurals>
+    <string name="chat_speak_message">Read message aloud</string>
 </resources>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search_hint">ابحث في الإعدادات</string>
+    <string name="settings_search_empty">لا توجد إعدادات مطابقة</string>
+    <string name="settings_all_settings_title">كل الإعدادات</string>
+    <string name="settings_permission_notifications">الإشعارات</string>
+    <string name="settings_permission_microphone">الميكروفون</string>
+    <string name="settings_permission_background">العمل في الخلفية</string>
+    <string name="settings_permission_termux">Termux</string>
+    <string name="settings_permission_allowed">مسموح</string>
+    <string name="settings_permission_denied">غير مسموح</string>
+    <string name="settings_permission_unrestricted">غير مقيّد</string>
+    <string name="settings_permission_optimized">محسّن للبطارية</string>
+    <string name="settings_permission_installed">مثبت</string>
+    <string name="settings_permission_not_installed">غير مثبت</string>
+    <string name="settings_diagnostics_copy">نسخ التشخيص</string>
+    <string name="settings_diagnostics_copied">تم نسخ التشخيص</string>
+    <string name="settings_diagnostics_android">إصدار Android</string>
+    <string name="settings_help_intro">إجابات سريعة للاتصال والنماذج وبيئة التشغيل والأذونات.</string>
+    <string name="settings_help_connect_desc">على هذا الهاتف يستخدم harness المدمج. LAN يجد harness على نفس شبكة Wi-Fi. Relay يقترن عبر الإنترنت برمز QR.</string>
+    <string name="settings_help_models_desc">أضف مزوّدي النماذج ومفاتيح API في صفحة النماذج. تسجيل دخول DeepSeek وإعدادات harness تحت النماذج والحساب.</string>
+    <string name="settings_help_permissions_desc">تحقق من أذونات الإشعارات والميكروفون والخلفية هنا. Termux اختياري ويلزم فقط لوضع harness الخارجي.</string>
+    <string name="settings_notifications_approvals">أبلغني عند الحاجة إلى موافقة</string>
+    <string name="settings_notifications_approvals_hint">أمر أو أداة بانتظار موافقتك</string>
+    <string name="settings_notifications_questions">أبلغني عند وجود سؤال بانتظارك</string>
+    <string name="settings_notifications_questions_hint">سؤال يطرحه الوكيل أثناء دورة</string>
+</resources>

@@ -46,4 +46,7 @@
     <string name="settings_section_work_steps">Pasos de trabajo</string>
     <string name="settings_section_auto_translate">Traducción automática</string>
     <string name="settings_section_dictation">Dictado</string>
+    <string name="settings_section_permissions">Permisos y segundo plano</string>
+    <string name="settings_section_diagnostics">Diagnóstico</string>
+    <string name="settings_section_help">Ayuda y guía</string>
 </resources>

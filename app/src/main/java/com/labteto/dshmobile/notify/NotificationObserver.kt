@@ -173,7 +173,7 @@ class NotificationObserver @Inject constructor(
                 )
             }
             is CompletionEvent.ReviewRequested -> {
-                if (!settings.notifyNeedsAction) return
+                if (!settings.notifyApprovals) return
                 // A command from the built-in harness's "Ask before commands": the question and the
                 // command itself, so the person knows what waits before opening the app.
                 val prompt = com.labteto.dshmobile.core.permission.approvalPromptOf(event.toolName, event.reason)
@@ -189,7 +189,7 @@ class NotificationObserver @Inject constructor(
                 )
             }
             is CompletionEvent.QuestionRequested -> {
-                if (!settings.notifyNeedsAction) return
+                if (!settings.notifyQuestions) return
                 Spec(
                     channel = DshNotifications.CHANNEL_ACTION,
                     title = context.getString(R.string.notif_question, event.firstQuestion.orEmpty()),

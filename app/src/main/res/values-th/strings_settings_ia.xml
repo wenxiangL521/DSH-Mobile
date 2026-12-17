@@ -46,4 +46,7 @@
     <string name="settings_section_work_steps">ขั้นตอนการทำงาน</string>
     <string name="settings_section_auto_translate">แปลอัตโนมัติ</string>
     <string name="settings_section_dictation">การป้อนคำพูด</string>
+    <string name="settings_section_permissions">สิทธิ์และพื้นหลัง</string>
+    <string name="settings_section_diagnostics">การวินิจฉัย</string>
+    <string name="settings_section_help">ความช่วยเหลือและคู่มือ</string>
 </resources>

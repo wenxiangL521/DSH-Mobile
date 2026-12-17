@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search_hint">ترتیبات تلاش کریں</string>
+    <string name="settings_search_empty">کوئی مماثل ترتیب نہیں</string>
+    <string name="settings_all_settings_title">تمام ترتیبات</string>
+    <string name="settings_permission_notifications">اطلاعات</string>
+    <string name="settings_permission_microphone">مائیکروفون</string>
+    <string name="settings_permission_background">پس منظر میں چلنا</string>
+    <string name="settings_permission_termux">Termux</string>
+    <string name="settings_permission_allowed">اجازت ہے</string>
+    <string name="settings_permission_denied">اجازت نہیں</string>
+    <string name="settings_permission_unrestricted">بغیر پابندی</string>
+    <string name="settings_permission_optimized">بیٹری کے لیے بہتر</string>
+    <string name="settings_permission_installed">انسٹال ہے</string>
+    <string name="settings_permission_not_installed">انسٹال نہیں</string>
+    <string name="settings_diagnostics_copy">تشخیص کاپی کریں</string>
+    <string name="settings_diagnostics_copied">تشخیص کاپی ہو گئی</string>
+    <string name="settings_diagnostics_android">Android ورژن</string>
+    <string name="settings_help_intro">کنکشن، ماڈلز، رن ٹائم اور اجازتوں کے مختصر جوابات۔</string>
+    <string name="settings_help_connect_desc">اس فون پر بلٹ ان harness استعمال ہوتا ہے۔ LAN اسی Wi-Fi پر harness تلاش کرتا ہے۔ Relay کیو آر کوڈ سے انٹرنیٹ پر جوڑتا ہے۔</string>
+    <string name="settings_help_models_desc">ماڈلز صفحے پر ماڈل فراہم کنندگان اور API کیز شامل کریں۔ DeepSeek سائن ان اور harness ترتیبات ماڈلز اور اکاؤنٹ میں ہیں۔</string>
+    <string name="settings_help_permissions_desc">یہاں اطلاعات، مائیکروفون اور پس منظر کی اجازتیں دیکھیں۔ Termux اختیاری ہے اور صرف بیرونی harness موڈ کے لیے ضروری ہے۔</string>
+    <string name="settings_notifications_approvals">منظوری درکار ہو تو اطلاع دیں</string>
+    <string name="settings_notifications_approvals_hint">ایک کمانڈ یا ٹول آپ کی منظوری کا منتظر</string>
+    <string name="settings_notifications_questions">سوال منتظر ہو تو اطلاع دیں</string>
+    <string name="settings_notifications_questions_hint">ایک ٹرن کے دوران ایجنٹ کا پوچھا سوال</string>
+</resources>

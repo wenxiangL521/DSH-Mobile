@@ -42,6 +42,8 @@ class HostsStore @Inject constructor(
         val NOTIFY_TURN = booleanPreferencesKey("notify_turn")
         val NOTIFY_GOAL = booleanPreferencesKey("notify_goal")
         val NOTIFY_ACTION = booleanPreferencesKey("notify_action")
+        val NOTIFY_APPROVALS = booleanPreferencesKey("notify_approvals")
+        val NOTIFY_QUESTIONS = booleanPreferencesKey("notify_questions")
         val THEME = stringPreferencesKey("theme")
         val THEME_ACCENT = stringPreferencesKey("theme_accent")
         val THEME_CUSTOM_ACCENT = stringPreferencesKey("theme_custom_accent")
@@ -95,7 +97,8 @@ class HostsStore @Inject constructor(
             keepConnectedInBackground = prefs[Keys.BACKGROUND] ?: false,
             notifyTurnComplete = prefs[Keys.NOTIFY_TURN] ?: true,
             notifyGoal = prefs[Keys.NOTIFY_GOAL] ?: true,
-            notifyNeedsAction = prefs[Keys.NOTIFY_ACTION] ?: true,
+            notifyApprovals = prefs[Keys.NOTIFY_APPROVALS] ?: (prefs[Keys.NOTIFY_ACTION] ?: true),
+            notifyQuestions = prefs[Keys.NOTIFY_QUESTIONS] ?: (prefs[Keys.NOTIFY_ACTION] ?: true),
             themePreference = prefs[Keys.THEME] ?: "system",
             themeAccent = prefs[Keys.THEME_ACCENT] ?: "ink",
             themeCustomAccent = prefs[Keys.THEME_CUSTOM_ACCENT],
@@ -310,7 +313,8 @@ class HostsStore @Inject constructor(
             prefs[Keys.BACKGROUND] = next.keepConnectedInBackground
             prefs[Keys.NOTIFY_TURN] = next.notifyTurnComplete
             prefs[Keys.NOTIFY_GOAL] = next.notifyGoal
-            prefs[Keys.NOTIFY_ACTION] = next.notifyNeedsAction
+            prefs[Keys.NOTIFY_APPROVALS] = next.notifyApprovals
+            prefs[Keys.NOTIFY_QUESTIONS] = next.notifyQuestions
             prefs[Keys.THEME] = next.themePreference
             prefs[Keys.THEME_ACCENT] = next.themeAccent
             next.themeCustomAccent?.let { prefs[Keys.THEME_CUSTOM_ACCENT] = it } ?: prefs.remove(Keys.THEME_CUSTOM_ACCENT)

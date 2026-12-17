@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_search_empty">No matching settings</string>
+    <string name="settings_all_settings_title">All settings</string>
+    <string name="settings_permission_notifications">Notifications</string>
+    <string name="settings_permission_microphone">Microphone</string>
+    <string name="settings_permission_background">Background running</string>
+    <string name="settings_permission_termux">Termux</string>
+    <string name="settings_permission_allowed">Allowed</string>
+    <string name="settings_permission_denied">Not allowed</string>
+    <string name="settings_permission_unrestricted">Unrestricted</string>
+    <string name="settings_permission_optimized">Battery optimized</string>
+    <string name="settings_permission_installed">Installed</string>
+    <string name="settings_permission_not_installed">Not installed</string>
+    <string name="settings_diagnostics_copy">Copy diagnostics</string>
+    <string name="settings_diagnostics_copied">Diagnostics copied</string>
+    <string name="settings_diagnostics_android">Android version</string>
+    <string name="settings_help_intro">Quick answers for connecting, models, runtime and permissions.</string>
+    <string name="settings_help_connect_desc">On this phone uses the built-in harness. LAN finds a harness on the same Wi-Fi. Relay pairs over the internet with a QR code.</string>
+    <string name="settings_help_models_desc">Add model providers and API keys on the Models page. DeepSeek sign-in and harness settings live under Models and account.</string>
+    <string name="settings_help_permissions_desc">Check notification, microphone and background permissions here. Termux is optional and only needed for the external harness mode.</string>
+    <string name="settings_notifications_approvals">Notify when approval is needed</string>
+    <string name="settings_notifications_approvals_hint">A command or tool waiting for your approval</string>
+    <string name="settings_notifications_questions">Notify when a question is waiting</string>
+    <string name="settings_notifications_questions_hint">A question the agent asks during a turn</string>
+</resources>

@@ -70,6 +70,7 @@ class SettingsCategoryTest {
             SettingsCategory.General to listOf(
                 SettingsSection.Language,
                 SettingsSection.ChatDisplay,
+                SettingsSection.Permissions,
             ),
             SettingsCategory.ModelsAccount to listOf(
                 SettingsSection.ModelsApiKeys,
@@ -98,6 +99,8 @@ class SettingsCategoryTest {
             ),
             SettingsCategory.AboutSupport to listOf(
                 SettingsSection.AboutVersion,
+                SettingsSection.Diagnostics,
+                SettingsSection.Help,
                 SettingsSection.Support,
             ),
         )
@@ -235,12 +238,12 @@ class SettingsCategoryTest {
             .toSet()
 
     @Test
-    fun `all 32 persisted app settings fields have one owner`() {
+    fun `all 33 persisted app settings fields have one owner`() {
         val fields = persistedFields
-        assertEquals(32, fields.size)
+        assertEquals(33, fields.size)
         val names = AppSettingsFieldCategory.assignments.map { it.first }
-        assertEquals(32, names.size)
-        assertEquals(32, names.toSet().size)
+        assertEquals(33, names.size)
+        assertEquals(33, names.toSet().size)
         assertEquals(fields, names.toSet())
         assertEquals(fields, AppSettingsFieldCategory.byField.keys)
         fields.forEach { field ->
@@ -263,7 +266,8 @@ class SettingsCategoryTest {
             "keepConnectedInBackground" to SettingsCategory.Notifications,
             "notifyTurnComplete" to SettingsCategory.Notifications,
             "notifyGoal" to SettingsCategory.Notifications,
-            "notifyNeedsAction" to SettingsCategory.Notifications,
+            "notifyApprovals" to SettingsCategory.Notifications,
+            "notifyQuestions" to SettingsCategory.Notifications,
             "connectMode" to SettingsCategory.ConnectionHosts,
             "themePreference" to SettingsCategory.Appearance,
             "themeAccent" to SettingsCategory.Appearance,
@@ -287,7 +291,7 @@ class SettingsCategoryTest {
             "dictationNoticeSeen" to SettingsCategory.Voice,
             "balanceCurrency" to SettingsCategory.ModelsAccount,
         )
-        assertEquals(32, expected.size)
+        assertEquals(33, expected.size)
         assertEquals(expected, AppSettingsFieldCategory.byField)
         expected.forEach { (field, category) ->
             assertEquals(field, category, AppSettingsFieldCategory.categoryOf(field))

@@ -792,4 +792,5 @@
         <item quantity="other">Continuará en %1$s segundos</item>
         <item quantity="many">Continuará en %1$s segundos</item>
     </plurals>
+    <string name="chat_speak_message">Leer mensaje en voz alta</string>
 </resources>

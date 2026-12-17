@@ -46,4 +46,7 @@
     <string name="settings_section_work_steps">کام کے مراحل</string>
     <string name="settings_section_auto_translate">خودکار ترجمہ</string>
     <string name="settings_section_dictation">ڈکٹیشن</string>
+    <string name="settings_section_permissions">اجازتیں اور پس منظر</string>
+    <string name="settings_section_diagnostics">تشخیص</string>
+    <string name="settings_section_help">مدد اور رہنمائی</string>
 </resources>

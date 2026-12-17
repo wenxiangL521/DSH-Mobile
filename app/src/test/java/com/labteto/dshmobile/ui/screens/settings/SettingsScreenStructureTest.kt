@@ -95,7 +95,8 @@ class SettingsScreenStructureTest {
         assertTrue(components.contains("MaterialTheme.motionScheme.fastSpatialSpec"))
         assertTrue(components.contains("SettingsCategoryRow("))
         assertTrue(screen.contains("SettingsScaffold("))
-        assertTrue(screen.contains("openCategory.sections.forEach"))
+        assertTrue(screen.contains("openCategory.sections.filter(isSectionVisible)"))
+        assertTrue(screen.contains("visibleSections.forEach"))
         assertTrue(screen.contains("SettingsScaffold(") && screen.contains("hapticsOpen"))
         val theme = repositoryFile("sharedUi/src/commonMain/kotlin/com/labteto/dshmobile/ui/theme/Theme.kt").readText()
         // Standard M3E theme: default light/dark baseline colours (no custom palette) plus
@@ -104,7 +105,8 @@ class SettingsScreenStructureTest {
         assertTrue(theme.contains("darkColorScheme()"))
         assertFalse(theme.contains("appLightColorScheme"))
         assertTrue(theme.contains("MotionScheme.expressive()"))
-        assertTrue(screen.contains("openCategory.sections.forEach"))
+        assertTrue(screen.contains("openCategory.sections.filter(isSectionVisible)"))
+        assertTrue(screen.contains("visibleSections.forEach"))
         assertTrue(screen.contains("when (section)"))
         SettingsSection.entries.forEach { section ->
             assertTrue("no renderer branch for ${section.key}", screen.contains("SettingsSection.${section.name} ->"))
@@ -150,7 +152,8 @@ class SettingsScreenStructureTest {
             "keepConnectedInBackground = !it.keepConnectedInBackground",
             "notifyTurnComplete = !it.notifyTurnComplete",
             "notifyGoal = !it.notifyGoal",
-            "notifyNeedsAction = !it.notifyNeedsAction",
+            "notifyApprovals = !it.notifyApprovals",
+            "notifyQuestions = !it.notifyQuestions",
             "followStreamingReply = !it.followStreamingReply",
             "hapticsEnabled = !it.hapticsEnabled",
             "showUiAddons = on",

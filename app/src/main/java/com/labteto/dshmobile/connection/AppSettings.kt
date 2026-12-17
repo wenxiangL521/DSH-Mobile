@@ -26,7 +26,10 @@ data class AppSettings(
     val keepConnectedInBackground: Boolean = false,
     val notifyTurnComplete: Boolean = true,
     val notifyGoal: Boolean = true,
-    val notifyNeedsAction: Boolean = true,
+    /** A tool or command waiting for approval. Legacy `notify_action` migrates into this and [notifyQuestions]. */
+    val notifyApprovals: Boolean = true,
+    /** A question the agent asked during a turn. */
+    val notifyQuestions: Boolean = true,
     /**
      * Which way the user chose to reach a harness: `loopback`, `lan` or `relay`.
      *

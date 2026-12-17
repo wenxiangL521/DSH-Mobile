@@ -24,6 +24,7 @@ enum class SettingsSection(
     Haptics("haptics", R.string.settings_section_haptics),
     Language("language", R.string.settings_section_language),
     ChatDisplay("chat_display", R.string.settings_section_chat_display),
+    Permissions("permissions", R.string.settings_section_permissions),
     WorkSteps("work_steps", R.string.settings_section_work_steps),
     ModelsApiKeys("models_api_keys", R.string.settings_section_models_api_keys),
     DeepSeekAccount("deepseek_account", R.string.settings_section_deepseek_account),
@@ -40,6 +41,8 @@ enum class SettingsSection(
     SessionData("session_data", R.string.settings_section_session_data),
     AppUpdates("app_updates", R.string.settings_section_app_updates),
     AboutVersion("about_version", R.string.settings_section_about_version),
+    Diagnostics("diagnostics", R.string.settings_section_diagnostics),
+    Help("help", R.string.settings_section_help),
     Support("support", R.string.settings_section_support);
 
     companion object {
@@ -89,6 +92,7 @@ enum class SettingsCategory(
         sections = listOf(
             SettingsSection.Language,
             SettingsSection.ChatDisplay,
+            SettingsSection.Permissions,
         ),
     ),
     ModelsAccount(
@@ -141,6 +145,8 @@ enum class SettingsCategory(
         titleRes = R.string.settings_category_about_support,
         sections = listOf(
             SettingsSection.AboutVersion,
+            SettingsSection.Diagnostics,
+            SettingsSection.Help,
             SettingsSection.Support,
         ),
     );
@@ -208,7 +214,7 @@ fun legacyEntryOf(key: String?): LegacySettingsEntry? {
 }
 
 /**
- * Which Settings category owns each persisted AppSettings field. All 32 fields have exactly one
+ * Which Settings category owns each persisted AppSettings field. All 33 fields have exactly one
  * owner; the assignments list preserves the order of the data class and the test checks it
  * against the class's declared fields.
  */
@@ -223,7 +229,8 @@ object AppSettingsFieldCategory {
         "keepConnectedInBackground" to SettingsCategory.Notifications,
         "notifyTurnComplete" to SettingsCategory.Notifications,
         "notifyGoal" to SettingsCategory.Notifications,
-        "notifyNeedsAction" to SettingsCategory.Notifications,
+        "notifyApprovals" to SettingsCategory.Notifications,
+        "notifyQuestions" to SettingsCategory.Notifications,
         "connectMode" to SettingsCategory.ConnectionHosts,
         "themePreference" to SettingsCategory.Appearance,
         "themeAccent" to SettingsCategory.Appearance,

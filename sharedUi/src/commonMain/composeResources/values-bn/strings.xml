@@ -767,4 +767,5 @@
         <item quantity="one">%1$s সেকেন্ড পরে কাজ চলবে</item>
         <item quantity="other">%1$s সেকেন্ড পরে কাজ চলবে</item>
     </plurals>
+    <string name="chat_speak_message">বার্তা জোরে পড়ুন</string>
 </resources>

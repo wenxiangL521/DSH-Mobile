@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -151,6 +152,9 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
     var openCategoryKey by rememberSaveable { mutableStateOf<String?>(null) }
     val openCategory = openCategoryKey?.let { key -> SETTINGS_CATEGORIES.firstOrNull { it.key == key } }
     var hapticsOpen by rememberSaveable { mutableStateOf(false) }
+    var allSettingsOpen by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var focusSectionKey by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmForget by remember { mutableStateOf(false) }
     var confirmClearSessions by remember { mutableStateOf(false) }
 
@@ -171,15 +175,33 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
         SettingsCategory.Appearance to themeLabel,
         SettingsCategory.AboutSupport to BuildConfig.VERSION_NAME,
     )
+    val isSectionVisible: (SettingsSection) -> Boolean = { section ->
+        when (section) {
+            SettingsSection.HarnessSettings ->
+                connectionState.phase == ConnectionPhase.CONNECTED &&
+                    (harnessSettingsAvailable != false || accountAvailable != false)
+            SettingsSection.ModelsApiKeys -> connectionState.phase == ConnectionPhase.CONNECTED
+            SettingsSection.DeepSeekAccount, SettingsSection.Projects, SettingsSection.Desktop -> false
+            SettingsSection.PluginsMarket -> pluginManagementAvailable != false || plugins != null
+            SettingsSection.Addons -> uiAddonsAvailable == true
+            SettingsSection.Automations -> automationAvailable != false
+            SettingsSection.BuiltInRuntime, SettingsSection.AppUpdates -> !Distribution.isPlay
+            SettingsSection.Termux -> viewModel.termuxInstalled
+            else -> true
+        }
+    }
     BackHandler {
         when {
+            allSettingsOpen -> allSettingsOpen = false
             archivedOpen -> archivedOpen = false
             hapticsOpen -> hapticsOpen = false
-            openCategory != null -> openCategoryKey = null
+            openCategory != null -> {
+                focusSectionKey = null
+                openCategoryKey = null
+            }
             else -> onClose()
         }
     }
-
     val onForgetHosts: () -> Unit = {
         // Nothing remembered means nothing to lose, so no question to ask.
         if (rememberedHosts > 0) {
@@ -229,31 +251,70 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
             }
         }
 
-        openCategory != null -> SettingsScaffold(
-            title = stringResource(openCategory.titleRes),
-            onBack = { openCategoryKey = null },
+        allSettingsOpen -> SettingsScaffold(
+            title = stringResource(R.string.settings_all_settings_title),
+            onBack = { allSettingsOpen = false },
             snackbarHostState = snackbarHostState,
         ) { padding ->
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                openCategory.sections.forEach { section ->
-                    val visible = when (section) {
-                        SettingsSection.HarnessSettings ->
-                            connectionState.phase == ConnectionPhase.CONNECTED &&
-                                (harnessSettingsAvailable != false || accountAvailable != false)
-                        SettingsSection.ModelsApiKeys -> connectionState.phase == ConnectionPhase.CONNECTED
-                        SettingsSection.DeepSeekAccount, SettingsSection.Projects, SettingsSection.Desktop -> false
-                        SettingsSection.PluginsMarket -> pluginManagementAvailable != false || plugins != null
-                        SettingsSection.Addons -> uiAddonsAvailable == true
-                        SettingsSection.Automations -> automationAvailable != false
-                        SettingsSection.BuiltInRuntime, SettingsSection.AppUpdates -> !Distribution.isPlay
-                        SettingsSection.Termux -> viewModel.termuxInstalled
-                        else -> true
+                SETTINGS_CATEGORIES.forEach { category ->
+                    val visibleSections = category.sections.filter(isSectionVisible)
+                    if (visibleSections.isNotEmpty()) {
+                        item(key = "all-${category.key}") {
+                            Column(Modifier.fillMaxWidth()) {
+                                SettingsSectionHeader(category.titleRes)
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    visibleSections.forEachIndexed { index, section ->
+                                        SettingsActionRow(
+                                            title = stringResource(section.titleRes),
+                                            supporting = stringResource(category.titleRes),
+                                            onClick = {
+                                                allSettingsOpen = false
+                                                searchQuery = ""
+                                                focusSectionKey = section.key
+                                                openCategoryKey = category.key
+                                            },
+                                            testTag = "settings-all-${section.key}",
+                                            position = settingsCardPosition(index, visibleSections.size),
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
-                    if (visible) {
+                }
+                item(key = "settings-bottom-spacer") { Spacer(Modifier.height(16.dp)) }
+            }
+        }
+
+        openCategory != null -> {
+            val visibleSections = openCategory.sections.filter(isSectionVisible)
+            val sectionListState = rememberLazyListState()
+            LaunchedEffect(focusSectionKey, openCategory.key) {
+                val key = focusSectionKey ?: return@LaunchedEffect
+                val index = visibleSections.indexOfFirst { it.key == key }
+                if (index >= 0) sectionListState.scrollToItem(index)
+                focusSectionKey = null
+            }
+            SettingsScaffold(
+                title = stringResource(openCategory.titleRes),
+                onBack = { openCategoryKey = null },
+                snackbarHostState = snackbarHostState,
+            ) { padding ->
+                LazyColumn(
+                    state = sectionListState,
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    visibleSections.forEach { section ->
                         item(key = "section-${section.key}", contentType = "settings-section") {
                             when (section) {
                                 SettingsSection.CurrentHost -> CurrentHostSection(connectionState) {
@@ -291,6 +352,7 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
                                     viewModel.set { it.copy(localeOverride = tag) }
                                 }
                                 SettingsSection.ChatDisplay -> ChatDisplaySection(settings = settings, onSet = viewModel::set)
+                                SettingsSection.Permissions -> PermissionsSection(viewModel)
                                 SettingsSection.WorkSteps -> WorkStepsSection(settings = settings, onSet = viewModel::set)
                                 SettingsSection.ModelsApiKeys -> ModelsApiKeysSection(
                                     connected = connectionState.phase == ConnectionPhase.CONNECTED,
@@ -354,32 +416,89 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
                                     }
                                 }
                                 SettingsSection.AboutVersion -> AboutVersionSection()
+                                SettingsSection.Diagnostics -> DiagnosticsSection(viewModel)
+                                SettingsSection.Help -> HelpSection()
                                 SettingsSection.Support -> SupportSection()
                             }
                         }
                     }
+                    item(key = "settings-bottom-spacer") { Spacer(Modifier.height(16.dp)) }
                 }
-                item(key = "settings-bottom-spacer") { Spacer(Modifier.height(16.dp)) }
             }
         }
 
-        else -> SettingsScaffold(
-            title = stringResource(R.string.settings_title),
-            onBack = onClose,
-            snackbarHostState = snackbarHostState,
-        ) { padding ->
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                item(key = "settings-categories", contentType = "settings-categories") {
-                    SettingsCategoryGroup(
-                        onOpenCategory = { category -> openCategoryKey = category.key },
-                        trailingFor = { category -> categoryTrailing[category] },
-                    )
+        else -> {
+            val query = searchQuery.trim()
+            val searchResults = if (query.isEmpty()) {
+                emptyList()
+            } else {
+                settingsSearchEntries(isSectionVisible)
+                    .filter { it.label.contains(query, ignoreCase = true) || it.categoryTitle.contains(query, ignoreCase = true) }
+                    .take(40)
+            }
+            SettingsScaffold(
+                title = stringResource(R.string.settings_title),
+                onBack = onClose,
+                snackbarHostState = snackbarHostState,
+            ) { padding ->
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item(key = "settings-search") {
+                        SettingsSearchField(query = searchQuery, onQueryChange = { searchQuery = it })
+                    }
+                    if (query.isNotEmpty()) {
+                        if (searchResults.isEmpty()) {
+                            item(key = "settings-search-empty") {
+                                SettingsNoteRow(stringResource(R.string.settings_search_empty))
+                            }
+                        } else {
+                            item(key = "settings-search-results", contentType = "settings-categories") {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    searchResults.forEachIndexed { index, entry ->
+                                        SettingsActionRow(
+                                            title = entry.label,
+                                            supporting = entry.categoryTitle,
+                                            onClick = {
+                                                searchQuery = ""
+                                                focusSectionKey = entry.section?.key
+                                                openCategoryKey = entry.category.key
+                                            },
+                                            testTag = "settings-search-result-$index",
+                                            position = settingsCardPosition(index, searchResults.size),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        item(key = "settings-categories", contentType = "settings-categories") {
+                            SettingsCategoryGroup(
+                                onOpenCategory = { category ->
+                                    searchQuery = ""
+                                    focusSectionKey = null
+                                    openCategoryKey = category.key
+                                },
+                                trailingFor = { category -> categoryTrailing[category] },
+                            )
+                        }
+                        item(key = "settings-all-settings") {
+                            SettingsActionRow(
+                                title = stringResource(R.string.settings_all_settings_title),
+                                supporting = stringResource(R.string.settings_search_hint),
+                                onClick = { allSettingsOpen = true },
+                                testTag = "settings-all-settings",
+                                position = SettingsCardPosition.Single,
+                            )
+                        }
+                    }
+                    item(key = "settings-bottom-spacer") { Spacer(Modifier.height(16.dp)) }
                 }
-                item(key = "settings-bottom-spacer") { Spacer(Modifier.height(16.dp)) }
             }
         }
     }
@@ -503,7 +622,7 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
 }
 
 @StringRes
-private fun connectionPhaseLabel(phase: ConnectionPhase): Int = when (phase) {
+internal fun connectionPhaseLabel(phase: ConnectionPhase): Int = when (phase) {
     ConnectionPhase.CONNECTED -> R.string.common_connected
     ConnectionPhase.RECONNECTING -> R.string.common_reconnecting
     ConnectionPhase.CONNECTING -> R.string.common_loading
@@ -631,27 +750,45 @@ private fun NotificationsSection(
     settings: AppSettings,
     onSet: ((AppSettings) -> AppSettings) -> Unit,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val permission = rememberPermissionSnapshot()
+    val allowed = stringResource(R.string.settings_permission_allowed)
+    val denied = stringResource(R.string.settings_permission_denied)
     SettingsSectionCard(SettingsSection.Notifications.titleRes) {
+        SettingsActionRow(
+            title = stringResource(R.string.settings_permission_notifications),
+            supporting = if (permission.notifications) allowed else denied,
+            onClick = { openNotificationSettings(context) },
+            testTag = "settings-notifications-permission",
+            position = settingsCardPosition(0, 5),
+        )
         SettingsSwitchRow(
             title = stringResource(R.string.settings_notifications_turn),
             checked = settings.notifyTurnComplete,
             onCheckedChange = { onSet { it.copy(notifyTurnComplete = !it.notifyTurnComplete) } },
             supporting = stringResource(R.string.settings_notifications_turn_hint),
-            position = settingsCardPosition(0, 3),
+            position = settingsCardPosition(1, 5),
         )
         SettingsSwitchRow(
             title = stringResource(R.string.settings_notifications_goal),
             checked = settings.notifyGoal,
             onCheckedChange = { onSet { it.copy(notifyGoal = !it.notifyGoal) } },
             supporting = stringResource(R.string.settings_notifications_goal_hint),
-            position = settingsCardPosition(1, 3),
+            position = settingsCardPosition(2, 5),
         )
         SettingsSwitchRow(
-            title = stringResource(R.string.settings_notifications_action),
-            checked = settings.notifyNeedsAction,
-            onCheckedChange = { onSet { it.copy(notifyNeedsAction = !it.notifyNeedsAction) } },
-            supporting = stringResource(R.string.settings_notifications_action_hint),
-            position = settingsCardPosition(2, 3),
+            title = stringResource(R.string.settings_notifications_approvals),
+            checked = settings.notifyApprovals,
+            onCheckedChange = { onSet { it.copy(notifyApprovals = !it.notifyApprovals) } },
+            supporting = stringResource(R.string.settings_notifications_approvals_hint),
+            position = settingsCardPosition(3, 5),
+        )
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_notifications_questions),
+            checked = settings.notifyQuestions,
+            onCheckedChange = { onSet { it.copy(notifyQuestions = !it.notifyQuestions) } },
+            supporting = stringResource(R.string.settings_notifications_questions_hint),
+            position = settingsCardPosition(4, 5),
         )
     }
 }

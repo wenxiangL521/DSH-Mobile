@@ -46,4 +46,7 @@
     <string name="settings_section_work_steps">कार्य चरण</string>
     <string name="settings_section_auto_translate">स्वचालित अनुवाद</string>
     <string name="settings_section_dictation">श्रुतलेख</string>
+    <string name="settings_section_permissions">अनुमतियाँ और पृष्ठभूमि</string>
+    <string name="settings_section_diagnostics">डायग्नोस्टिक्स</string>
+    <string name="settings_section_help">सहायता और मार्गदर्शन</string>
 </resources>
