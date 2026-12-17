@@ -11,7 +11,8 @@ class RootRouteTest {
         hasConnected: Boolean = false,
         showSettings: Boolean = false,
         showPair: Boolean = false,
-    ) = rootRouteOf(phase, hasConnected, showSettings, showPair)
+        startupMain: Boolean = false,
+    ) = rootRouteOf(phase, hasConnected, showSettings, showPair, startupMain)
 
     @Test
     fun `nothing connected is the Connect screen`() {
@@ -39,6 +40,17 @@ class RootRouteTest {
     fun `a link that was up and dropped for good goes back to Connect`() {
         assertEquals(RootRoute.Connect, route(ConnectionPhase.DISCONNECTED, hasConnected = true))
         assertEquals(RootRoute.Connect, route(ConnectionPhase.CONNECTING, hasConnected = true))
+    }
+
+    @Test
+    fun `a stored-mode launch opens on the chat while auto-connect loads`() {
+        assertEquals(RootRoute.Main, route(ConnectionPhase.DISCONNECTED, startupMain = true))
+        assertEquals(RootRoute.Main, route(ConnectionPhase.CONNECTING, startupMain = true))
+        // The caller drops startupMain on failure, which falls back to the Connect screen.
+        assertEquals(RootRoute.Connect, route(ConnectionPhase.DISCONNECTED, startupMain = false))
+        // Settings and Pair still win over the optimistic chat.
+        assertEquals(RootRoute.Settings, route(ConnectionPhase.DISCONNECTED, showSettings = true, startupMain = true))
+        assertEquals(RootRoute.Pair, route(ConnectionPhase.DISCONNECTED, showPair = true, startupMain = true))
     }
 
     @Test

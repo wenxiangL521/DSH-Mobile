@@ -1,5 +1,6 @@
 package com.labteto.dshmobile.ui.screens.connect
 
+import com.labteto.dshmobile.connection.ConnectFailure
 import com.labteto.dshmobile.connection.ConnectMode
 import com.labteto.dshmobile.connection.ConnectStage
 import com.labteto.dshmobile.connection.ConnectionPhase
@@ -718,4 +719,59 @@ class ConnectControllerTest {
         assertTrue(rig.link.connected.isEmpty())
         assertEquals(RuntimeAction.Start, rig.controller.state.value.builtInCard?.primary)
     }
+    // ---- Optimistic launch route -------------------------------------------------------------
+
+    @Test
+    fun `a first run marks startup settled without entering the optimistic chat`() = runTest {
+        val rig = Rig(this)
+        runCurrent()
+        assertTrue(rig.controller.state.value.startupLoaded)
+        assertFalse(rig.controller.state.value.startupMain)
+    }
+
+    @Test
+    fun `a returning launch drops the optimistic chat when auto-connect has no way to proceed`() = runTest {
+        val store = FakeStore()
+        store.current = ConnectSettings(connectMode = ConnectMode.LOOPBACK, connectModeStored = true)
+        val network = FakeNetwork().apply { outcome = ProbeOutcome.Refused }
+        val link = FakeLink()
+        val controller = ConnectController(backgroundScope, store, network, link, FakeSignIn(), NoLoopbackHarness, true)
+        runCurrent()
+        assertTrue(controller.state.value.startupLoaded)
+        assertFalse(controller.state.value.startupMain)
+        assertTrue(link.connected.isEmpty())
+    }
+
+    @Test
+    fun `a returning launch stays on the chat while its auto-connect starts and clears once connected`() = runTest {
+        val store = FakeStore()
+        store.current = ConnectSettings(connectMode = ConnectMode.LOOPBACK, connectModeStored = true)
+        val network = FakeNetwork().apply { outcome = ProbeOutcome.Reachable(HostDescription("/home/demo")) }
+        val link = FakeLink()
+        val controller = ConnectController(backgroundScope, store, network, link, FakeSignIn(), NoLoopbackHarness, true)
+        runCurrent()
+        assertTrue(controller.state.value.startupMain)
+        assertEquals(listOf("127.0.0.1:3080"), link.connected.map { it.authority })
+
+        link.emit(ConnectionUiState(phase = ConnectionPhase.CONNECTED))
+        runCurrent()
+        assertFalse(controller.state.value.startupMain)
+    }
+
+    @Test
+    fun `a failed launch connection clears the optimistic chat for the Connect fallback`() = runTest {
+        val store = FakeStore()
+        store.current = ConnectSettings(connectMode = ConnectMode.LOOPBACK, connectModeStored = true)
+        val network = FakeNetwork().apply { outcome = ProbeOutcome.Reachable(HostDescription("/home/demo")) }
+        val link = FakeLink()
+        val controller = ConnectController(backgroundScope, store, network, link, FakeSignIn(), NoLoopbackHarness, true)
+        runCurrent()
+        assertTrue(controller.state.value.startupMain)
+
+        link.emit(ConnectionUiState(phase = ConnectionPhase.CONNECTING, failure = ConnectFailure.Refused))
+        runCurrent()
+        assertFalse(controller.state.value.startupMain)
+        assertEquals(ConnectFailure.Refused, controller.state.value.failure)
+    }
+
 }

@@ -16,6 +16,7 @@ import com.labteto.dshmobile.runtime.RuntimeState
 import com.labteto.dshmobile.runtime.shouldAutoStartBuiltIn
 import com.labteto.dshmobile.termux.HarnessControl
 import com.labteto.dshmobile.termux.StartSignIn
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -202,6 +203,11 @@ class ConnectController(
                 ) {
                     store.cacheDescription(host.id, home)
                 }
+                if (conn.phase == ConnectionPhase.CONNECTED || conn.failure != null) {
+                    _state.update { current ->
+                        if (current.startupMain) current.copy(startupMain = false) else current
+                    }
+                }
             }
         }
     }
@@ -212,31 +218,71 @@ class ConnectController(
             // remembers no harness opens on "This phone": it is the one way to start that needs
             // nothing else, and the other modes stay one tap away. A stored mode always wins, so
             // this decides nothing for an install that has been used even once.
-            store.setConnectModeIfUnset { firstRunMode() }
-            val settings = store.settings()
-            val loopbackHost = store.hosts.first().firstOrNull { it.isLoopback && !it.isRelay }
+            val initial = try {
+                store.settings()
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                null
+            }
+            val storedMode = initial?.connectModeStored == true
+            if (initial != null) store.setConnectModeIfUnset { firstRunMode() }
+            val settings = try {
+                store.settings()
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                initial
+            }
+            val loopbackHost = try {
+                store.hosts.first().firstOrNull { it.isLoopback && !it.isRelay }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                null
+            }
             _state.update {
                 it.copy(
-                    mode = settings.connectMode,
-                    autoConnectLast = settings.autoConnectLast,
-                    autoConnectLan = settings.autoConnectLan,
-                    autoConnectLoopback = settings.autoConnectLoopback,
-                    autoConnectRelay = settings.autoConnectRelay,
-                    autoStartLoopbackHarness = settings.autoStartLoopbackHarness,
-                    autoStartBuiltInHarness = settings.autoStartBuiltInHarness,
-                    loopbackPort = loopbackHost?.port ?: DEFAULT_PORT,
+                    mode = settings?.connectMode ?: it.mode,
+                    autoConnectLast = settings?.autoConnectLast ?: it.autoConnectLast,
+                    autoConnectLan = settings?.autoConnectLan ?: it.autoConnectLan,
+                    autoConnectLoopback = settings?.autoConnectLoopback ?: it.autoConnectLoopback,
+                    autoConnectRelay = settings?.autoConnectRelay ?: it.autoConnectRelay,
+                    autoStartLoopbackHarness = settings?.autoStartLoopbackHarness ?: it.autoStartLoopbackHarness,
+                    autoStartBuiltInHarness = settings?.autoStartBuiltInHarness ?: it.autoStartBuiltInHarness,
+                    loopbackPort = loopbackHost?.port ?: it.loopbackPort,
                     termuxInstalled = loopbackHarness.installed,
                     termuxPermission = loopbackHarness.hasPermission(),
+                    // A stored mode means this is not a first run: start on the chat while the
+                    // launch auto-connect runs. A first run still opens on the Connect screen.
+                    startupMain = storedMode,
+                    startupLoaded = true,
                 )
             }
             settled.complete(Unit)
-            store.hosts.collect { hosts ->
-                _state.update { it.copy(remembered = hosts) }
+            if (settings != null) {
+                store.hosts.collect { hosts ->
+                    _state.update { it.copy(remembered = hosts) }
+                }
             }
         }
         scope.launch { loopbackHarness.state.collect(::onHarnessControl) }
         scope.launch { builtInHarness.state.collect(::onBuiltInState) }
-        scope.launch { settled.await(); autoConnect() }
+        scope.launch {
+            settled.await()
+            val started = try {
+                autoConnect()
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                false
+            }
+            if (!started) {
+                _state.update { current ->
+                    if (current.startupMain) current.copy(startupMain = false) else current
+                }
+            }
+        }
         refreshRecent()
     }
 
@@ -302,12 +348,11 @@ class ConnectController(
      * credential to a relay. Auto-connecting the *other* way would make the choice on the connect
      * screen a suggestion, and would do it before the user had a chance to look at it.
      */
-    private suspend fun autoConnect() {
+    private suspend fun autoConnect(): Boolean {
         val settings = store.settings()
         val mode = settings.connectMode
         if (mode == ConnectMode.LOOPBACK) {
-            autoConnectLoopback(settings)
-            return
+            return autoConnectLoopback(settings)
         }
         val relayMode = mode == ConnectMode.RELAY
         // 1. Last used host — of this mode. A relay and a bare harness can be the same machine, and
@@ -318,7 +363,7 @@ class ConnectController(
                 val outcome = probeToConnect(last.host, last.port, config = last)
                 if (outcome is ProbeOutcome.Reachable) {
                     connectTo(last)
-                    return
+                    return true
                 }
             }
         }
@@ -332,10 +377,13 @@ class ConnectController(
                 if (known.isNotEmpty()) {
                     val advertised = network.browseRelays().map { it.authority }.toSet()
                     val match = known.firstOrNull { it.authority in advertised }
-                    if (match != null) connectTo(match)
+                    if (match != null) {
+                        connectTo(match)
+                        return true
+                    }
                 }
             }
-            return
+            return false
         }
         // 2. LAN discovery.
         if (settings.autoConnectLan) {
@@ -349,9 +397,10 @@ class ConnectController(
                     description = first.description,
                 )
                 connectTo(config)
-                return
+                return true
             }
         }
+        return false
     }
 
     /**
@@ -362,12 +411,15 @@ class ConnectController(
      * permission on launch, for something nobody has pressed yet, is exactly what that permission
      * exists to prevent. Everything else is for the card to say.
      */
-    private suspend fun autoConnectLoopback(settings: ConnectSettings) {
+    private suspend fun autoConnectLoopback(settings: ConnectSettings): Boolean {
         val port = _state.value.loopbackPort
-        when (probeLoopback(port)) {
+        return when (probeLoopback(port)) {
             is LoopbackStatus.Ready -> if (settings.autoConnectLoopback) {
                 autoConnectedThisUp = true
                 connectLoopback()
+                true
+            } else {
+                false
             }
             is LoopbackStatus.Down -> if (
                 shouldAutoStartBuiltIn(settings.autoStartBuiltInHarness, builtInHarness.state.value, _state.value.loopback)
@@ -376,13 +428,17 @@ class ConnectController(
                 // is the one the person set up most recently in this app.
                 connectWhenReady = true
                 builtInHarness.start(port)
+                true
             } else if (
                 settings.autoStartLoopbackHarness && loopbackHarness.installed && loopbackHarness.hasPermission()
             ) {
                 connectWhenReady = true
                 loopbackHarness.start(port)
+                true
+            } else {
+                false
             }
-            else -> Unit
+            else -> false
         }
     }
 
@@ -543,7 +599,10 @@ class ConnectController(
                 probeLoopbackNow()
             }
             runtime is RuntimeState.Failed && previous !is RuntimeState.Failed -> {
-                if (!next.settingUp) connectWhenReady = false
+                if (!next.settingUp) {
+                    connectWhenReady = false
+                    endStartupIfIdle()
+                }
                 probeLoopbackNow()
             }
             runtime is RuntimeState.Stopped && previous is RuntimeState.Stopping -> probeLoopbackNow()
@@ -588,12 +647,29 @@ class ConnectController(
                     // Up, but the app could not sign itself in: the card's Sign in is the way on.
                     connectWhenReady = false
                     if (_state.value.mode == ConnectMode.LOOPBACK) openLoopbackSignIn()
+                    endStartupIfIdle()
                 }
                 probeLoopbackNow()
             }
-            control is HarnessControl.Failed -> connectWhenReady = false
+            control is HarnessControl.Failed -> {
+                connectWhenReady = false
+                endStartupIfIdle()
+            }
             previous is HarnessControl.Stopping && control is HarnessControl.Idle -> probeLoopbackNow()
         }
+    }
+
+    /** The chat may stay on the launch path only while an auto-connect attempt is still alive. */
+    private fun endStartupIfIdle() {
+        val current = _state.value
+        if (!current.startupMain) return
+        val conn = link.state.value
+        val attempting = connectWhenReady ||
+            current.stage != ConnectStage.Idle ||
+            conn.phase == ConnectionPhase.CONNECTING ||
+            conn.phase == ConnectionPhase.CONNECTED ||
+            conn.failure != null
+        if (!attempting) _state.update { it.copy(startupMain = false) }
     }
 
     /**
@@ -852,6 +928,7 @@ class ConnectController(
                 retrying = false,
                 recentStatus = attempted?.let { key -> it.recentStatus + (key to HostProbe.Unreachable) }
                     ?: it.recentStatus,
+                startupMain = false,
             )
         }
     }

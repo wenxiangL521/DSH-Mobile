@@ -38,6 +38,8 @@ data class ConnectSettings(
     /** Start the built-in harness when the app opens in "This phone" mode and finds it stopped. */
     val autoStartBuiltInHarness: Boolean = false,
     val knownPorts: List<Int> = listOf(3080),
+    /** True when a connect mode was already persisted before this launch (not a first run). */
+    val connectModeStored: Boolean = false,
 )
 
 /**

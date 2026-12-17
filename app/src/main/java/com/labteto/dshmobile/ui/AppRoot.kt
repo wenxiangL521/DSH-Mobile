@@ -50,6 +50,7 @@ import com.labteto.dshmobile.ui.components.MascotMark
 import com.labteto.dshmobile.ui.components.MascotState
 import com.labteto.dshmobile.ui.components.rememberDsToast
 import com.labteto.dshmobile.ui.screens.connect.ConnectScreen
+import com.labteto.dshmobile.ui.screens.connect.ConnectViewModel
 import com.labteto.dshmobile.ui.adaptive.CaptionBarStyle
 import com.labteto.dshmobile.ui.adaptive.FormPane
 import com.labteto.dshmobile.ui.addons.LocalUiAddonsHost
@@ -74,6 +75,10 @@ import kotlinx.coroutines.delay
 fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val connection by viewModel.connectionState.collectAsStateWithLifecycle()
+    // Hoisted to the root so launch auto-connect starts even when the first frame is the chat
+    // (a returning install) instead of the Connect screen being composed.
+    val connectViewModel: ConnectViewModel = hiltViewModel()
+    val connectState by connectViewModel.state.collectAsStateWithLifecycle()
 
     val customization = remember(
         settings.themePreference,
@@ -108,13 +113,26 @@ fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
             var showSettings by rememberSaveable { mutableStateOf(false) }
             var showPair by rememberSaveable { mutableStateOf(false) }
             var pairUrl by rememberSaveable { mutableStateOf<String?>(null) }
-            val route = rootRouteOf(connection.phase, connection.hasConnected, showSettings = showSettings, showPair = showPair)
+            val startupMain = connectState.startupMain &&
+                connection.phase != ConnectionPhase.RECONNECTING &&
+                connection.failure == null &&
+                connectState.failure == null
+            val route = rootRouteOf(
+                connection.phase,
+                connection.hasConnected,
+                showSettings = showSettings,
+                showPair = showPair,
+                startupMain = startupMain,
+            )
 
-            var splashVisible by rememberSaveable { mutableStateOf(true) }
+            var splashTimerDone by rememberSaveable { mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 delay(720)
-                splashVisible = false
+                splashTimerDone = true
             }
+            // Also hold the splash for the one settings read that decides whether this launch opens
+            // on the chat or on Connect, so the first route never paints underneath it.
+            val splashVisible = !splashTimerDone || !connectState.startupLoaded
 
             val uiAddons = rememberUiAddonsHost()
             CompositionLocalProvider(LocalUiAddonsHost provides uiAddons) {
@@ -124,23 +142,26 @@ fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
                         color = MaterialTheme.colorScheme.surface,
                     ) {
                         Box(Modifier.fillMaxSize()) {
-                            AnimatedContent(
-                                targetState = route,
-                                transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(180)) },
-                                label = "rootRoute",
-                            ) { current ->
-                                when (current) {
-                                    RootRoute.Settings -> FormPane { SettingsScreen(onClose = { showSettings = false }) }
-                                    RootRoute.Pair -> FormPane { PairScreen(onClose = { showPair = false }, prefillUrl = pairUrl) }
-                                    RootRoute.Main -> MainScreen(onOpenSettings = { showSettings = true })
-                                    RootRoute.Connect -> FormPane {
-                                        ConnectScreen(
-                                            onOpenSettings = { showSettings = true },
-                                            onPair = { url ->
-                                                pairUrl = url
-                                                showPair = true
-                                            },
-                                        )
+                            if (connectState.startupLoaded) {
+                                AnimatedContent(
+                                    targetState = route,
+                                    transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(180)) },
+                                    label = "rootRoute",
+                                ) { current ->
+                                    when (current) {
+                                        RootRoute.Settings -> FormPane { SettingsScreen(onClose = { showSettings = false }) }
+                                        RootRoute.Pair -> FormPane { PairScreen(onClose = { showPair = false }, prefillUrl = pairUrl) }
+                                        RootRoute.Main -> MainScreen(onOpenSettings = { showSettings = true })
+                                        RootRoute.Connect -> FormPane {
+                                            ConnectScreen(
+                                                onOpenSettings = { showSettings = true },
+                                                onPair = { url ->
+                                                    pairUrl = url
+                                                    showPair = true
+                                                },
+                                                viewModel = connectViewModel,
+                                            )
+                                        }
                                     }
                                 }
                             }

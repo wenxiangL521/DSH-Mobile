@@ -740,3 +740,10 @@ node tools/shared-strings/sync.mjs --check
 - 页面经现有 mux 订阅 `mcpManager/watch` 与 `connectors/watchServers`，能力缺失时显示不支持而不是断连；托管服务器支持探活（显示工具数与耗时）、重启；自定义服务器支持启停、删除，以及 HTTP 或 stdio 的新增表单。
 - 验证通过：testGithubDebugUnitTest、assembleGithubDebug、compilePlayDebugKotlin、testPlayDebugUnitTest、compileGithubDebugAndroidTestKotlin。
 - 剩余会话备份/恢复：dsh-Go 依赖 DSH Remote 的 session.transfer.* 与 RemoteHostSession；当前 DSH-Mobile 连接协议尚无 DSH Remote 隧道。
+
+## 22. 启动直达聊天与连接页去重（2026-12-17）
+
+- 连接页：内置 harness 卡片已有主操作（设置/启动/连接/重启）时，底部固定栏不再重复显示同一按钮；保留“重新连接上次使用的 harness”开关。
+- 启动：此前已保存过连接方式（本机/局域网/中继）的安装，启动时直接进入聊天界面并并行自动连接，不再先显示连接页再跳转；首次读取设置前由启动页遮住路线切换。
+- 回退：启动自动连接无法进行（无可连主机/内置 harness 未就绪等）或连接失败时清除乐观聊天状态，退回连接初始页；设置/配对页仍优先于该状态。
+- 验证：新增 RootRoute/ConnectController 启动路径测试；Github Debug 单测与构建、Play 编译/单测、Github androidTest 编译通过。

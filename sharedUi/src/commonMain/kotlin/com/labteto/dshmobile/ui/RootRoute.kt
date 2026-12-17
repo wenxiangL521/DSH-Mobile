@@ -15,12 +15,24 @@ enum class RootRoute { Connect, Main, Settings, Pair }
  * their place for a drop of a few seconds). A first connection that is still on its way is the Connect screen,
  * which shows its own progress.
  *
+ * [startupMain] is the launch path for a returning install: the chat is shown at once while the
+ * first auto-connect is still running, so the person does not see the Connect screen flash and then
+ * jump. The caller clears it as soon as the launch attempt fails or lands, and a failure then falls
+ * through to Connect.
+ *
  * iOS has no Settings screen yet and passes false for [showSettings].
  */
-fun rootRouteOf(phase: ConnectionPhase, hasConnected: Boolean, showSettings: Boolean, showPair: Boolean): RootRoute = when {
+fun rootRouteOf(
+    phase: ConnectionPhase,
+    hasConnected: Boolean,
+    showSettings: Boolean,
+    showPair: Boolean,
+    startupMain: Boolean = false,
+): RootRoute = when {
     showSettings -> RootRoute.Settings
     showPair -> RootRoute.Pair
     phase == ConnectionPhase.CONNECTED -> RootRoute.Main
     phase == ConnectionPhase.RECONNECTING && hasConnected -> RootRoute.Main
+    startupMain -> RootRoute.Main
     else -> RootRoute.Connect
 }

@@ -99,6 +99,14 @@ data class ConnectUiState(
     /** The built-in harness; [BuiltInHarnessState.Unsupported] where it cannot run (iOS). */
     val builtIn: BuiltInHarnessState = BuiltInHarnessState.Unsupported,
     val autoStartBuiltInHarness: Boolean = false,
+    /**
+     * The app launched with a stored connect mode, so the root shows the chat while the launch
+     * auto-connect runs instead of flashing the Connect screen first. Cleared on a failed or
+     * impossible launch attempt (the root then falls back to Connect) or once connected.
+     */
+    val startupMain: Boolean = false,
+    /** The launch settings (including whether a connect mode was stored) have been read. */
+    val startupLoaded: Boolean = false,
 ) {
     /**
      * The built-in harness card, or null where there is none.

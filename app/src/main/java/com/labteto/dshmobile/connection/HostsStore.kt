@@ -347,6 +347,9 @@ class HostsStore @Inject constructor(
      *
      * @return the mode in effect afterwards.
      */
+    /** Whether a connect mode was already persisted (false on a first run before the default is stored). */
+    suspend fun hasStoredConnectMode(): Boolean = dataStore.data.first()[Keys.CONNECT_MODE] != null
+
     suspend fun setConnectModeIfUnset(default: suspend () -> String): String {
         val stored = dataStore.data.first()[Keys.CONNECT_MODE]
         if (stored != null) return ConnectMode.of(stored)

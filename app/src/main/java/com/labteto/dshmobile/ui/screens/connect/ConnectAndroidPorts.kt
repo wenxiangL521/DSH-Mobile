@@ -31,7 +31,8 @@ import java.net.InetAddress
 class AndroidConnectStore(private val hostsStore: HostsStore) : ConnectStore {
     override val hosts: Flow<List<HostConfig>> = hostsStore.hosts
 
-    override suspend fun settings(): ConnectSettings = hostsStore.settingsOnce().toConnectSettings()
+    override suspend fun settings(): ConnectSettings =
+        hostsStore.settingsOnce().toConnectSettings(hostsStore.hasStoredConnectMode())
 
     override suspend fun update(transform: (ConnectSettings) -> ConnectSettings) {
         hostsStore.setSetting { current ->
@@ -79,7 +80,7 @@ class AndroidConnectStore(private val hostsStore: HostsStore) : ConnectStore {
     override suspend fun ensureLoopbackHost(port: Int): HostConfig = hostsStore.ensureLoopbackHost(port)
 }
 
-private fun AppSettings.toConnectSettings() = ConnectSettings(
+private fun AppSettings.toConnectSettings(connectModeStored: Boolean = false) = ConnectSettings(
     connectMode = connectMode,
     autoConnectLast = autoConnectLast,
     autoConnectLan = autoConnectLan,
@@ -88,6 +89,7 @@ private fun AppSettings.toConnectSettings() = ConnectSettings(
     autoStartLoopbackHarness = autoStartLoopbackHarness,
     autoStartBuiltInHarness = autoStartBuiltInHarness,
     knownPorts = knownPorts,
+    connectModeStored = connectModeStored,
 )
 
 /** The sweep, the probes and mDNS, as the app has always done them. */

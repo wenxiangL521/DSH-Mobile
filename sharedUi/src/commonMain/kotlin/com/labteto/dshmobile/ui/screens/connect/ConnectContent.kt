@@ -1209,7 +1209,7 @@ private fun ConnectBottomBar(
 ) {
     val haptics = rememberDsHaptics()
     val builtIn = state.builtInCard
-    val primary = when {
+    val primary: PrimaryAction? = when {
         relayMode -> {
             val target = paired.firstOrNull()
             if (target != null) {
@@ -1223,12 +1223,16 @@ private fun ConnectBottomBar(
         loopbackMode -> {
             val status = state.loopback
             when {
-                state.harnessControl.busy -> PrimaryAction(stringResource(Res.string.connect_button), false) {}
-                builtIn?.primary == RuntimeAction.Restart -> PrimaryAction(runtimeActionLabel(RuntimeAction.Restart), true) {
-                    recordAttempt(controller::restartBuiltIn)
-                }
-                status is LoopbackStatus.Ready -> PrimaryAction(stringResource(Res.string.connect_button), true) {
-                    recordAttempt(controller::connectLoopback)
+                // The built-in harness card owns its own primary action (set up, start, connect,
+                // restart). Repeating it in the pinned bar below the auto-connect switch made the
+                // screen show the same button twice, e.g. two "Set up" buttons before set-up.
+                state.harnessControl.busy -> null
+                status is LoopbackStatus.Ready -> if (builtIn == null) {
+                    PrimaryAction(stringResource(Res.string.connect_button), true) {
+                        recordAttempt(controller::connectLoopback)
+                    }
+                } else {
+                    null
                 }
                 status is LoopbackStatus.NeedsSignIn -> PrimaryAction(stringResource(Res.string.connect_sign_in), true) {
                     controller.openLoopbackSignIn()
@@ -1238,7 +1242,7 @@ private fun ConnectBottomBar(
                     PrimaryAction(stringResource(Res.string.connect_loopback_start), true) {
                         recordAttempt(controller::startHarness)
                     }
-                builtIn != null -> builtInPrimary(builtIn, recordAttempt, controller, onBuiltInAction)
+                builtIn != null -> null
                 else -> PrimaryAction(stringResource(Res.string.connect_button), false) {}
             }
         }
@@ -1281,22 +1285,24 @@ private fun ConnectBottomBar(
                 headlineContent = { Text(stringResource(Res.string.connect_auto_last), style = MaterialTheme.typography.bodyLarge) },
                 trailingContent = { Switch(checked = state.autoConnectLast, onCheckedChange = null) },
             )
-            Button(
-                onClick = primary.run,
-                enabled = primary.enabled && !state.connecting,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 16.dp)
-                    .heightIn(min = 56.dp),
-            ) {
-                Text(
-                    primary.label,
-                    style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            if (primary != null) {
+                Button(
+                    onClick = primary.run,
+                    enabled = primary.enabled && !state.connecting,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 16.dp)
+                        .heightIn(min = 56.dp),
+                ) {
+                    Text(
+                        primary.label,
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
