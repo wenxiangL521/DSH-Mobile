@@ -47,6 +47,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -153,10 +154,10 @@ fun ModelsScreen(
     SecureContent()
     PlatformBackHandler(enabled = true, onBack = onClose)
     val scheme = MaterialTheme.colorScheme
-    Surface(modifier = Modifier.fillMaxSize(), color = scheme.background) {
+    Surface(modifier = Modifier.fillMaxSize(), color = scheme.surfaceContainerLow) {
         Scaffold(
             modifier = Modifier.fillMaxSize().imePadding(),
-            containerColor = scheme.background,
+            containerColor = scheme.surfaceContainerLow,
             topBar = {
                 MediumFlexibleTopAppBar(
                     title = {
@@ -169,7 +170,7 @@ fun ModelsScreen(
                         )
                     },
                     navigationIcon = {
-                        IconButton(onClick = onClose) {
+                        FilledTonalIconButton(onClick = onClose) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.common_back),
@@ -185,7 +186,7 @@ fun ModelsScreen(
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = scheme.background,
+                        containerColor = scheme.surfaceContainerLow,
                         titleContentColor = scheme.onSurface,
                         navigationIconContentColor = scheme.onSurface,
                         actionIconContentColor = scheme.onSurface,
@@ -298,7 +299,7 @@ private fun ModelsBody(
                 if (shown.isNotEmpty()) {
                     OutlinedCard(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+                        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
                     ) {
                         Column {
                             shown.forEachIndexed { index, row ->
@@ -422,7 +423,7 @@ private fun ProviderCard(row: ProviderRow, state: ModelsState, controller: Model
     } else {
         OutlinedCard(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+            colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
             border = BorderStroke(1.dp, if (open) scheme.primary else scheme.outlineVariant),
         ) {
             content()

@@ -52,8 +52,11 @@ class SettingsIaStringsTest {
         assertEquals(
             setOf(
                 "settings_category_connection",
+                "settings_category_notifications",
                 "settings_category_appearance",
-                "settings_category_models_voice",
+                "settings_category_general",
+                "settings_category_models_account",
+                "settings_category_voice",
                 "settings_category_extensions",
                 "settings_category_runtime",
                 "settings_category_data_updates",
@@ -71,7 +74,7 @@ class SettingsIaStringsTest {
     @Test
     fun `every language translates every key and keeps the key set exact`() {
         val expected = expectedKeys
-        assertEquals(7 + SettingsSection.entries.size + 1, expected.size)
+        assertEquals(10 + SettingsSection.entries.size + 1, expected.size)
         val baseline = strings(File(res, "values"))
         assertEquals("values", expected, baseline.keys)
         assertTrue(baseline.keys.all { it.startsWith("settings_") })

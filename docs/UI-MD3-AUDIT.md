@@ -611,3 +611,83 @@ node tools/shared-strings/sync.mjs --check
 - **验证**：`:app:testGithubDebugUnitTest` 与 `:app:assembleGithubDebug` 通过；`:app:compilePlayDebugKotlin`、`:app:testPlayDebugUnitTest`、`:app:compileGithubDebugAndroidTestKotlin` 通过；依赖解析确认 Compose UI 1.13.1、Material3 1.5.0；真机安装启动验证 Connect 新 M3E 顶栏（截图 `/sdcard/Download/DSH-Go/m3e-connect.png`）。
 - **APK**：`/sdcard/Download/DSH-Go/dsh-mobile-0.25.0-github-debug-331a4b1-m3e.apk`（sha256 `ff4a153786e59bc10dff95ac1580ec96780ae6715f7c5b00d18b279ad3f7b423`）。
 - **说明**：不再构建 iOS 目标；`sharedUi/src/iosMain` 保留但不在 Android 构建范围内。
+
+## 8. Settings 视觉统一与二级页面重构（2026-12-17）
+
+- **导航层级**：Settings 由单页 7 分类长列表改为 `Settings home → 7 个分类二级页面`，并增加「触觉反馈」独立详情页与既有归档页、Plugins/Models/Harness/Add-ons/Automations 页面入口；统一 `SettingsScaffold`（TopAppBar + SnackbarHost + 背景/标题/返回键规范），BackHandler 逐级返回。
+- **Home 页**：7 个分类卡片（`SettingsCategoryCard`）采用统一大圆角 Surface 卡片、40dp 圆角图标容器（primaryContainer/onPrimaryContainer）、标题/摘要/方向自适应 chevron；摘要由分类下直接可见 section 标题生成（隐藏藏在 Harness 子页的 DeepSeek 账号，避免误导）。
+- **Category 页**：每个 section 使用统一 `SettingsSectionCard`（圆角描边 surfaceContainerLow + `titleSmallEmphasized` 小节标题）；所有开关/跳转/选择行统一为 `SettingsSwitchRow / SettingsActionRow / SettingsInfoRow / SettingsNoteRow`；移除旧的巨型紫色分类标题、内联分段按钮、内联单选长列表与混杂大按钮。
+- **统一选择弹层**：`SettingsOptionSheet` 统一主题、字号、语言、发送方式、工作步骤、记账币种、听写语言、触觉强度；所有选择入口均为「标题 + 当前值 + chevron」行，点开统一 M3 BottomSheet RadioButton 列表，保留既有 testTag（`settings-balance-currency`、`balance-currency-*`、`balances-rates-credit`、`settings-language`、`settings-work-steps` 等）。
+- **二级/详情页**：触觉反馈的强度/试听/滚轮从设置长列表移入独立详情页；Termux 状态/操作、归档会话、Harness/Models/Plugins/Add-ons/Automations 仍可达；SessionData 改为统一 action rows（归档/忘记主机/清空最后会话），确认弹窗与行为不变。
+- **验证**：更新 `SettingsScreenStructureTest`（新增二级页面、统一卡片/弹层、全部 section 分支与设置项 wiring 守护）与 `WindowRulesTest`（SettingsComponents 的 M3 ModalBottomSheet 放行）；`:app:testGithubDebugUnitTest`、`:app:assembleGithubDebug`、`:app:compilePlayDebugKotlin`、`:app:testPlayDebugUnitTest`、`:app:compileGithubDebugAndroidTestKotlin` 全部通过；真机截图 `settings-home.png`（7 分类卡片）、`settings-category.png`（分类二级页统一卡片）、`settings-sheet.png`（统一选项弹层）。
+- **说明**：未新增字符串 key，继续复用 11 locale 既有文案；设置数据字段、持久化 key、Play 兼容与全部功能回调保持不变。
+- **颜色统一（反馈修正）**：设置首页/分类页 Scaffold 背景改为 `surface`，分类卡片、section 卡片、PluginsSheet、统一选项 Sheet 全部使用 `surfaceContainerLowest`（纯白）与描边，去掉原先 surfaceContainerLow 造成的灰蒙感；BuiltInRuntime 卡片同步白底，页面与二级 Sheet 视觉一致。真机截图 `settings-white-home.png`、`settings-white-category.png`。
+
+## 9. M3E 定位与默认色板校正（2026-12-17 第二轮反馈）
+
+- **目标确认**：本项目要求是标准 **M3E（Material 3 Expressive）**，不是普通 MD3；主题继续使用 Material 3 1.5 的 `MotionScheme.expressive()`、Emphasized 字阶、M3E flexible/wavy/shape 组件，不改默认颜色。
+- **撤销自定义色板**：第 8 节中为修正“灰蒙”而加的纯白 `appLightColorScheme` 覆盖已撤销；`DshTheme` 恢复标准 `lightColorScheme()` / `darkColorScheme()` 默认基线色，不回退到旧 Ink/Paper，也不做白底/自定义强调色。换肤/主题功能后续单独实现。
+- **设置一级页合并大卡片**：7 个分类由独立卡片合并为一张 `SettingsCard` 大卡片（`SettingsCategoryGroup`），分类行为 `SettingsCategoryRow`（标准 primaryContainer 图标、标题、摘要、RTL 自适应箭头），行间使用 inset `HorizontalDivider`；标准 M3 默认 role 颜色（`surfaceContainerLow` 卡片、`outlineVariant` 描边、`primaryContainer` 图标）。
+- **验证**：`SettingsScreenStructureTest` 更新为校验单个分类大卡片与主题源使用标准 `lightColorScheme()`/`darkColorScheme()` + `MotionScheme.expressive()`、且不存在自定义 `appLightColorScheme`；`testGithubDebugUnitTest`、`assembleGithubDebug`、`compilePlayDebugKotlin`、`testPlayDebugUnitTest`、`compileGithubDebugAndroidTestKotlin` 通过。
+
+## 10. 设置卡片与弹层统一为白色 surface（2026-12-17 第三轮反馈）
+
+- 用户明确要「弹出卡片那种白色」：设置页卡片、分组、顶部栏/Settings 页面背景、统一选项 Sheet、PluginsSheet、确认 Dialog 及 Built-in runtime 卡片统一使用 `MaterialTheme.colorScheme.surfaceContainerLowest`（M3 的纯白容器 role），不再使用偏灰的 `surfaceContainerLow`。
+- **不改主题默认色板**：`DshTheme` 仍为标准 `lightColorScheme()` / `darkColorScheme()` + `MotionScheme.expressive()`，没有 `appLightColorScheme`、旧 Ink/Paper 或自定义强调色；换肤后续单独做。
+- **精简一级页**：设置首页 7 分类合并的单张大卡片内去掉分类摘要副描述和行间分割线，仅保留图标、标题、右箭头；分类二级页的 section 结构、所有 setter 接线、11 语言与功能不变。
+- 验证与 APK 见最终汇报。
+
+## 11. 参考系统设置收紧一级页布局（2026-12-17 第四轮反馈）
+
+- 参考系统「设置」的分组白卡视觉：设置页面/顶栏背景改用 `surfaceContainerLow`（浅灰底），单张分类卡片使用 `surfaceContainerLowest`（纯白）、`MaterialTheme.shapes.extraLarge` 大圆角、无描边；与白色底部 Sheet / Dialog 统一。
+- 分类行改为紧凑系统设置行（自绘 Row）：36dp 圆角图标 + 标题 + 细箭头，行高约 56dp，去掉摘要副描述与分割线；不再使用偏高的默认 ListItem。
+- 仍不改主题默认色板：标准 `lightColorScheme()` / `darkColorScheme()` + `MotionScheme.expressive()`，无自定义色或遗留主题；图标使用标准 `primaryContainer` / `onPrimaryContainer` role。
+
+## 12. AviumUI 16.2 卡片风格与设置分类拆分（2026-12-17 第五轮反馈）
+
+- **视觉参考**：按 AviumUI `avium-16.2` 的 Settings 风格实现（`avium_card_background` 10dp 圆角、`avium_device_info_card` 24dp padding、13sp 小标题、12sp 次级标签 + 18sp 中等值；M3 中落为 10dp 圆角纯白卡、24dp 横向内边距、`titleSmall` 分组标题、`labelMedium` 标签 + `titleMedium` 值）。页面/顶栏 `surfaceContainerLow` 浅底，圆形 `FilledTonalIconButton` 返回，首页分类为彩色圆形图标 + 右侧当前状态值（连接状态/主题/版本）+ 箭头，无分割线。颜色全部使用默认 M3 scheme role，不新增自定义色板；`DshTheme` 仍为标准 `lightColorScheme()`/`darkColorScheme()` + `MotionScheme.expressive()`。
+- **分类拆分（7 类/23 节 → 10 类/27 节）**：
+  - 连接与主机：当前主机、自动连接
+  - 通知与后台：后台运行、通知（由原 BackgroundNotifications 拆出）
+  - 外观：主题、文字大小、触感反馈、工作步骤（由原 TextTouch/ChatDisplay 拆出）
+  - 通用：语言、聊天显示（仅流式跟随/默认发送方式）
+  - 模型与账号：模型与 API 密钥、DeepSeek 账号（隐藏，仍在 Harness 设置内）、Harness 设置（由连接移入）、余额显示
+  - 语音与翻译：自动翻译、听写（由原 TranslationDictation 拆出）
+  - 扩展与工具：插件与市场、界面扩展、自动化
+  - 内置运行时：内置 harness、本机项目、桌面、Termux
+  - 数据与更新：会话与主机数据、应用更新
+  - 关于与支持：关于与版本、支持
+- 所有 32 个持久化字段归属、旧入口重定向、27 个 section 渲染分支、10 类分类标题及 11 语言 `strings_settings_ia.xml` 同步更新；`SettingsCategoryTest`、`SettingsIaStringsTest`、`SettingsScreenStructureTest` 全通过。
+- **功能缺口清单（待确认，不擅自新增）**：设置搜索；使用帮助/社区/诊断/反馈页；权限总览页；隐私与分享/备份导出页；手机操控授权；图像与视频生成设置；个性化；界面风格（原生/网页）；语音播报 TTS；性能/缓存细项；首页账号&本机引擎状态卡；Agent/联网搜索/子代理/Shell 限制/会话日志直达入口；主题/强调色/AMOLED（已有持久化字段，按用户要求后续主题阶段再做）。
+
+## 13. 圆角、行分隔线与按压 ripple 修复（2026-12-17 第六轮反馈）
+
+- 卡片圆角从 10dp 调回明显的 `24dp`（`SettingsCardShape`）；卡片维持纯白、浅底页面。
+- 同卡片内条目之间增加 0.5dp `SettingsRowDivider`（`outlineVariant` 55% 透明度）：首页按图标+间距缩进 54dp 从文字起始线开始，分类页多行 section 在行间插入（当前主机、自动连接、通知、主题、文字大小/触感、聊天显示、会话数据等）。
+- 按压/选中阴影变方的原因：可点击行 `clickable/toggleable` 没有裁剪形状，ripple 以整行矩形绘制。现在所有 `SettingsCategoryRow`、`SettingsActionRow`、`SettingsSwitchRow` 先 `.clip(SettingsRowShape)`（16dp 圆角）再 `clickable/toggleable`，按压高亮为圆角 ripple。
+- 更新 `SettingsScreenStructureTest` 守护 `SettingsRowDivider` 与 `clip(SettingsRowShape)`；重新构建并验证 unit/Play/androidTest。
+
+## 14. 首页与设置三级页面 M3E 统一（2026-12-17 第七轮反馈）
+
+- **Connect 首页**：页面/顶栏/底栏背景统一 `surfaceContainerLow`；模式提示卡、最近主机/发现主机 OutlinedCard、ThisPhoneCard 改为白色 `surfaceContainerLowest` + 24dp 圆角，顶栏保持 M3E `MediumFlexibleTopAppBar`，底栏去掉 tonal elevation 3dp。
+- **设置三级页面外壳**：`SettingsPageFrame`（Harness 设置）、`AddonsPageFrame`（界面扩展）、`PluginFormPage/PluginLazyPage`（插件/自动化）统一为浅底 `surfaceContainerLow`、`FilledTonalIconButton` 圆形返回、`titleLargeEmphasized` 标题；Models 页面壳同步；内容卡片由 `surfaceContainerLow` 灰底统一改为白色 `surfaceContainerLowest`（Harness/Plugins/Add-ons/Automation 页面）。
+- **内置运行时页面**：`RuntimeSection` 改为白色 24dp 圆角卡 + 24px 有效内边距、`RuntimeSwitchRow` 改为自绘 M3E 行、`RuntimeProgressBar` 使用 `LinearWavyProgressIndicator`；ProjectsPage 与 RuntimeSetupPage/RuntimeControlPage 改用 M3E 紧凑顶栏（圆形返回 + Emphasized 标题）；Projects 开始行改为圆形图标行 + 细分隔线 + 圆角 ripple；RuntimeSetup 的 variant/step/space/hint 卡统一白色 24dp 卡、hero 标题 `headlineMediumEmphasized`；BuiltInSettingsEntry 24dp 白卡。
+- 设置首页圆角恢复 24dp、条目间加入 0.5dp 细分隔线（首页按 54dp 缩进对齐文字），所有可点击行先 `clip(16dp)` 再 ripple，按压高亮不再方形。
+- 验证：`testGithubDebugUnitTest`、`assembleGithubDebug`、`compilePlayDebugKotlin`、`testPlayDebugUnitTest`、`compileGithubDebugAndroidTestKotlin` 通过；真机截图 `settings-avium-home.png`、`connect-m3e-home.png`。
+
+## 15. 按 SmartSidebar 的 M3E 写法重构设置组件（2026-12-17 第八轮反馈）
+
+- 对照 `AviumUI/android_packages_apps_AviumSmartSidebar` 源码实现：
+  - `MaterialExpressiveTheme(colorScheme, motionScheme = MotionScheme.expressive())` 接入主题。
+  - `SettingsScaffold` 改为 `LargeTopAppBar` + `exitUntilCollapsedScrollBehavior(defaultSpatialSpec)` + `nestedScroll`，返回按钮使用 `FilledTonalIconButton` 的 `IconButtonDefaults.shapes(smallRoundShape, smallPressedShape)`、`surfaceContainerHighest` 容器/`onSurfaceVariant` 图标。
+  - 卡片组采用 SmartSidebar 的 `CardOuterRadius = 22dp`、`CardInnerRadius = 4dp`、`enum SettingsCardPosition`、`animatedCardShape()`（`fastSpatialSpec<Dp>` 动画）；首页 10 类分类改为同一组 2dp 间距的 morph 卡片，以 2dp 间距代替分隔线；分类卡片颜色 `surfaceBright`。
+  - 行组件改为独立卡片 Surface（整行 ripple 覆盖、按压 0.985 缩放）：`SettingsCategoryRow`/`SettingsActionRow`；开关使用带 `AnimatedContent` Check/Close 缩略图的自定义 `Switch` 与 `CLOCK_TICK` 触感；状态徽标使用 `primaryContainer` 胶囊；说明文字为 `Info` 图标 footer。
+  - `SettingsScreen` 移除全部 `SettingsRowDivider()` 线；section 内容按卡片逐项渲染；外部行（Models/Harness/Add-ons/Updates/Support/Termux 操作区）包 `SettingsCard`。
+- 连接首页/内置 harness 卡片：`BuiltInHarnessCard` 改 22dp 白色 `surfaceBright`；Connect 背景/卡片统一为 SmartSidebar 的 `surfaceContainer` 页面 + `surfaceBright` 卡片体系。
+- 验证：`testGithubDebugUnitTest`、`assembleGithubDebug`、`compilePlayDebugKotlin`、`testPlayDebugUnitTest`、`compileGithubDebugAndroidTestKotlin` 通过；真机截图 `smart-settings-home2.png`。
+
+## 16. 分类页多行组合并连接（2026-12-17 第九轮反馈）
+
+- 修正分类页多行被当成独立 Single 卡片的问题：引入 `settingsCardPosition(index, total)`，对所有多行 section 传入 SmartSidebar 的 `First / Middle / Last` 位置，使同一组条目共享 22dp 外圆角 + 4dp 内圆角 + 2dp 连接间隙：当前主机、自动连接、通知、主题、触感反馈、聊天显示、会话数据、听写（开关+语言）等。
+- 首页同样保持 10 类 First/Middle/Last 连接卡组；不再使用任何显式横线分隔。
+- 真机截图：`connect-home-final.png`（Connect 首页内置 harness 白卡）、`settings-connected-appearance.png`（外观页连接卡片组）。

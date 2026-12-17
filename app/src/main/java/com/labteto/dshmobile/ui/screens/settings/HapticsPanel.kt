@@ -114,26 +114,49 @@ internal fun HapticsPanel(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        SettingsFieldLabel(stringResource(R.string.haptics_strength))
-        SettingsSegmentedChoice(
-            options = listOf(
-                SettingsChoice(HapticStrength.Light.key, stringResource(R.string.haptics_strength_light)),
-                SettingsChoice(HapticStrength.Normal.key, stringResource(R.string.haptics_strength_normal)),
-                SettingsChoice(HapticStrength.Strong.key, stringResource(R.string.haptics_strength_strong)),
-            ),
-            selectedKey = strength.key,
-            onSelect = { key ->
-                val next = HapticStrength.of(key)
-                // The new strength, felt at once: the theme has not caught up with the change yet.
-                runCatching { previewPlayer.play(HapticEvent.Tap, next, 1f) }
-                onStrength(next)
+        var strengthOpen by remember { mutableStateOf(false) }
+        val strengthLabel = stringResource(
+            when (strength) {
+                HapticStrength.Light -> R.string.haptics_strength_light
+                HapticStrength.Normal -> R.string.haptics_strength_normal
+                HapticStrength.Strong -> R.string.haptics_strength_strong
             },
-            modifier = Modifier.padding(horizontal = 16.dp),
         )
+        SettingsActionRow(
+            title = stringResource(R.string.haptics_strength),
+            supporting = strengthLabel,
+            onClick = { strengthOpen = true },
+            testTag = "settings-haptic-strength",
+        )
+        if (strengthOpen) {
+            SettingsOptionSheet(
+                title = stringResource(R.string.haptics_strength),
+                options = HapticStrength.entries.map { option ->
+                    SettingsChoice(
+                        key = option.key,
+                        label = stringResource(
+                            when (option) {
+                                HapticStrength.Light -> R.string.haptics_strength_light
+                                HapticStrength.Normal -> R.string.haptics_strength_normal
+                                HapticStrength.Strong -> R.string.haptics_strength_strong
+                            },
+                        ),
+                    )
+                },
+                selectedKey = strength.key,
+                onSelect = { key ->
+                    val next = HapticStrength.of(key)
+                    // The new strength, felt at once: the theme has not caught up with the change yet.
+                    runCatching { previewPlayer.play(HapticEvent.Tap, next, 1f) }
+                    onStrength(next)
+                },
+                onDismiss = { strengthOpen = false },
+            )
+        }
 
         SettingsFieldLabel(stringResource(R.string.haptics_try))
         FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -149,7 +172,7 @@ internal fun HapticsPanel(
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -175,7 +198,7 @@ internal fun HapticsPanel(
 
         if (!touchFeedbackOn) {
             Surface(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.errorContainer,
                 contentColor = MaterialTheme.colorScheme.onErrorContainer,

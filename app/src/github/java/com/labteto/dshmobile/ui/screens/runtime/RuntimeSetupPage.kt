@@ -25,6 +25,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
@@ -152,37 +157,43 @@ internal fun RuntimeSetupPage(
 
     FullScreenDialog(
         onDismissRequest = ::requestClose,
-        containerColor = colors.background,
+        containerColor = colors.surfaceContainerLow,
         visibleState = page.state,
         onWindowReady = page::show,
     ) {
         Scaffold(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            containerColor = colors.background,
+            containerColor = colors.surfaceContainerLow,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
-                MediumFlexibleTopAppBar(
+                TopAppBar(
                     title = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 stringResource(R.string.runtime_card_title),
+                                style = MaterialTheme.typography.titleLargeEmphasized,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.semantics { heading() },
                             )
                             Spacer(Modifier.width(8.dp))
                             BetaBadge()
                         }
                     },
                     navigationIcon = {
-                        IconButton(onClick = ::requestClose) {
+                        FilledTonalIconButton(onClick = ::requestClose) {
                             Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.common_close))
                         }
                     },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = colors.surfaceContainerLow,
+                        scrolledContainerColor = colors.surfaceContainerLow,
+                    ),
                     windowInsets = WindowInsets(0, 0, 0, 0),
                 )
             },
             bottomBar = {
-                Surface(color = colors.surfaceContainer, tonalElevation = 3.dp) {
+                Surface(color = colors.surfaceContainerLow, tonalElevation = 0.dp) {
                     Column(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -290,7 +301,7 @@ internal fun RuntimeSetupPage(
                                             SetupPhase.Done -> R.string.runtime_setup_done_title
                                         },
                                     ),
-                                    style = MaterialTheme.typography.headlineMedium,
+                                    style = MaterialTheme.typography.headlineMediumEmphasized,
                                     color = colors.onSurface,
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier.semantics { heading() },
@@ -312,9 +323,9 @@ internal fun RuntimeSetupPage(
 
                     // Variant: what will be downloaded, and the sizes before starting.
                     if (phase == SetupPhase.Intro) {
-                        Card(Modifier.fillMaxWidth()) {
+                        SetupCard {
                             Column(
-                                Modifier.padding(16.dp),
+                                Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 Text(
@@ -483,9 +494,9 @@ internal fun RuntimeSetupPage(
 /** The five steps in one M3 Card. */
 @Composable
 private fun StepTracker(steps: List<Pair<SetupStep, StepStatus>>, progress: com.labteto.dshmobile.runtime.SetupProgress?, transferLine: String?) {
-    Card(Modifier.fillMaxWidth()) {
+    SetupCard {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             steps.forEachIndexed { index, (step, status) ->
@@ -507,8 +518,8 @@ private fun SpaceNumbers(needed: Long, available: Long) {
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         listOf(R.string.runtime_space_needed to needed, R.string.runtime_space_free to available).forEach { (label, bytes) ->
-            Card(Modifier.weight(1f)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            SetupCard(modifier = Modifier.weight(1f)) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         stringResource(label),
                         style = MaterialTheme.typography.labelMedium,
@@ -527,12 +538,29 @@ private fun SpaceNumbers(needed: Long, available: Long) {
 
 @Composable
 internal fun HintPlate(text: String) {
-    Card(Modifier.fillMaxWidth()) {
+    SetupCard {
         Text(
             text,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun SetupCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            content = content,
         )
     }
 }

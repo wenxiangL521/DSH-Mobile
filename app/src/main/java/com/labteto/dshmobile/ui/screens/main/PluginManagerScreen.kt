@@ -253,7 +253,7 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
         pending.filter { it.host == host }.forEach { state ->
             OutlinedCard(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+                colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -295,7 +295,7 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
         current?.let { state -> state.result?.let { result ->
             OutlinedCard(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+                colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -418,7 +418,7 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
             inspection?.let { inspected ->
                 OutlinedCard(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+                    colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(listOfNotNull(inspected.name, inspected.version).joinToString(" · ", transform = ::technicalDisplay), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
@@ -507,7 +507,7 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
                 Card(
                     onClick = { operationOpen = true },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLow),
+                    colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLowest),
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -569,7 +569,7 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
                 items(unbundled.open, key = { "plugin:${it.entryId}" }) { plugin ->
                     OutlinedCard(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+                        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
                     ) {
                         PluginToggleRow(
                             label = technicalDisplay(model.names[plugin.moduleName] ?: plugin.moduleName),
@@ -583,7 +583,7 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
                 items(unbundled.locked, key = { "locked:${it.reason}" }) { locked ->
                     OutlinedCard(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+                        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
                     ) {
                         Column(Modifier.padding(vertical = 8.dp)) {
                             PluginLockedHeader(
@@ -784,7 +784,7 @@ private fun PluginBundleCard(
                 haptics.tap()
                 onOpen()
             },
-        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -887,7 +887,7 @@ private fun PluginBundleDetailPage(
         item(key = "summary") {
             OutlinedCard(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+                colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     bundle.description?.takeIf { it.isNotBlank() }?.let {
@@ -1206,7 +1206,7 @@ internal fun SkeletonPluginCards() {
         repeat(3) {
             OutlinedCard(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+                colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),

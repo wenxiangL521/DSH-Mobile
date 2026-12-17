@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -244,7 +245,7 @@ fun ConnectContent(
 
     var forgetTarget by remember { mutableStateOf<HostConfig?>(null) }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Box(Modifier.fillMaxSize()) {
             when (surface) {
                 ConnectSurface.Form -> ConnectForm(
@@ -265,7 +266,7 @@ fun ConnectContent(
                 )
                 ConnectSurface.Connecting -> Scaffold(
                     modifier = Modifier.fillMaxSize(),
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                     contentWindowInsets = WindowInsets.safeDrawing,
                 ) { padding ->
                     ConnectConnectingSurface(
@@ -282,7 +283,7 @@ fun ConnectContent(
                     if (failure != null) {
                         Scaffold(
                             modifier = Modifier.fillMaxSize(),
-                            containerColor = MaterialTheme.colorScheme.background,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                             contentWindowInsets = WindowInsets.safeDrawing,
                         ) { padding ->
                             ConnectLostSurface(
@@ -376,7 +377,7 @@ private fun ConnectForm(
 
     Scaffold(
         modifier = Modifier.fillMaxSize().imePadding(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         topBar = {
             ConnectTopBar(
                 mode = state.mode,
@@ -569,7 +570,7 @@ private fun ConnectTopBar(mode: String, onOpenSettings: (() -> Unit)?) {
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = scheme.background,
+            containerColor = scheme.surfaceContainerLow,
             titleContentColor = scheme.onSurface,
             actionIconContentColor = scheme.onSurfaceVariant,
         ),
@@ -587,7 +588,7 @@ private fun ModeNotice(mode: String, onPair: (String?) -> Unit, builtIn: Boolean
                 onPair(null)
             },
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.medium,
+            shape = RoundedCornerShape(24.dp),
             color = scheme.primaryContainer,
             contentColor = scheme.onPrimaryContainer,
         ) {
@@ -608,7 +609,7 @@ private fun ModeNotice(mode: String, onPair: (String?) -> Unit, builtIn: Boolean
         }
         ConnectMode.LOOPBACK -> Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.medium,
+            shape = RoundedCornerShape(24.dp),
             color = scheme.surfaceContainerLow,
             contentColor = scheme.onSurface,
             border = BorderStroke(1.dp, scheme.outlineVariant),
@@ -621,7 +622,7 @@ private fun ModeNotice(mode: String, onPair: (String?) -> Unit, builtIn: Boolean
         }
         else -> Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.medium,
+            shape = RoundedCornerShape(24.dp),
             color = scheme.tertiaryContainer,
             contentColor = scheme.onTertiaryContainer,
             border = BorderStroke(1.dp, scheme.outlineVariant),
@@ -725,6 +726,7 @@ private fun RecentHarnessCard(
         null -> scheme.outline
     }
     OutlinedCard(
+        shape = RoundedCornerShape(24.dp),
         modifier = Modifier
             .fillMaxWidth()
             .onSecondaryClick { onMore() }
@@ -740,7 +742,7 @@ private fun RecentHarnessCard(
                 },
                 onClick = onConnect,
             ),
-        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
     ) {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -969,13 +971,14 @@ private fun FoundHarnessCard(
     val scheme = MaterialTheme.colorScheme
     val haptics = rememberDsHaptics()
     OutlinedCard(
+        shape = RoundedCornerShape(24.dp),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = actionLabel != null, role = Role.Button) {
                 haptics.tap()
                 onAction()
             },
-        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
@@ -1255,7 +1258,7 @@ private fun ConnectBottomBar(
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 3.dp,
+        tonalElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
@@ -1444,7 +1447,7 @@ private fun InlineFailureCard(body: String) {
     val scheme = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(24.dp),
         color = scheme.errorContainer,
         contentColor = scheme.onErrorContainer,
     ) {

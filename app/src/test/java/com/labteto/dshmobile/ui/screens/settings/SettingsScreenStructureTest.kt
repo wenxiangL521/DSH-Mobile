@@ -63,14 +63,18 @@ class SettingsScreenStructureTest {
             assertFalse("$name still uses a legacy Ink token", legacy.containsMatchIn(source))
         }
         listOf(
-            "Scaffold(", "TopAppBar(", "LazyColumn(", "AlertDialog(", "ModalBottomSheet(",
-            "SnackbarHost(", "FilledTonalButton(", "OutlinedButton(", "TextButton(",
-            "OutlinedTextField(", "ListItem(", "RadioButton(", "SettingsSegmentedChoice(",
+            "Scaffold(", "LargeTopAppBar(", "LazyColumn(", "AlertDialog(", "ModalBottomSheet(",
+            "SnackbarHost(", "OutlinedButton(", "TextButton(",
+            "OutlinedTextField(", "ListItem(", "RadioButton(", "SettingsOptionSheet(",
+            "SettingsCategoryGroup(", "SettingsCategoryRow(", "SettingsSectionCard(",
         ).forEach { marker ->
             assertTrue("settings code no longer uses $marker", code.contains(marker))
         }
         val components = productionSources().getValue("SettingsComponents.kt")
-        listOf("ListItem(", "Switch(", "HorizontalDivider(", "SingleChoiceSegmentedButtonRow(", "SegmentedButton(").forEach {
+        listOf(
+            "ListItem(", "Switch(", "RadioButton(", "selectable(", "ModalBottomSheet(", "HorizontalDivider(",
+            "SettingsScaffold(", "SettingsCategoryGroup(", "SettingsCategoryRow(", "SettingsSectionCard(", "SettingsOptionSheet(",
+        ).forEach {
             assertTrue("SettingsComponents.kt no longer uses $it", components.contains(it))
         }
         assertTrue("settings code no longer reads MaterialTheme", code.contains("MaterialTheme.colorScheme"))
@@ -80,14 +84,32 @@ class SettingsScreenStructureTest {
     @Test
     fun `seven categories and every section render in model order`() {
         val screen = productionSources().getValue("SettingsScreen.kt")
-        assertTrue(screen.contains("SETTINGS_CATEGORIES.forEach"))
-        assertTrue(screen.contains("SettingsCategoryHeader(category.titleRes)"))
-        assertTrue(screen.contains("category.sections.forEach"))
+        assertTrue(screen.contains("SettingsCategoryGroup("))
+        val components = productionSources().getValue("SettingsComponents.kt")
+        assertTrue(components.contains("SETTINGS_CATEGORIES.forEach"))
+        assertTrue(components.contains("surfaceContainerLowest"))
+        assertFalse(components.substring(components.indexOf("fun SettingsCategoryRow"), components.indexOf("fun SettingsCategoryGroup")).contains("supportingContent"))
+        val groupBlock = components.substring(components.indexOf("fun SettingsCategoryGroup"), components.indexOf("fun SettingsSectionCard"))
+        assertTrue(groupBlock.contains("SettingsCardPosition"))
+        assertTrue(components.contains("animatedCardShape"))
+        assertTrue(components.contains("MaterialTheme.motionScheme.fastSpatialSpec"))
+        assertTrue(components.contains("SettingsCategoryRow("))
+        assertTrue(screen.contains("SettingsScaffold("))
+        assertTrue(screen.contains("openCategory.sections.forEach"))
+        assertTrue(screen.contains("SettingsScaffold(") && screen.contains("hapticsOpen"))
+        val theme = repositoryFile("sharedUi/src/commonMain/kotlin/com/labteto/dshmobile/ui/theme/Theme.kt").readText()
+        // Standard M3E theme: default light/dark baseline colours (no custom palette) plus
+        // expressive motion; themes are deferred to a separate pass.
+        assertTrue(theme.contains("lightColorScheme()"))
+        assertTrue(theme.contains("darkColorScheme()"))
+        assertFalse(theme.contains("appLightColorScheme"))
+        assertTrue(theme.contains("MotionScheme.expressive()"))
+        assertTrue(screen.contains("openCategory.sections.forEach"))
         assertTrue(screen.contains("when (section)"))
         SettingsSection.entries.forEach { section ->
             assertTrue("no renderer branch for ${section.key}", screen.contains("SettingsSection.${section.name} ->"))
         }
-        assertEquals(7, SETTINGS_CATEGORIES.size)
+        assertEquals(10, SETTINGS_CATEGORIES.size)
         // The old top-level Archived tab is gone; the archive is a page opened from Sessions and hosts.
         assertFalse(screen.contains("PAGE_ARCHIVED"))
         assertTrue(screen.contains("ArchivedSessions(store)"))

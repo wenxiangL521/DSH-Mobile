@@ -3,8 +3,7 @@
 <resources>
 
     <string name="settings_category_connection">Connexion et hôtes</string>
-    <string name="settings_category_appearance">Apparence et interaction</string>
-    <string name="settings_category_models_voice">Modèles et voix</string>
+    <string name="settings_category_appearance">Apparence</string>
     <string name="settings_category_extensions">Extensions et outils</string>
     <string name="settings_category_runtime">Environnement intégré</string>
     <string name="settings_category_data_updates">Données et mises à jour</string>
@@ -12,19 +11,16 @@
 
     <string name="settings_section_current_host">Hôte actuel</string>
     <string name="settings_section_auto_connect">Connexion automatique</string>
-    <string name="settings_section_background">Arrière-plan et notifications</string>
+    <string name="settings_section_background">Arrière-plan</string>
 
     <string name="settings_section_harness_settings">Réglages du harness</string>
     <string name="settings_section_theme">Thème et couleur</string>
-    <string name="settings_section_text_touch">Texte et toucher</string>
     <string name="settings_section_language">Langue</string>
 
     <string name="settings_section_chat_display">Affichage du chat</string>
     <string name="settings_section_models_api_keys">Modèles et clés d’API</string>
     <string name="settings_section_deepseek_account">Compte DeepSeek</string>
     <string name="settings_section_balance">Affichage du solde</string>
-
-    <string name="settings_section_translation_dictation">Traduction et dictée</string>
     <string name="settings_section_plugins_market">Plugins et marché</string>
     <string name="settings_section_addons">Modules</string>
 
@@ -40,4 +36,14 @@
 
     <string name="settings_section_support">Assistance</string>
     <string name="settings_archived_page_title">Sessions archivées</string>
+    <string name="settings_category_notifications">Notifications et arrière-plan</string>
+    <string name="settings_category_general">Général</string>
+    <string name="settings_category_models_account">Modèles et compte</string>
+    <string name="settings_category_voice">Voix et traduction</string>
+    <string name="settings_section_notifications">Notifications</string>
+    <string name="settings_section_text_size">Taille du texte</string>
+    <string name="settings_section_haptics">Retour haptique</string>
+    <string name="settings_section_work_steps">Étapes de travail</string>
+    <string name="settings_section_auto_translate">Traduction automatique</string>
+    <string name="settings_section_dictation">Dictée</string>
 </resources>

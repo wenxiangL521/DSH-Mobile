@@ -290,7 +290,7 @@ private fun UiAddonsBody(state: UiSyncSettingsState, store: SessionStore, titles
         if (headings.count { it == heading } > 1) IdLine(pkg)
         OutlinedCard(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+            colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
         ) {
             Column {
                 items.forEachIndexed { index, item ->
@@ -327,7 +327,7 @@ private fun EmptyAddons(finding: AddonsFinding) {
     val failed = finding.result == UiSyncDiscoveryOutcome.FAILED && !finding.running
     OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -372,13 +372,13 @@ private fun FindingAboveList(finding: AddonsFinding) {
     when {
         finding.running -> OutlinedCard(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         ) {
             Box(Modifier.padding(16.dp)) { FindingProgress() }
         }
         finding.result == UiSyncDiscoveryOutcome.FAILED -> OutlinedCard(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -395,7 +395,7 @@ private fun FindingAboveList(finding: AddonsFinding) {
         }
         finding.stale && find != null -> OutlinedCard(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -550,7 +550,7 @@ private fun Skeleton() {
         repeat(2) {
             OutlinedCard(
                 modifier = Modifier.fillMaxWidth().height(96.dp),
-                colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+                colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
             ) {}
         }
     }

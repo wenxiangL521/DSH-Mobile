@@ -368,7 +368,7 @@ private fun PageList(pages: List<SettingsPage>, accountSummary: String?, onOpen:
     val scheme = MaterialTheme.colorScheme
     OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
     ) {
         Column {
             pages.forEachIndexed { index, page ->

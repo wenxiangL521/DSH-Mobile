@@ -39,6 +39,10 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -223,32 +227,38 @@ internal fun RuntimeControlPage(
 
     FullScreenDialog(
         onDismissRequest = page::hide,
-        containerColor = colors.background,
+        containerColor = colors.surfaceContainerLow,
         visibleState = page.state,
         onWindowReady = page::show,
     ) {
         Scaffold(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            containerColor = colors.background,
+            containerColor = colors.surfaceContainerLow,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
-                MediumFlexibleTopAppBar(
+                TopAppBar(
                     title = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 stringResource(R.string.runtime_card_title),
+                                style = MaterialTheme.typography.titleLargeEmphasized,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.semantics { heading() },
                             )
                             Spacer(Modifier.width(8.dp))
                             BetaBadge()
                         }
                     },
                     navigationIcon = {
-                        IconButton(onClick = page::hide) {
+                        FilledTonalIconButton(onClick = page::hide) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                         }
                     },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = colors.surfaceContainerLow,
+                        scrolledContainerColor = colors.surfaceContainerLow,
+                    ),
                     windowInsets = WindowInsets(0, 0, 0, 0),
                 )
             },

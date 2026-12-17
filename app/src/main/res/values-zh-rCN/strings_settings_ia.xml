@@ -3,8 +3,7 @@
 <resources>
 
     <string name="settings_category_connection">连接与主机</string>
-    <string name="settings_category_appearance">外观与交互</string>
-    <string name="settings_category_models_voice">模型与语音</string>
+    <string name="settings_category_appearance">外观</string>
     <string name="settings_category_extensions">扩展与工具</string>
     <string name="settings_category_runtime">内置运行时</string>
     <string name="settings_category_data_updates">数据与更新</string>
@@ -12,19 +11,16 @@
 
     <string name="settings_section_current_host">当前主机</string>
     <string name="settings_section_auto_connect">自动连接</string>
-    <string name="settings_section_background">后台与通知</string>
+    <string name="settings_section_background">后台运行</string>
 
     <string name="settings_section_harness_settings">harness 设置</string>
     <string name="settings_section_theme">主题与颜色</string>
-    <string name="settings_section_text_touch">文字与触感</string>
     <string name="settings_section_language">语言</string>
 
     <string name="settings_section_chat_display">聊天显示</string>
     <string name="settings_section_models_api_keys">模型与 API 密钥</string>
     <string name="settings_section_deepseek_account">DeepSeek 账号</string>
     <string name="settings_section_balance">余额显示</string>
-
-    <string name="settings_section_translation_dictation">翻译与听写</string>
     <string name="settings_section_plugins_market">插件与市场</string>
     <string name="settings_section_addons">界面扩展</string>
 
@@ -40,4 +36,14 @@
 
     <string name="settings_section_support">支持</string>
     <string name="settings_archived_page_title">已归档会话</string>
+    <string name="settings_category_notifications">通知与后台</string>
+    <string name="settings_category_general">通用</string>
+    <string name="settings_category_models_account">模型与账号</string>
+    <string name="settings_category_voice">语音与翻译</string>
+    <string name="settings_section_notifications">通知</string>
+    <string name="settings_section_text_size">文字大小</string>
+    <string name="settings_section_haptics">触感反馈</string>
+    <string name="settings_section_work_steps">工作步骤</string>
+    <string name="settings_section_auto_translate">自动翻译</string>
+    <string name="settings_section_dictation">听写</string>
 </resources>

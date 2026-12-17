@@ -28,6 +28,12 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -41,6 +47,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -112,28 +119,34 @@ internal fun ProjectsPage(operations: ProjectOperations, onClose: () -> Unit) {
 
     FullScreenDialog(
         onDismissRequest = page::hide,
-        containerColor = colors.background,
+        containerColor = colors.surfaceContainerLow,
         visibleState = page.state,
         onWindowReady = page::show,
     ) {
         Scaffold(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            containerColor = colors.background,
+            containerColor = colors.surfaceContainerLow,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
-                MediumFlexibleTopAppBar(
+                TopAppBar(
                     title = {
                         Text(
                             stringResource(R.string.projects_title),
+                            style = MaterialTheme.typography.titleLargeEmphasized,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.semantics { heading() },
                         )
                     },
                     navigationIcon = {
-                        IconButton(onClick = page::hide) {
+                        FilledTonalIconButton(onClick = page::hide) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                         }
                     },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = colors.surfaceContainerLow,
+                        scrolledContainerColor = colors.surfaceContainerLow,
+                    ),
                     windowInsets = WindowInsets(0, 0, 0, 0),
                 )
             },
@@ -200,7 +213,7 @@ internal fun ProjectsPage(operations: ProjectOperations, onClose: () -> Unit) {
                             )
                         }
                         projects.forEachIndexed { index, project ->
-                            if (index > 0) HorizontalDivider()
+                            if (index > 0) ProjectRowDivider()
                             ProjectRow(
                                 project = project,
                                 onBuiltIn = onBuiltIn,
@@ -221,7 +234,7 @@ internal fun ProjectsPage(operations: ProjectOperations, onClose: () -> Unit) {
                         }
                     }
                     FlowButtons {
-                        OutlinedButton(onClick = {
+                        FilledTonalButton(onClick = {
                             haptics.tap()
                             if (!openInFiles(context)) notify(noFiles)
                         }) { Text(stringResource(R.string.projects_open_files)) }
@@ -282,16 +295,19 @@ internal fun ProjectStartButtons(starters: ProjectStarters) {
             hint = stringResource(R.string.projects_new_empty_hint),
             icon = Icons.Outlined.Add,
         ) { starters.request(ProjectStart.EMPTY) }
+        ProjectRowDivider()
         StartRow(
             title = stringResource(R.string.projects_clone),
             hint = stringResource(R.string.projects_clone_hint),
             icon = Icons.Outlined.ContentCopy,
         ) { starters.request(ProjectStart.CLONE) }
+        ProjectRowDivider()
         StartRow(
             title = stringResource(R.string.projects_import_folder),
             hint = stringResource(R.string.projects_import_folder_hint),
             icon = Icons.Outlined.FolderOpen,
         ) { starters.request(ProjectStart.FOLDER) }
+        ProjectRowDivider()
         StartRow(
             title = stringResource(R.string.projects_import_zip),
             hint = stringResource(R.string.projects_import_zip_hint),
@@ -301,27 +317,54 @@ internal fun ProjectStartButtons(starters: ProjectStarters) {
 }
 
 @Composable
+private fun ProjectRowDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        thickness = 0.5.dp,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+    )
+}
+
+@Composable
 private fun StartRow(
     title: String,
     hint: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     onClick: () -> Unit,
 ) {
-    ListItem(
-        headlineContent = { Text(title, style = MaterialTheme.typography.bodyLarge) },
-        supportingContent = { Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
-        leadingContent = { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-        trailingContent = {
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
-    )
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = colors.primaryContainer,
+            modifier = Modifier.size(36.dp),
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = colors.onPrimaryContainer, modifier = Modifier.size(20.dp))
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
+            Text(hint, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = colors.onSurfaceVariant,
+        )
+    }
 }
+
+@Composable
+private fun ProjectRowDividerUnused() {}
 
 @Composable
 private fun ProjectRow(
@@ -351,7 +394,7 @@ private fun ProjectRow(
         supportingContent = {
             Text(
                 stringResource(R.string.projects_row_detail, size, changed),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

@@ -3,8 +3,7 @@
 <resources>
 
     <string name="settings_category_connection">الاتصال والمضيفون</string>
-    <string name="settings_category_appearance">المظهر والتفاعل</string>
-    <string name="settings_category_models_voice">النماذج والصوت</string>
+    <string name="settings_category_appearance">المظهر</string>
     <string name="settings_category_extensions">الإضافات والأدوات</string>
     <string name="settings_category_runtime">بيئة التشغيل المدمجة</string>
     <string name="settings_category_data_updates">البيانات والتحديثات</string>
@@ -12,19 +11,16 @@
 
     <string name="settings_section_current_host">المضيف الحالي</string>
     <string name="settings_section_auto_connect">الاتصال التلقائي</string>
-    <string name="settings_section_background">الخلفية والإشعارات</string>
+    <string name="settings_section_background">الخلفية</string>
 
     <string name="settings_section_harness_settings">إعدادات الـ harness</string>
     <string name="settings_section_theme">المظهر واللون</string>
-    <string name="settings_section_text_touch">النص واللمس</string>
     <string name="settings_section_language">اللغة</string>
 
     <string name="settings_section_chat_display">عرض الدردشة</string>
     <string name="settings_section_models_api_keys">النماذج ومفاتيح API</string>
     <string name="settings_section_deepseek_account">حساب DeepSeek</string>
     <string name="settings_section_balance">عرض الرصيد</string>
-
-    <string name="settings_section_translation_dictation">الترجمة والإملاء</string>
     <string name="settings_section_plugins_market">الإضافات والمتجر</string>
     <string name="settings_section_addons">إضافات الواجهة</string>
 
@@ -40,4 +36,14 @@
 
     <string name="settings_section_support">الدعم</string>
     <string name="settings_archived_page_title">الجلسات المؤرشفة</string>
+    <string name="settings_category_notifications">الإشعارات والخلفية</string>
+    <string name="settings_category_general">عام</string>
+    <string name="settings_category_models_account">النماذج والحساب</string>
+    <string name="settings_category_voice">الصوت والترجمة</string>
+    <string name="settings_section_notifications">الإشعارات</string>
+    <string name="settings_section_text_size">حجم النص</string>
+    <string name="settings_section_haptics">الاهتزاز</string>
+    <string name="settings_section_work_steps">خطوات العمل</string>
+    <string name="settings_section_auto_translate">الترجمة التلقائية</string>
+    <string name="settings_section_dictation">الإملاء</string>
 </resources>

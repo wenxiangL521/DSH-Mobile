@@ -4,7 +4,7 @@ import androidx.annotation.StringRes
 import com.labteto.dshmobile.R
 
 /**
- * Settings information architecture (audit 3.4): one subsection of a Settings category.
+ * Settings information architecture: one subsection of a Settings category.
  *
  * The [key] is stable for navigation and saved state; [titleRes] points at the section heading in
  * `strings_settings_ia.xml`. Pure Kotlin on purpose: no Compose state, no Android runtime. The order
@@ -16,16 +16,20 @@ enum class SettingsSection(
 ) {
     CurrentHost("current_host", R.string.settings_section_current_host),
     AutoConnect("auto_connect", R.string.settings_section_auto_connect),
-    BackgroundNotifications("background", R.string.settings_section_background),
+    Background("background", R.string.settings_section_background),
+    Notifications("notifications", R.string.settings_section_notifications),
     HarnessSettings("harness_settings", R.string.settings_section_harness_settings),
     Theme("theme", R.string.settings_section_theme),
-    TextTouch("text_touch", R.string.settings_section_text_touch),
+    TextSize("text_size", R.string.settings_section_text_size),
+    Haptics("haptics", R.string.settings_section_haptics),
     Language("language", R.string.settings_section_language),
     ChatDisplay("chat_display", R.string.settings_section_chat_display),
+    WorkSteps("work_steps", R.string.settings_section_work_steps),
     ModelsApiKeys("models_api_keys", R.string.settings_section_models_api_keys),
     DeepSeekAccount("deepseek_account", R.string.settings_section_deepseek_account),
     Balance("balance", R.string.settings_section_balance),
-    TranslationDictation("translation_dictation", R.string.settings_section_translation_dictation),
+    AutoTranslate("auto_translate", R.string.settings_section_auto_translate),
+    Dictation("dictation", R.string.settings_section_dictation),
     PluginsMarket("plugins_market", R.string.settings_section_plugins_market),
     Addons("addons", R.string.settings_section_addons),
     Automations("automations", R.string.settings_section_automations),
@@ -44,12 +48,9 @@ enum class SettingsSection(
 }
 
 /**
- * Settings information architecture (audit 3.4): the fixed seven top-level categories, in order.
- *
- * Each category carries a stable [key], its [titleRes] (a `settings_category_*` string in
- * `strings_settings_ia.xml`, present in all eleven locales) and its [sections] in display order.
- * The title resources deliberately live in their own file, never in `strings_harness_settings.xml`,
- * `strings_ui_addons.xml` or `strings_account.xml` whose tests require their own key prefixes.
+ * The fixed Settings categories, in home order. The split groups connection, notifications,
+ * appearance, general chat/language, models/account, voice/dictation, extensions, runtime,
+ * data/updates and about/support.
  */
 enum class SettingsCategory(
     val key: String,
@@ -62,28 +63,50 @@ enum class SettingsCategory(
         sections = listOf(
             SettingsSection.CurrentHost,
             SettingsSection.AutoConnect,
-            SettingsSection.BackgroundNotifications,
-            SettingsSection.HarnessSettings,
         ),
     ),
-    AppearanceInteraction(
-        key = "appearance_interaction",
+    Notifications(
+        key = "notifications_background",
+        titleRes = R.string.settings_category_notifications,
+        sections = listOf(
+            SettingsSection.Background,
+            SettingsSection.Notifications,
+        ),
+    ),
+    Appearance(
+        key = "appearance",
         titleRes = R.string.settings_category_appearance,
         sections = listOf(
             SettingsSection.Theme,
-            SettingsSection.TextTouch,
+            SettingsSection.TextSize,
+            SettingsSection.Haptics,
+            SettingsSection.WorkSteps,
+        ),
+    ),
+    General(
+        key = "general",
+        titleRes = R.string.settings_category_general,
+        sections = listOf(
             SettingsSection.Language,
             SettingsSection.ChatDisplay,
         ),
     ),
-    ModelsVoice(
-        key = "models_voice",
-        titleRes = R.string.settings_category_models_voice,
+    ModelsAccount(
+        key = "models_account",
+        titleRes = R.string.settings_category_models_account,
         sections = listOf(
             SettingsSection.ModelsApiKeys,
             SettingsSection.DeepSeekAccount,
+            SettingsSection.HarnessSettings,
             SettingsSection.Balance,
-            SettingsSection.TranslationDictation,
+        ),
+    ),
+    Voice(
+        key = "voice",
+        titleRes = R.string.settings_category_voice,
+        sections = listOf(
+            SettingsSection.AutoTranslate,
+            SettingsSection.Dictation,
         ),
     ),
     ExtensionsTools(
@@ -127,44 +150,33 @@ enum class SettingsCategory(
     }
 }
 
-/** The seven categories in their fixed display order. */
+/** All categories in their fixed home order. */
 val SETTINGS_CATEGORIES = SettingsCategory.entries
 
 /**
  * Old Settings cards, tabs and moved entries, kept so old destination keys or restored state still
- * land somewhere sensible after the category split (audit 3.6).
- *
- * [category] is the primary destination and [section] the exact subsection that took the old entry.
- * Old cards that spanned more than one category are split into separate entries: [General] keeps
- * language in `AppearanceInteraction` while [Balance] goes to `ModelsVoice`; [Chat] keeps chat
- * display while [AutoTranslate] and [Dictation] go to `ModelsVoice`; [About] keeps version and
- * support while [Updates] goes to `DataUpdates`.
- *
- * Audit 3.6 destinations: [Archived] to `DataUpdates`; [Desktop], [Projects], [BuiltInRuntime],
- * [Termux] and the legacy `runtime` alias to `Runtime`; [Account] and [Models] to `ModelsVoice`;
- * [Harness] and [HarnessSettings] to `ConnectionHosts`; [Plugins], [Addons] and [Automations] to
- * `ExtensionsTools`; [Updates] to `DataUpdates`.
+ * land somewhere sensible after the category split.
  */
 enum class LegacySettingsEntry(
     val key: String,
     val category: SettingsCategory,
     val section: SettingsSection,
 ) {
-    General("general", SettingsCategory.AppearanceInteraction, SettingsSection.Language),
-    Language("language", SettingsCategory.AppearanceInteraction, SettingsSection.Language),
-    Balance("balance", SettingsCategory.ModelsVoice, SettingsSection.Balance),
-    Appearance("appearance", SettingsCategory.AppearanceInteraction, SettingsSection.Theme),
-    Chat("chat", SettingsCategory.AppearanceInteraction, SettingsSection.ChatDisplay),
-    AutoTranslate("autoTranslate", SettingsCategory.ModelsVoice, SettingsSection.TranslationDictation),
-    Dictation("dictation", SettingsCategory.ModelsVoice, SettingsSection.TranslationDictation),
+    General("general", SettingsCategory.General, SettingsSection.Language),
+    Language("language", SettingsCategory.General, SettingsSection.Language),
+    Balance("balance", SettingsCategory.ModelsAccount, SettingsSection.Balance),
+    Appearance("appearance", SettingsCategory.Appearance, SettingsSection.Theme),
+    Chat("chat", SettingsCategory.General, SettingsSection.ChatDisplay),
+    AutoTranslate("autoTranslate", SettingsCategory.Voice, SettingsSection.AutoTranslate),
+    Dictation("dictation", SettingsCategory.Voice, SettingsSection.Dictation),
     Connection("connection", SettingsCategory.ConnectionHosts, SettingsSection.CurrentHost),
     AutoConnect("autoConnect", SettingsCategory.ConnectionHosts, SettingsSection.AutoConnect),
-    Background("background", SettingsCategory.ConnectionHosts, SettingsSection.BackgroundNotifications),
-    Notifications("notifications", SettingsCategory.ConnectionHosts, SettingsSection.BackgroundNotifications),
-    Models("models", SettingsCategory.ModelsVoice, SettingsSection.ModelsApiKeys),
-    Account("account", SettingsCategory.ModelsVoice, SettingsSection.DeepSeekAccount),
+    Background("background", SettingsCategory.Notifications, SettingsSection.Background),
+    Notifications("notifications", SettingsCategory.Notifications, SettingsSection.Notifications),
+    Models("models", SettingsCategory.ModelsAccount, SettingsSection.ModelsApiKeys),
+    Account("account", SettingsCategory.ModelsAccount, SettingsSection.DeepSeekAccount),
     Harness("harness", SettingsCategory.ConnectionHosts, SettingsSection.CurrentHost),
-    HarnessSettings("harnessSettings", SettingsCategory.ConnectionHosts, SettingsSection.HarnessSettings),
+    HarnessSettings("harnessSettings", SettingsCategory.ModelsAccount, SettingsSection.HarnessSettings),
     BuiltInRuntime("builtInRuntime", SettingsCategory.Runtime, SettingsSection.BuiltInRuntime),
     Runtime("runtime", SettingsCategory.Runtime, SettingsSection.BuiltInRuntime),
     Termux("termux", SettingsCategory.Runtime, SettingsSection.Termux),
@@ -184,9 +196,8 @@ enum class LegacySettingsEntry(
 fun legacyTarget(entry: LegacySettingsEntry): SettingsCategory = entry.category
 
 /**
- * Finds an old destination key, accepting both camelCase and snake_case spellings
- * (`harnessSettings` / `harness_settings`, `autoConnect` / `auto_connect`). Returns null for a
- * missing or unknown key so callers can fall back to the category home.
+ * Finds an old destination key, accepting both camelCase and snake_case spellings. Returns null for
+ * a missing or unknown key so callers can fall back to the category home.
  */
 fun legacyEntryOf(key: String?): LegacySettingsEntry? {
     val wanted = key?.filter { it.isLetterOrDigit() }?.lowercase().orEmpty()
@@ -197,14 +208,9 @@ fun legacyEntryOf(key: String?): LegacySettingsEntry? {
 }
 
 /**
- * Which Settings category owns each persisted [com.labteto.dshmobile.connection.AppSettings] field
- * (audit 3.5.2). All 32 fields have exactly one owner; the assignments list preserves the order of
- * the data class and the test checks it against the class's declared fields.
- *
- * Four fields stay where they are rather than gaining a new Settings control, but still have an
- * owning category so none is lost: `connectMode` is chosen on the Connect screen; `knownPorts` is
- * internal connection-port memory; `dismissedUpdate` is internal update-dismissal bookkeeping;
- * `dictationNoticeSeen` is internal one-time dictation notice state.
+ * Which Settings category owns each persisted AppSettings field. All 32 fields have exactly one
+ * owner; the assignments list preserves the order of the data class and the test checks it
+ * against the class's declared fields.
  */
 object AppSettingsFieldCategory {
     val assignments: List<Pair<String, SettingsCategory>> = listOf(
@@ -214,32 +220,32 @@ object AppSettingsFieldCategory {
         "autoStartLoopbackHarness" to SettingsCategory.ConnectionHosts,
         "autoStartBuiltInHarness" to SettingsCategory.ConnectionHosts,
         "autoConnectRelay" to SettingsCategory.ConnectionHosts,
-        "keepConnectedInBackground" to SettingsCategory.ConnectionHosts,
-        "notifyTurnComplete" to SettingsCategory.ConnectionHosts,
-        "notifyGoal" to SettingsCategory.ConnectionHosts,
-        "notifyNeedsAction" to SettingsCategory.ConnectionHosts,
+        "keepConnectedInBackground" to SettingsCategory.Notifications,
+        "notifyTurnComplete" to SettingsCategory.Notifications,
+        "notifyGoal" to SettingsCategory.Notifications,
+        "notifyNeedsAction" to SettingsCategory.Notifications,
         "connectMode" to SettingsCategory.ConnectionHosts,
-        "themePreference" to SettingsCategory.AppearanceInteraction,
-        "themeAccent" to SettingsCategory.AppearanceInteraction,
-        "themeCustomAccent" to SettingsCategory.AppearanceInteraction,
-        "amoledBlack" to SettingsCategory.AppearanceInteraction,
-        "fontSize" to SettingsCategory.AppearanceInteraction,
-        "hapticsEnabled" to SettingsCategory.AppearanceInteraction,
-        "hapticStrength" to SettingsCategory.AppearanceInteraction,
-        "localeOverride" to SettingsCategory.AppearanceInteraction,
+        "themePreference" to SettingsCategory.Appearance,
+        "themeAccent" to SettingsCategory.Appearance,
+        "themeCustomAccent" to SettingsCategory.Appearance,
+        "amoledBlack" to SettingsCategory.Appearance,
+        "fontSize" to SettingsCategory.Appearance,
+        "hapticsEnabled" to SettingsCategory.Appearance,
+        "hapticStrength" to SettingsCategory.Appearance,
+        "localeOverride" to SettingsCategory.General,
         "knownPorts" to SettingsCategory.ConnectionHosts,
         "updateCheckEnabled" to SettingsCategory.DataUpdates,
         "updateNotifyEnabled" to SettingsCategory.DataUpdates,
         "dismissedUpdate" to SettingsCategory.DataUpdates,
-        "followStreamingReply" to SettingsCategory.AppearanceInteraction,
-        "defaultDeliveryMode" to SettingsCategory.AppearanceInteraction,
-        "workStepDisplay" to SettingsCategory.AppearanceInteraction,
-        "autoTranslateReasoning" to SettingsCategory.ModelsVoice,
+        "followStreamingReply" to SettingsCategory.General,
+        "defaultDeliveryMode" to SettingsCategory.General,
+        "workStepDisplay" to SettingsCategory.Appearance,
+        "autoTranslateReasoning" to SettingsCategory.Voice,
         "showUiAddons" to SettingsCategory.ExtensionsTools,
-        "dictationEnabled" to SettingsCategory.ModelsVoice,
-        "dictationLanguage" to SettingsCategory.ModelsVoice,
-        "dictationNoticeSeen" to SettingsCategory.ModelsVoice,
-        "balanceCurrency" to SettingsCategory.ModelsVoice,
+        "dictationEnabled" to SettingsCategory.Voice,
+        "dictationLanguage" to SettingsCategory.Voice,
+        "dictationNoticeSeen" to SettingsCategory.Voice,
+        "balanceCurrency" to SettingsCategory.ModelsAccount,
     )
 
     /** Field name to owning category, in declaration order. */

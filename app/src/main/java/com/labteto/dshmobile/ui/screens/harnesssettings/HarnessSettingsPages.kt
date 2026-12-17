@@ -105,7 +105,7 @@ private fun KnownSection(
     if (shown.isEmpty()) return
     OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -124,7 +124,7 @@ private fun GenericBody(ns: String, state: HarnessSettingsState, controller: Har
     val fields = remember(row) { settingsFields(row) }
     OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -191,7 +191,7 @@ private fun WebSearchBody(state: HarnessSettingsState, controller: HarnessSettin
         if (fields.isNotEmpty()) {
             OutlinedCard(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLow),
+                colors = CardDefaults.outlinedCardColors(containerColor = scheme.surfaceContainerLowest),
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -258,7 +258,7 @@ private fun SubagentsBody(state: HarnessSettingsState, controller: HarnessSettin
         SectionTitle(stringResource(R.string.hs_sec_models))
         OutlinedCard(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),

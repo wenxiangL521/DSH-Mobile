@@ -40,6 +40,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -179,7 +180,7 @@ private fun FeatureScaffold(
     val scheme = MaterialTheme.colorScheme
     Scaffold(
         modifier = Modifier.fillMaxSize().imePadding(),
-        containerColor = scheme.background,
+        containerColor = scheme.surfaceContainerLow,
         topBar = {
             TopAppBar(
                 title = {
@@ -222,7 +223,7 @@ private fun FeatureScaffold(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = scheme.background,
+                    containerColor = scheme.surfaceContainerLow,
                     titleContentColor = scheme.onSurface,
                     navigationIconContentColor = scheme.onSurface,
                     actionIconContentColor = scheme.onSurface,
@@ -517,7 +518,7 @@ private fun AutomationCard(task: AutomationTask, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(24.dp),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.Top) {

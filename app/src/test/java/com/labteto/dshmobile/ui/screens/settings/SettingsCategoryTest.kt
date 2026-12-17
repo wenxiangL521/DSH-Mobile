@@ -15,14 +15,17 @@ import org.junit.Test
 class SettingsCategoryTest {
 
     @Test
-    fun `there are seven categories in fixed order`() {
-        assertEquals(7, SettingsCategory.entries.size)
+    fun `there are ten categories in fixed order`() {
+        assertEquals(10, SettingsCategory.entries.size)
         assertEquals(SettingsCategory.entries, SETTINGS_CATEGORIES)
         assertEquals(
             listOf(
                 "ConnectionHosts",
-                "AppearanceInteraction",
-                "ModelsVoice",
+                "Notifications",
+                "Appearance",
+                "General",
+                "ModelsAccount",
+                "Voice",
                 "ExtensionsTools",
                 "Runtime",
                 "DataUpdates",
@@ -33,8 +36,11 @@ class SettingsCategoryTest {
         assertEquals(
             listOf(
                 "connection_hosts",
-                "appearance_interaction",
-                "models_voice",
+                "notifications_background",
+                "appearance",
+                "general",
+                "models_account",
+                "voice",
                 "extensions_tools",
                 "runtime",
                 "data_updates",
@@ -50,20 +56,30 @@ class SettingsCategoryTest {
             SettingsCategory.ConnectionHosts to listOf(
                 SettingsSection.CurrentHost,
                 SettingsSection.AutoConnect,
-                SettingsSection.BackgroundNotifications,
-                SettingsSection.HarnessSettings,
             ),
-            SettingsCategory.AppearanceInteraction to listOf(
+            SettingsCategory.Notifications to listOf(
+                SettingsSection.Background,
+                SettingsSection.Notifications,
+            ),
+            SettingsCategory.Appearance to listOf(
                 SettingsSection.Theme,
-                SettingsSection.TextTouch,
+                SettingsSection.TextSize,
+                SettingsSection.Haptics,
+                SettingsSection.WorkSteps,
+            ),
+            SettingsCategory.General to listOf(
                 SettingsSection.Language,
                 SettingsSection.ChatDisplay,
             ),
-            SettingsCategory.ModelsVoice to listOf(
+            SettingsCategory.ModelsAccount to listOf(
                 SettingsSection.ModelsApiKeys,
                 SettingsSection.DeepSeekAccount,
+                SettingsSection.HarnessSettings,
                 SettingsSection.Balance,
-                SettingsSection.TranslationDictation,
+            ),
+            SettingsCategory.Voice to listOf(
+                SettingsSection.AutoTranslate,
+                SettingsSection.Dictation,
             ),
             SettingsCategory.ExtensionsTools to listOf(
                 SettingsSection.PluginsMarket,
@@ -138,21 +154,21 @@ class SettingsCategoryTest {
     @Test
     fun `legacy entries follow the audit redirects`() {
         val expected = mapOf(
-            LegacySettingsEntry.General to SettingsCategory.AppearanceInteraction,
-            LegacySettingsEntry.Language to SettingsCategory.AppearanceInteraction,
-            LegacySettingsEntry.Balance to SettingsCategory.ModelsVoice,
-            LegacySettingsEntry.Appearance to SettingsCategory.AppearanceInteraction,
-            LegacySettingsEntry.Chat to SettingsCategory.AppearanceInteraction,
-            LegacySettingsEntry.AutoTranslate to SettingsCategory.ModelsVoice,
-            LegacySettingsEntry.Dictation to SettingsCategory.ModelsVoice,
+            LegacySettingsEntry.General to SettingsCategory.General,
+            LegacySettingsEntry.Language to SettingsCategory.General,
+            LegacySettingsEntry.Balance to SettingsCategory.ModelsAccount,
+            LegacySettingsEntry.Appearance to SettingsCategory.Appearance,
+            LegacySettingsEntry.Chat to SettingsCategory.General,
+            LegacySettingsEntry.AutoTranslate to SettingsCategory.Voice,
+            LegacySettingsEntry.Dictation to SettingsCategory.Voice,
             LegacySettingsEntry.Connection to SettingsCategory.ConnectionHosts,
             LegacySettingsEntry.AutoConnect to SettingsCategory.ConnectionHosts,
-            LegacySettingsEntry.Background to SettingsCategory.ConnectionHosts,
-            LegacySettingsEntry.Notifications to SettingsCategory.ConnectionHosts,
-            LegacySettingsEntry.Models to SettingsCategory.ModelsVoice,
-            LegacySettingsEntry.Account to SettingsCategory.ModelsVoice,
+            LegacySettingsEntry.Background to SettingsCategory.Notifications,
+            LegacySettingsEntry.Notifications to SettingsCategory.Notifications,
+            LegacySettingsEntry.Models to SettingsCategory.ModelsAccount,
+            LegacySettingsEntry.Account to SettingsCategory.ModelsAccount,
             LegacySettingsEntry.Harness to SettingsCategory.ConnectionHosts,
-            LegacySettingsEntry.HarnessSettings to SettingsCategory.ConnectionHosts,
+            LegacySettingsEntry.HarnessSettings to SettingsCategory.ModelsAccount,
             LegacySettingsEntry.BuiltInRuntime to SettingsCategory.Runtime,
             LegacySettingsEntry.Runtime to SettingsCategory.Runtime,
             LegacySettingsEntry.Termux to SettingsCategory.Runtime,
@@ -192,8 +208,10 @@ class SettingsCategoryTest {
         assertEquals(SettingsSection.Addons, LegacySettingsEntry.Addons.section)
         assertEquals(SettingsSection.PluginsMarket, LegacySettingsEntry.Plugins.section)
         assertEquals(SettingsSection.Automations, LegacySettingsEntry.Automations.section)
-        assertEquals(SettingsSection.TranslationDictation, LegacySettingsEntry.AutoTranslate.section)
-        assertEquals(SettingsSection.TranslationDictation, LegacySettingsEntry.Dictation.section)
+        assertEquals(SettingsSection.AutoTranslate, LegacySettingsEntry.AutoTranslate.section)
+        assertEquals(SettingsSection.Dictation, LegacySettingsEntry.Dictation.section)
+        assertEquals(SettingsSection.Background, LegacySettingsEntry.Background.section)
+        assertEquals(SettingsSection.Notifications, LegacySettingsEntry.Notifications.section)
     }
 
     @Test
@@ -242,32 +260,32 @@ class SettingsCategoryTest {
             "autoStartLoopbackHarness" to SettingsCategory.ConnectionHosts,
             "autoStartBuiltInHarness" to SettingsCategory.ConnectionHosts,
             "autoConnectRelay" to SettingsCategory.ConnectionHosts,
-            "keepConnectedInBackground" to SettingsCategory.ConnectionHosts,
-            "notifyTurnComplete" to SettingsCategory.ConnectionHosts,
-            "notifyGoal" to SettingsCategory.ConnectionHosts,
-            "notifyNeedsAction" to SettingsCategory.ConnectionHosts,
+            "keepConnectedInBackground" to SettingsCategory.Notifications,
+            "notifyTurnComplete" to SettingsCategory.Notifications,
+            "notifyGoal" to SettingsCategory.Notifications,
+            "notifyNeedsAction" to SettingsCategory.Notifications,
             "connectMode" to SettingsCategory.ConnectionHosts,
-            "themePreference" to SettingsCategory.AppearanceInteraction,
-            "themeAccent" to SettingsCategory.AppearanceInteraction,
-            "themeCustomAccent" to SettingsCategory.AppearanceInteraction,
-            "amoledBlack" to SettingsCategory.AppearanceInteraction,
-            "fontSize" to SettingsCategory.AppearanceInteraction,
-            "hapticsEnabled" to SettingsCategory.AppearanceInteraction,
-            "hapticStrength" to SettingsCategory.AppearanceInteraction,
-            "localeOverride" to SettingsCategory.AppearanceInteraction,
+            "themePreference" to SettingsCategory.Appearance,
+            "themeAccent" to SettingsCategory.Appearance,
+            "themeCustomAccent" to SettingsCategory.Appearance,
+            "amoledBlack" to SettingsCategory.Appearance,
+            "fontSize" to SettingsCategory.Appearance,
+            "hapticsEnabled" to SettingsCategory.Appearance,
+            "hapticStrength" to SettingsCategory.Appearance,
+            "localeOverride" to SettingsCategory.General,
             "knownPorts" to SettingsCategory.ConnectionHosts,
             "updateCheckEnabled" to SettingsCategory.DataUpdates,
             "updateNotifyEnabled" to SettingsCategory.DataUpdates,
             "dismissedUpdate" to SettingsCategory.DataUpdates,
-            "followStreamingReply" to SettingsCategory.AppearanceInteraction,
-            "defaultDeliveryMode" to SettingsCategory.AppearanceInteraction,
-            "workStepDisplay" to SettingsCategory.AppearanceInteraction,
-            "autoTranslateReasoning" to SettingsCategory.ModelsVoice,
+            "followStreamingReply" to SettingsCategory.General,
+            "defaultDeliveryMode" to SettingsCategory.General,
+            "workStepDisplay" to SettingsCategory.Appearance,
+            "autoTranslateReasoning" to SettingsCategory.Voice,
             "showUiAddons" to SettingsCategory.ExtensionsTools,
-            "dictationEnabled" to SettingsCategory.ModelsVoice,
-            "dictationLanguage" to SettingsCategory.ModelsVoice,
-            "dictationNoticeSeen" to SettingsCategory.ModelsVoice,
-            "balanceCurrency" to SettingsCategory.ModelsVoice,
+            "dictationEnabled" to SettingsCategory.Voice,
+            "dictationLanguage" to SettingsCategory.Voice,
+            "dictationNoticeSeen" to SettingsCategory.Voice,
+            "balanceCurrency" to SettingsCategory.ModelsAccount,
         )
         assertEquals(32, expected.size)
         assertEquals(expected, AppSettingsFieldCategory.byField)

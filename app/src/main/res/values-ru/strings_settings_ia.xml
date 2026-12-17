@@ -3,8 +3,7 @@
 <resources>
 
     <string name="settings_category_connection">Подключение и хосты</string>
-    <string name="settings_category_appearance">Оформление и управление</string>
-    <string name="settings_category_models_voice">Модели и голос</string>
+    <string name="settings_category_appearance">Внешний вид</string>
     <string name="settings_category_extensions">Расширения и инструменты</string>
     <string name="settings_category_runtime">Встроенная среда</string>
     <string name="settings_category_data_updates">Данные и обновления</string>
@@ -12,19 +11,16 @@
 
     <string name="settings_section_current_host">Текущий хост</string>
     <string name="settings_section_auto_connect">Автоподключение</string>
-    <string name="settings_section_background">Фон и уведомления</string>
+    <string name="settings_section_background">Фон</string>
 
     <string name="settings_section_harness_settings">Настройки harness</string>
     <string name="settings_section_theme">Тема и цвет</string>
-    <string name="settings_section_text_touch">Текст и касание</string>
     <string name="settings_section_language">Язык</string>
 
     <string name="settings_section_chat_display">Отображение чата</string>
     <string name="settings_section_models_api_keys">Модели и ключи API</string>
     <string name="settings_section_deepseek_account">Аккаунт DeepSeek</string>
     <string name="settings_section_balance">Показ баланса</string>
-
-    <string name="settings_section_translation_dictation">Перевод и диктовка</string>
     <string name="settings_section_plugins_market">Плагины и магазин</string>
     <string name="settings_section_addons">Дополнения</string>
 
@@ -40,4 +36,14 @@
 
     <string name="settings_section_support">Поддержка</string>
     <string name="settings_archived_page_title">Сеансы в архиве</string>
+    <string name="settings_category_notifications">Уведомления и фон</string>
+    <string name="settings_category_general">Общие</string>
+    <string name="settings_category_models_account">Модели и аккаунт</string>
+    <string name="settings_category_voice">Голос и перевод</string>
+    <string name="settings_section_notifications">Уведомления</string>
+    <string name="settings_section_text_size">Размер текста</string>
+    <string name="settings_section_haptics">Тактильная отдача</string>
+    <string name="settings_section_work_steps">Этапы работы</string>
+    <string name="settings_section_auto_translate">Автоперевод</string>
+    <string name="settings_section_dictation">Диктовка</string>
 </resources>

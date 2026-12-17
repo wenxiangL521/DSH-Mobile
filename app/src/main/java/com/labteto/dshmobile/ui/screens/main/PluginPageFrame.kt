@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package com.labteto.dshmobile.ui.screens.main
 
@@ -23,9 +23,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -51,14 +53,14 @@ internal fun PluginFormPage(
     val scheme = MaterialTheme.colorScheme
     Scaffold(
         modifier = Modifier.fillMaxSize().imePadding(),
-        containerColor = scheme.background,
+        containerColor = scheme.surfaceContainerLow,
         topBar = {
             TopAppBar(
                 title = {
                     Column(Modifier.fillMaxWidth()) {
                         Text(
                             title,
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.titleLargeEmphasized,
                             color = scheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -75,7 +77,7 @@ internal fun PluginFormPage(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onClose) {
+                    FilledTonalIconButton(onClick = onClose) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.common_back),
@@ -84,7 +86,7 @@ internal fun PluginFormPage(
                 },
                 actions = {
                     if (onRefresh != null) {
-                        IconButton(onClick = onRefresh) {
+                        FilledTonalIconButton(onClick = onRefresh) {
                             Icon(
                                 Icons.Filled.Refresh,
                                 contentDescription = stringResource(R.string.ux_a_refresh),
@@ -93,7 +95,7 @@ internal fun PluginFormPage(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = scheme.background,
+                    containerColor = scheme.surfaceContainerLow,
                     titleContentColor = scheme.onSurface,
                     navigationIconContentColor = scheme.onSurface,
                     actionIconContentColor = scheme.onSurface,
@@ -130,14 +132,14 @@ internal fun PluginLazyPage(
     val scheme = MaterialTheme.colorScheme
     Scaffold(
         modifier = Modifier.fillMaxSize().imePadding(),
-        containerColor = scheme.background,
+        containerColor = scheme.surfaceContainerLow,
         topBar = {
             TopAppBar(
                 title = {
                     Column(Modifier.fillMaxWidth()) {
                         Text(
                             title,
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.titleLargeEmphasized,
                             color = scheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -154,7 +156,7 @@ internal fun PluginLazyPage(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onClose) {
+                    FilledTonalIconButton(onClick = onClose) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.common_back),
@@ -163,7 +165,7 @@ internal fun PluginLazyPage(
                 },
                 actions = {
                     if (onRefresh != null) {
-                        IconButton(onClick = onRefresh) {
+                        FilledTonalIconButton(onClick = onRefresh) {
                             Icon(
                                 Icons.Filled.Refresh,
                                 contentDescription = stringResource(R.string.ux_a_refresh),
@@ -172,7 +174,7 @@ internal fun PluginLazyPage(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = scheme.background,
+                    containerColor = scheme.surfaceContainerLow,
                     titleContentColor = scheme.onSurface,
                     navigationIconContentColor = scheme.onSurface,
                     actionIconContentColor = scheme.onSurface,
@@ -213,7 +215,7 @@ internal fun PluginLazyPage(
                         .height(4.dp),
                 ) {
                     if (progress) {
-                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                        LinearWavyProgressIndicator(Modifier.fillMaxWidth())
                     }
                 }
             }

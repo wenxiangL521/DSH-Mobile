@@ -73,6 +73,7 @@ class WindowRulesTest {
      */
     private val settingsScreenFile = "com/labteto/dshmobile/ui/screens/settings/SettingsScreen.kt"
     private val balancePickerFile = "com/labteto/dshmobile/ui/screens/settings/BalanceCurrencyPicker.kt"
+    private val settingsComponentsFile = "com/labteto/dshmobile/ui/screens/settings/SettingsComponents.kt"
 
     /** DsWindow's iOS half: Compose's own dialog, since the Android window fix has nothing to fix there. */
     private val iosWindowFile = "com/labteto/dshmobile/ui/components/DsWindow.ios.kt"
@@ -105,7 +106,7 @@ class WindowRulesTest {
         Rule(
             what = "a `ModalBottomSheet(`",
             pattern = Regex("""(?<![A-Za-z0-9_])ModalBottomSheet\s*\("""),
-            allowedIn = setOf(sheetFile, settingsScreenFile, balancePickerFile) + m3SheetFiles,
+            allowedIn = setOf(sheetFile, settingsScreenFile, balancePickerFile, settingsComponentsFile) + m3SheetFiles,
             useInstead = "DsBottomSheet, or Material 3 ModalBottomSheet directly in the rewritten Settings page",
         ),
         Rule(

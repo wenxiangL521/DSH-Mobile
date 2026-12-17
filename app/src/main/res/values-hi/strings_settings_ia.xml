@@ -3,8 +3,7 @@
 <resources>
 
     <string name="settings_category_connection">कनेक्शन और होस्ट</string>
-    <string name="settings_category_appearance">दिखावट और इंटरैक्शन</string>
-    <string name="settings_category_models_voice">मॉडल और आवाज़</string>
+    <string name="settings_category_appearance">दिखावट</string>
     <string name="settings_category_extensions">एक्सटेंशन और उपकरण</string>
     <string name="settings_category_runtime">बिल्ट-इन रनटाइम</string>
     <string name="settings_category_data_updates">डेटा और अपडेट</string>
@@ -12,19 +11,16 @@
 
     <string name="settings_section_current_host">वर्तमान होस्ट</string>
     <string name="settings_section_auto_connect">स्वतः कनेक्ट</string>
-    <string name="settings_section_background">बैकग्राउंड और सूचनाएं</string>
+    <string name="settings_section_background">पृष्ठभूमि</string>
 
     <string name="settings_section_harness_settings">harness की सेटिंग्स</string>
     <string name="settings_section_theme">थीम और रंग</string>
-    <string name="settings_section_text_touch">टेक्स्ट और स्पर्श</string>
     <string name="settings_section_language">भाषा</string>
 
     <string name="settings_section_chat_display">चैट दिखावट</string>
     <string name="settings_section_models_api_keys">मॉडल और API कुंजियाँ</string>
     <string name="settings_section_deepseek_account">DeepSeek खाता</string>
     <string name="settings_section_balance">बैलेंस दिखाना</string>
-
-    <string name="settings_section_translation_dictation">अनुवाद और डिक्टेशन</string>
     <string name="settings_section_plugins_market">प्लगइन और मार्केट</string>
     <string name="settings_section_addons">ऐड-ऑन</string>
 
@@ -40,4 +36,14 @@
 
     <string name="settings_section_support">सहायता</string>
     <string name="settings_archived_page_title">आर्काइव किए गए सत्र</string>
+    <string name="settings_category_notifications">सूचनाएँ और पृष्ठभूमि</string>
+    <string name="settings_category_general">सामान्य</string>
+    <string name="settings_category_models_account">मॉडल और खाता</string>
+    <string name="settings_category_voice">आवाज़ और अनुवाद</string>
+    <string name="settings_section_notifications">सूचनाएँ</string>
+    <string name="settings_section_text_size">पाठ का आकार</string>
+    <string name="settings_section_haptics">हैप्टिक्स</string>
+    <string name="settings_section_work_steps">कार्य चरण</string>
+    <string name="settings_section_auto_translate">स्वचालित अनुवाद</string>
+    <string name="settings_section_dictation">श्रुतलेख</string>
 </resources>

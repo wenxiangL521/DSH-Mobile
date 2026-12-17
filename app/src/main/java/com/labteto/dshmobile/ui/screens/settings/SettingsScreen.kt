@@ -1,6 +1,7 @@
 package com.labteto.dshmobile.ui.screens.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,7 +49,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.MediumFlexibleTopAppBar
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -145,6 +148,9 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
     var addonsOpen by rememberSaveable { mutableStateOf(false) }
     var automationsOpen by rememberSaveable { mutableStateOf(false) }
     var archivedOpen by rememberSaveable { mutableStateOf(false) }
+    var openCategoryKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val openCategory = openCategoryKey?.let { key -> SETTINGS_CATEGORIES.firstOrNull { it.key == key } }
+    var hapticsOpen by rememberSaveable { mutableStateOf(false) }
     var confirmForget by remember { mutableStateOf(false) }
     var confirmClearSessions by remember { mutableStateOf(false) }
 
@@ -157,7 +163,22 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
             snackbarHostState.showSnackbar(unsupportedAutomation)
         }
     }
-    BackHandler { if (archivedOpen) archivedOpen = false else onClose() }
+    val connectionStatusLabel = stringResource(connectionPhaseLabel(connectionState.phase))
+    val themePreference = ThemePreference.of(settings.themePreference)
+    val themeLabel = stringResource(themePreferenceLabel(themePreference))
+    val categoryTrailing = mapOf(
+        SettingsCategory.ConnectionHosts to connectionStatusLabel,
+        SettingsCategory.Appearance to themeLabel,
+        SettingsCategory.AboutSupport to BuildConfig.VERSION_NAME,
+    )
+    BackHandler {
+        when {
+            archivedOpen -> archivedOpen = false
+            hapticsOpen -> hapticsOpen = false
+            openCategory != null -> openCategoryKey = null
+            else -> onClose()
+        }
+    }
 
     val onForgetHosts: () -> Unit = {
         // Nothing remembered means nothing to lose, so no question to ask.
@@ -169,30 +190,11 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
     }
     val onClearLastSessions: () -> Unit = { confirmClearSessions = true }
 
-    if (archivedOpen) {
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            topBar = {
-                MediumFlexibleTopAppBar(
-                    title = {
-                        Text(
-                            stringResource(R.string.settings_archived_page_title),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = { archivedOpen = false }) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.common_back),
-                            )
-                        }
-                    },
-                )
-            },
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+    when {
+        archivedOpen -> SettingsScaffold(
+            title = stringResource(R.string.settings_archived_page_title),
+            onBack = { archivedOpen = false },
+            snackbarHostState = snackbarHostState,
         ) { padding ->
             Column(
                 modifier = Modifier
@@ -205,37 +207,53 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
                 ArchivedSessions(store)
             }
         }
-    } else {
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            topBar = {
-                MediumFlexibleTopAppBar(
-                    title = {
-                        Text(
-                            stringResource(R.string.settings_title),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onClose) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.common_back),
-                            )
-                        }
+
+        hapticsOpen -> SettingsScaffold(
+            title = stringResource(R.string.appearance_haptics),
+            onBack = { hapticsOpen = false },
+            snackbarHostState = snackbarHostState,
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+            ) {
+                HapticsPanel(
+                    strength = HapticStrength.of(settings.hapticStrength),
+                    onStrength = { strength ->
+                        viewModel.set { it.copy(hapticStrength = strength.key) }
                     },
                 )
-            },
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            }
+        }
+
+        openCategory != null -> SettingsScaffold(
+            title = stringResource(openCategory.titleRes),
+            onBack = { openCategoryKey = null },
+            snackbarHostState = snackbarHostState,
         ) { padding ->
-            LazyColumn(modifier = Modifier.fillMaxSize().padding(padding)) {
-                SETTINGS_CATEGORIES.forEach { category ->
-                    item(key = "category-${category.key}", contentType = "settings-category") {
-                        SettingsCategoryHeader(category.titleRes)
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                openCategory.sections.forEach { section ->
+                    val visible = when (section) {
+                        SettingsSection.HarnessSettings ->
+                            connectionState.phase == ConnectionPhase.CONNECTED &&
+                                (harnessSettingsAvailable != false || accountAvailable != false)
+                        SettingsSection.ModelsApiKeys -> connectionState.phase == ConnectionPhase.CONNECTED
+                        SettingsSection.DeepSeekAccount, SettingsSection.Projects, SettingsSection.Desktop -> false
+                        SettingsSection.PluginsMarket -> pluginManagementAvailable != false || plugins != null
+                        SettingsSection.Addons -> uiAddonsAvailable == true
+                        SettingsSection.Automations -> automationAvailable != false
+                        SettingsSection.BuiltInRuntime, SettingsSection.AppUpdates -> !Distribution.isPlay
+                        SettingsSection.Termux -> viewModel.termuxInstalled
+                        else -> true
                     }
-                    category.sections.forEach { section ->
+                    if (visible) {
                         item(key = "section-${section.key}", contentType = "settings-section") {
                             when (section) {
                                 SettingsSection.CurrentHost -> CurrentHostSection(connectionState) {
@@ -246,7 +264,11 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
                                     onSet = viewModel::set,
                                     termuxInstalled = viewModel.termuxInstalled,
                                 )
-                                SettingsSection.BackgroundNotifications -> BackgroundNotificationsSection(
+                                SettingsSection.Background -> BackgroundSection(
+                                    settings = settings,
+                                    onSet = viewModel::set,
+                                )
+                                SettingsSection.Notifications -> NotificationsSection(
                                     settings = settings,
                                     onSet = viewModel::set,
                                 )
@@ -256,11 +278,20 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
                                     onOpen = { harnessSettingsOpen = true },
                                 )
                                 SettingsSection.Theme -> ThemeSection(settings = settings, onSet = viewModel::set)
-                                SettingsSection.TextTouch -> TextTouchSection(settings = settings, onSet = viewModel::set)
+                                SettingsSection.TextSize -> TextSizeSection(
+                                    settings = settings,
+                                    onSet = viewModel::set,
+                                )
+                                SettingsSection.Haptics -> HapticsSection(
+                                    settings = settings,
+                                    onSet = viewModel::set,
+                                    onOpenHaptics = { hapticsOpen = true },
+                                )
                                 SettingsSection.Language -> LanguageSection(settings = settings) { tag ->
                                     viewModel.set { it.copy(localeOverride = tag) }
                                 }
                                 SettingsSection.ChatDisplay -> ChatDisplaySection(settings = settings, onSet = viewModel::set)
+                                SettingsSection.WorkSteps -> WorkStepsSection(settings = settings, onSet = viewModel::set)
                                 SettingsSection.ModelsApiKeys -> ModelsApiKeysSection(
                                     connected = connectionState.phase == ConnectionPhase.CONNECTED,
                                 )
@@ -270,7 +301,11 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
                                 SettingsSection.Balance -> BalanceSection(settings = settings) { choice ->
                                     viewModel.set { it.copy(balanceCurrency = choice) }
                                 }
-                                SettingsSection.TranslationDictation -> TranslationDictationSection(
+                                SettingsSection.AutoTranslate -> AutoTranslateSection(
+                                    settings = settings,
+                                    onSet = viewModel::set,
+                                )
+                                SettingsSection.Dictation -> DictationSection(
                                     settings = settings,
                                     onSet = viewModel::set,
                                 )
@@ -280,30 +315,30 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
                                     onOpen = { pluginsOpen = true },
                                 )
                                 SettingsSection.Addons -> if (uiAddonsAvailable == true) {
-                                    SettingsSectionHeader(SettingsSection.Addons.titleRes)
-                                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                                        UiAddonsSettingsCardContent(
-                                            settings = settings,
-                                            onToggle = { on -> viewModel.set { it.copy(showUiAddons = on) } },
-                                            onOpen = { addonsOpen = true },
-                                        )
+                                    SettingsSectionCard(SettingsSection.Addons.titleRes) {
+                                        SettingsCard {
+                                            UiAddonsSettingsCardContent(
+                                                settings = settings,
+                                                onToggle = { on -> viewModel.set { it.copy(showUiAddons = on) } },
+                                                onOpen = { addonsOpen = true },
+                                            )
+                                        }
                                     }
                                 }
                                 SettingsSection.Automations -> if (automationAvailable != false) {
-                                    SettingsSectionHeader(SettingsSection.Automations.titleRes)
-                                    SettingsActionRow(
-                                        title = stringResource(R.string.harness_automations),
-                                        supporting = stringResource(R.string.ink_files_automations_intro),
-                                        onClick = { automationsOpen = true },
-                                    )
+                                    SettingsSectionCard(SettingsSection.Automations.titleRes) {
+                                        SettingsActionRow(
+                                            title = stringResource(R.string.harness_automations),
+                                            supporting = stringResource(R.string.ink_files_automations_intro),
+                                            onClick = { automationsOpen = true },
+                                        )
+                                    }
                                 }
                                 // The built-in runtime card carries its own Projects and Desktop rows, so those
                                 // two sections are not repeated here (one entry per destination).
                                 SettingsSection.BuiltInRuntime -> if (!Distribution.isPlay) {
                                     SettingsSectionHeader(SettingsSection.BuiltInRuntime.titleRes)
-                                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                                        BuiltInSettingsSection(viewModel, settings)
-                                    }
+                                    BuiltInSettingsSection(viewModel, settings)
                                 }
                                 SettingsSection.Projects -> Unit
                                 SettingsSection.Desktop -> Unit
@@ -314,8 +349,9 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
                                     onClearLastSessions = onClearLastSessions,
                                 )
                                 SettingsSection.AppUpdates -> if (!Distribution.isPlay) {
-                                    SettingsSectionHeader(SettingsSection.AppUpdates.titleRes)
-                                    UpdateSettingsRows(settings, viewModel::set)
+                                    SettingsSectionCard(SettingsSection.AppUpdates.titleRes) {
+                                        SettingsCard { UpdateSettingsRows(settings, viewModel::set) }
+                                    }
                                 }
                                 SettingsSection.AboutVersion -> AboutVersionSection()
                                 SettingsSection.Support -> SupportSection()
@@ -323,13 +359,34 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
                         }
                     }
                 }
-                item(key = "settings-bottom-spacer") { Spacer(Modifier.height(24.dp)) }
+                item(key = "settings-bottom-spacer") { Spacer(Modifier.height(16.dp)) }
+            }
+        }
+
+        else -> SettingsScaffold(
+            title = stringResource(R.string.settings_title),
+            onBack = onClose,
+            snackbarHostState = snackbarHostState,
+        ) { padding ->
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item(key = "settings-categories", contentType = "settings-categories") {
+                    SettingsCategoryGroup(
+                        onOpenCategory = { category -> openCategoryKey = category.key },
+                        trailingFor = { category -> categoryTrailing[category] },
+                    )
+                }
+                item(key = "settings-bottom-spacer") { Spacer(Modifier.height(16.dp)) }
             }
         }
     }
 
     if (showDisconnectDialog) {
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             onDismissRequest = { showDisconnectDialog = false },
             title = { Text(stringResource(R.string.settings_connection_disconnect_confirm)) },
             text = { Text(stringResource(R.string.settings_connection_disconnect_message)) },
@@ -356,6 +413,7 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
     }
     if (confirmForget) {
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             onDismissRequest = { confirmForget = false },
             title = { Text(stringResource(R.string.settings_forget_hosts_confirm_title)) },
             text = {
@@ -391,6 +449,7 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
     }
     if (confirmClearSessions) {
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             onDismissRequest = { confirmClearSessions = false },
             title = { Text(stringResource(R.string.settings_clear_last_sessions_confirm_title)) },
             text = { Text(stringResource(R.string.settings_clear_last_sessions_confirm_body)) },
@@ -443,53 +502,59 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
     }
 }
 
+@StringRes
+private fun connectionPhaseLabel(phase: ConnectionPhase): Int = when (phase) {
+    ConnectionPhase.CONNECTED -> R.string.common_connected
+    ConnectionPhase.RECONNECTING -> R.string.common_reconnecting
+    ConnectionPhase.CONNECTING -> R.string.common_loading
+    else -> R.string.common_offline
+}
+
 @Composable
 private fun CurrentHostSection(state: ConnectionUiState, onDisconnect: () -> Unit) {
-    SettingsSectionHeader(SettingsSection.CurrentHost.titleRes)
+    val scheme = MaterialTheme.colorScheme
     val isConnected = state.phase == ConnectionPhase.CONNECTED ||
         state.phase == ConnectionPhase.RECONNECTING
-    val statusText = when (state.phase) {
-        ConnectionPhase.CONNECTED -> stringResource(R.string.common_connected)
-        ConnectionPhase.RECONNECTING -> stringResource(R.string.common_reconnecting)
-        ConnectionPhase.CONNECTING -> stringResource(R.string.common_loading)
-        else -> stringResource(R.string.common_offline)
-    }
+    val statusText = stringResource(connectionPhaseLabel(state.phase))
     val statusColor = when (state.phase) {
-        ConnectionPhase.CONNECTED -> MaterialTheme.colorScheme.primary
-        ConnectionPhase.RECONNECTING, ConnectionPhase.CONNECTING -> MaterialTheme.colorScheme.tertiary
-        else -> MaterialTheme.colorScheme.outline
+        ConnectionPhase.CONNECTED -> scheme.primary
+        ConnectionPhase.RECONNECTING, ConnectionPhase.CONNECTING -> scheme.tertiary
+        else -> scheme.outline
     }
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.settings_connection_status), style = MaterialTheme.typography.bodyLarge) },
-        trailingContent = {
-            androidx.compose.foundation.layout.Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(statusColor))
-                Text(statusText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        },
-        modifier = Modifier.fillMaxWidth(),
-    )
-    SettingsDivider()
     val host = state.host
-    if (isConnected && host != null) {
-        SettingsInfoRow(stringResource(R.string.settings_connection_host), host.authority)
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            OutlinedButton(
+    val hasHost = isConnected && host != null
+    val hasDescription = state.description != null
+    val cardCount = 1 + (if (hasHost) 2 else 0) + (if (hasDescription) 1 else 0)
+    SettingsSectionCard(SettingsSection.CurrentHost.titleRes) {
+        SettingsStatusRow(
+            label = stringResource(R.string.settings_connection_status),
+            value = statusText,
+            dotColor = statusColor,
+            position = settingsCardPosition(0, cardCount),
+        )
+        if (hasHost && host != null) {
+            SettingsInfoRow(
+                label = stringResource(R.string.settings_connection_host),
+                value = host.authority,
+                position = settingsCardPosition(1, cardCount),
+            )
+            SettingsActionRow(
+                title = stringResource(R.string.settings_connection_disconnect),
                 onClick = onDisconnect,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) {
-                Text(stringResource(R.string.settings_connection_disconnect))
-            }
+                titleColor = scheme.error,
+                testTag = "settings-disconnect",
+                position = settingsCardPosition(2, cardCount),
+            )
         }
+        state.description?.let { description ->
+            SettingsInfoRow(
+                label = stringResource(R.string.settings_host_info),
+                value = description.home,
+                position = settingsCardPosition(if (hasHost) 3 else 1, cardCount),
+            )
+        }
+        SettingsNoteRow(stringResource(R.string.settings_readonly_banner))
     }
-    state.description?.let { description ->
-        SettingsInfoRow(stringResource(R.string.settings_host_info), description.home)
-    }
-    SettingsHintText(stringResource(R.string.settings_readonly_banner))
 }
 
 @Composable
@@ -498,153 +563,232 @@ private fun AutoConnectSection(
     onSet: ((AppSettings) -> AppSettings) -> Unit,
     termuxInstalled: Boolean,
 ) {
-    SettingsSectionHeader(SettingsSection.AutoConnect.titleRes)
-    SettingsSwitchRow(
-        title = stringResource(R.string.connect_auto_last),
-        checked = settings.autoConnectLast,
-        onCheckedChange = { onSet { it.copy(autoConnectLast = !it.autoConnectLast) } },
-    )
-    SettingsSwitchRow(
-        title = stringResource(R.string.connect_auto_lan),
-        checked = settings.autoConnectLan,
-        onCheckedChange = { onSet { it.copy(autoConnectLan = !it.autoConnectLan) } },
-    )
-    SettingsSwitchRow(
-        title = stringResource(R.string.connect_auto_loopback),
-        checked = settings.autoConnectLoopback,
-        onCheckedChange = { onSet { it.copy(autoConnectLoopback = !it.autoConnectLoopback) } },
-    )
-    SettingsSwitchRow(
-        title = stringResource(R.string.connect_auto_relay),
-        checked = settings.autoConnectRelay,
-        onCheckedChange = { onSet { it.copy(autoConnectRelay = !it.autoConnectRelay) } },
-    )
-    if (!Distribution.isPlay) {
+    val hasBuiltInAuto = !Distribution.isPlay
+    val total = 4 + (if (hasBuiltInAuto) 1 else 0) + (if (termuxInstalled) 1 else 0)
+    SettingsSectionCard(SettingsSection.AutoConnect.titleRes) {
         SettingsSwitchRow(
-            title = stringResource(R.string.runtime_switch_auto_start),
-            checked = settings.autoStartBuiltInHarness,
-            onCheckedChange = { onSet { it.copy(autoStartBuiltInHarness = !it.autoStartBuiltInHarness) } },
-            supporting = stringResource(R.string.runtime_switch_auto_start_hint),
+            title = stringResource(R.string.connect_auto_last),
+            checked = settings.autoConnectLast,
+            onCheckedChange = { onSet { it.copy(autoConnectLast = !it.autoConnectLast) } },
+            position = settingsCardPosition(0, total),
         )
-    }
-    if (termuxInstalled) {
         SettingsSwitchRow(
-            title = stringResource(R.string.connect_auto_start_loopback),
-            checked = settings.autoStartLoopbackHarness,
-            onCheckedChange = { onSet { it.copy(autoStartLoopbackHarness = !it.autoStartLoopbackHarness) } },
-            supporting = stringResource(R.string.connect_auto_start_loopback_hint),
+            title = stringResource(R.string.connect_auto_lan),
+            checked = settings.autoConnectLan,
+            onCheckedChange = { onSet { it.copy(autoConnectLan = !it.autoConnectLan) } },
+            position = settingsCardPosition(1, total),
+        )
+        SettingsSwitchRow(
+            title = stringResource(R.string.connect_auto_loopback),
+            checked = settings.autoConnectLoopback,
+            onCheckedChange = { onSet { it.copy(autoConnectLoopback = !it.autoConnectLoopback) } },
+            position = settingsCardPosition(2, total),
+        )
+        SettingsSwitchRow(
+            title = stringResource(R.string.connect_auto_relay),
+            checked = settings.autoConnectRelay,
+            onCheckedChange = { onSet { it.copy(autoConnectRelay = !it.autoConnectRelay) } },
+            position = settingsCardPosition(3, total),
+        )
+        if (hasBuiltInAuto) {
+            SettingsSwitchRow(
+                title = stringResource(R.string.runtime_switch_auto_start),
+                checked = settings.autoStartBuiltInHarness,
+                onCheckedChange = { onSet { it.copy(autoStartBuiltInHarness = !it.autoStartBuiltInHarness) } },
+                supporting = stringResource(R.string.runtime_switch_auto_start_hint),
+                position = settingsCardPosition(4, total),
+            )
+        }
+        if (termuxInstalled) {
+            SettingsSwitchRow(
+                title = stringResource(R.string.connect_auto_start_loopback),
+                checked = settings.autoStartLoopbackHarness,
+                onCheckedChange = { onSet { it.copy(autoStartLoopbackHarness = !it.autoStartLoopbackHarness) } },
+                supporting = stringResource(R.string.connect_auto_start_loopback_hint),
+                position = settingsCardPosition(if (hasBuiltInAuto) 5 else 4, total),
+            )
+        }
+    }
+}
+
+@Composable
+private fun BackgroundSection(
+    settings: AppSettings,
+    onSet: ((AppSettings) -> AppSettings) -> Unit,
+) {
+    SettingsSectionCard(SettingsSection.Background.titleRes) {
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_background),
+            checked = settings.keepConnectedInBackground,
+            onCheckedChange = { onSet { it.copy(keepConnectedInBackground = !it.keepConnectedInBackground) } },
+            supporting = stringResource(R.string.settings_background_hint),
         )
     }
 }
 
 @Composable
-private fun BackgroundNotificationsSection(
+private fun NotificationsSection(
     settings: AppSettings,
     onSet: ((AppSettings) -> AppSettings) -> Unit,
 ) {
-    SettingsSectionHeader(SettingsSection.BackgroundNotifications.titleRes)
-    SettingsSwitchRow(
-        title = stringResource(R.string.settings_background),
-        checked = settings.keepConnectedInBackground,
-        onCheckedChange = { onSet { it.copy(keepConnectedInBackground = !it.keepConnectedInBackground) } },
-        supporting = stringResource(R.string.settings_background_hint),
-    )
-    SettingsSwitchRow(
-        title = stringResource(R.string.settings_notifications_turn),
-        checked = settings.notifyTurnComplete,
-        onCheckedChange = { onSet { it.copy(notifyTurnComplete = !it.notifyTurnComplete) } },
-        supporting = stringResource(R.string.settings_notifications_turn_hint),
-    )
-    SettingsSwitchRow(
-        title = stringResource(R.string.settings_notifications_goal),
-        checked = settings.notifyGoal,
-        onCheckedChange = { onSet { it.copy(notifyGoal = !it.notifyGoal) } },
-        supporting = stringResource(R.string.settings_notifications_goal_hint),
-    )
-    SettingsSwitchRow(
-        title = stringResource(R.string.settings_notifications_action),
-        checked = settings.notifyNeedsAction,
-        onCheckedChange = { onSet { it.copy(notifyNeedsAction = !it.notifyNeedsAction) } },
-        supporting = stringResource(R.string.settings_notifications_action_hint),
-    )
+    SettingsSectionCard(SettingsSection.Notifications.titleRes) {
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_notifications_turn),
+            checked = settings.notifyTurnComplete,
+            onCheckedChange = { onSet { it.copy(notifyTurnComplete = !it.notifyTurnComplete) } },
+            supporting = stringResource(R.string.settings_notifications_turn_hint),
+            position = settingsCardPosition(0, 3),
+        )
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_notifications_goal),
+            checked = settings.notifyGoal,
+            onCheckedChange = { onSet { it.copy(notifyGoal = !it.notifyGoal) } },
+            supporting = stringResource(R.string.settings_notifications_goal_hint),
+            position = settingsCardPosition(1, 3),
+        )
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_notifications_action),
+            checked = settings.notifyNeedsAction,
+            onCheckedChange = { onSet { it.copy(notifyNeedsAction = !it.notifyNeedsAction) } },
+            supporting = stringResource(R.string.settings_notifications_action_hint),
+            position = settingsCardPosition(2, 3),
+        )
+    }
 }
 
 @Composable
 private fun HarnessSettingsSection(connected: Boolean, available: Boolean, onOpen: () -> Unit) {
     if (!connected || !available) return
-    SettingsSectionHeader(SettingsSection.HarnessSettings.titleRes)
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        HarnessSettingsRow(onOpen = onOpen)
+    SettingsSectionCard(SettingsSection.HarnessSettings.titleRes) {
+        SettingsCard { HarnessSettingsRow(onOpen = onOpen) }
     }
+}
+
+private fun themePreferenceLabel(preference: ThemePreference): Int = when (preference) {
+    ThemePreference.LIGHT -> R.string.settings_appearance_light
+    ThemePreference.DARK -> R.string.settings_appearance_dark
+    ThemePreference.SYSTEM -> R.string.settings_appearance_system
+}
+
+private fun fontSizeLabel(option: FontSizeOption): Int = when (option) {
+    FontSizeOption.Compact -> R.string.appearance_text_size_compact
+    FontSizeOption.Default -> R.string.appearance_text_size_default
+    FontSizeOption.Large -> R.string.appearance_text_size_large
+    FontSizeOption.Larger -> R.string.appearance_text_size_larger
+}
+
+private fun hapticStrengthLabel(strength: HapticStrength): Int = when (strength) {
+    HapticStrength.Light -> R.string.haptics_strength_light
+    HapticStrength.Normal -> R.string.haptics_strength_normal
+    HapticStrength.Strong -> R.string.haptics_strength_strong
 }
 
 @Composable
 private fun ThemeSection(settings: AppSettings, onSet: ((AppSettings) -> AppSettings) -> Unit) {
     val preference = ThemePreference.of(settings.themePreference)
-    SettingsSectionHeader(SettingsSection.Theme.titleRes)
-    SettingsSegmentedChoice(
-        options = listOf(
-            SettingsChoice(ThemePreference.LIGHT.storageKey, stringResource(R.string.settings_appearance_light)),
-            SettingsChoice(ThemePreference.DARK.storageKey, stringResource(R.string.settings_appearance_dark)),
-            SettingsChoice(ThemePreference.SYSTEM.storageKey, stringResource(R.string.settings_appearance_system)),
-        ),
-        selectedKey = preference.storageKey,
-        onSelect = { mode -> onSet { it.copy(themePreference = mode) } },
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-    )
-    TextButton(
-        onClick = {
-            onSet {
-                it.copy(
-                    fontSize = FontSizeOption.Default.key,
-                    hapticsEnabled = true,
-                    hapticStrength = HapticStrength.Normal.key,
-                )
-            }
-        },
-        modifier = Modifier.padding(horizontal = 8.dp),
-    ) {
-        Text(stringResource(R.string.appearance_reset))
+    var open by rememberSaveable { mutableStateOf(false) }
+    SettingsSectionCard(SettingsSection.Theme.titleRes) {
+        SettingsActionRow(
+            title = stringResource(R.string.settings_appearance),
+            supporting = stringResource(themePreferenceLabel(preference)),
+            onClick = { open = true },
+            testTag = "settings-theme-mode",
+            position = SettingsCardPosition.First,
+        )
+        SettingsActionRow(
+            title = stringResource(R.string.appearance_reset),
+            onClick = {
+                onSet {
+                    it.copy(
+                        fontSize = FontSizeOption.Default.key,
+                        hapticsEnabled = true,
+                        hapticStrength = HapticStrength.Normal.key,
+                    )
+                }
+            },
+            testTag = "settings-appearance-reset",
+            position = SettingsCardPosition.Last,
+        )
     }
-}
-
-@Composable
-private fun TextTouchSection(settings: AppSettings, onSet: ((AppSettings) -> AppSettings) -> Unit) {
-    val fontSize = FontSizeOption.of(settings.fontSize)
-    SettingsSectionHeader(SettingsSection.TextTouch.titleRes)
-    SettingsFieldLabel(stringResource(R.string.appearance_text_size))
-    SettingsSegmentedChoice(
-        options = listOf(
-            SettingsChoice(FontSizeOption.Compact.key, stringResource(R.string.appearance_text_size_compact)),
-            SettingsChoice(FontSizeOption.Default.key, stringResource(R.string.appearance_text_size_default)),
-            SettingsChoice(FontSizeOption.Large.key, stringResource(R.string.appearance_text_size_large)),
-            SettingsChoice(FontSizeOption.Larger.key, stringResource(R.string.appearance_text_size_larger)),
-        ),
-        selectedKey = fontSize.key,
-        onSelect = { key -> onSet { it.copy(fontSize = key) } },
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-    )
-    SettingsSwitchRow(
-        title = stringResource(R.string.appearance_haptics),
-        checked = settings.hapticsEnabled,
-        onCheckedChange = { onSet { it.copy(hapticsEnabled = !it.hapticsEnabled) } },
-        supporting = stringResource(R.string.appearance_haptics_hint),
-    )
-    if (settings.hapticsEnabled) {
-        HapticsPanel(
-            strength = HapticStrength.of(settings.hapticStrength),
-            onStrength = { strength -> onSet { it.copy(hapticStrength = strength.key) } },
+    if (open) {
+        SettingsOptionSheet(
+            title = stringResource(R.string.settings_appearance),
+            options = listOf(
+                SettingsChoice(ThemePreference.LIGHT.storageKey, stringResource(R.string.settings_appearance_light)),
+                SettingsChoice(ThemePreference.DARK.storageKey, stringResource(R.string.settings_appearance_dark)),
+                SettingsChoice(ThemePreference.SYSTEM.storageKey, stringResource(R.string.settings_appearance_system)),
+            ),
+            selectedKey = preference.storageKey,
+            onSelect = { mode -> onSet { it.copy(themePreference = mode) } },
+            onDismiss = { open = false },
+            listTestTag = "settings-theme-list",
         )
     }
 }
 
 @Composable
-private fun LanguageSection(settings: AppSettings, onSelect: (String?) -> Unit) {
-    SettingsSectionHeader(SettingsSection.Language.titleRes)
-    LanguageRow(settings = settings, onSelect = onSelect)
+private fun TextSizeSection(settings: AppSettings, onSet: ((AppSettings) -> AppSettings) -> Unit) {
+    val fontSize = FontSizeOption.of(settings.fontSize)
+    var sizeOpen by rememberSaveable { mutableStateOf(false) }
+    SettingsSectionCard(SettingsSection.TextSize.titleRes) {
+        SettingsActionRow(
+            title = stringResource(R.string.appearance_text_size),
+            supporting = stringResource(fontSizeLabel(fontSize)),
+            onClick = { sizeOpen = true },
+            testTag = "settings-font-size",
+        )
+    }
+    if (sizeOpen) {
+        SettingsOptionSheet(
+            title = stringResource(R.string.appearance_text_size),
+            options = FontSizeOption.entries.map { option ->
+                SettingsChoice(
+                    key = option.key,
+                    label = stringResource(fontSizeLabel(option)),
+                    testTag = "settings-font-size-${option.key}",
+                )
+            },
+            selectedKey = fontSize.key,
+            onSelect = { key -> onSet { it.copy(fontSize = key) } },
+            onDismiss = { sizeOpen = false },
+            listTestTag = "settings-font-size-list",
+        )
+    }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HapticsSection(
+    settings: AppSettings,
+    onSet: ((AppSettings) -> AppSettings) -> Unit,
+    onOpenHaptics: () -> Unit,
+) {
+    SettingsSectionCard(SettingsSection.Haptics.titleRes) {
+        SettingsSwitchRow(
+            title = stringResource(R.string.appearance_haptics),
+            checked = settings.hapticsEnabled,
+            onCheckedChange = { onSet { it.copy(hapticsEnabled = !it.hapticsEnabled) } },
+            supporting = stringResource(R.string.appearance_haptics_hint),
+            position = if (settings.hapticsEnabled) SettingsCardPosition.First else SettingsCardPosition.Single,
+        )
+        if (settings.hapticsEnabled) {
+            SettingsActionRow(
+                title = stringResource(R.string.haptics_strength),
+                supporting = stringResource(hapticStrengthLabel(HapticStrength.of(settings.hapticStrength))),
+                onClick = onOpenHaptics,
+                testTag = "settings-haptics-page",
+                position = SettingsCardPosition.Last,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LanguageSection(settings: AppSettings, onSelect: (String?) -> Unit) {
+    SettingsSectionCard(SettingsSection.Language.titleRes) {
+        LanguageRow(settings = settings, onSelect = onSelect)
+    }
+}
+
 @Composable
 private fun LanguageRow(settings: AppSettings, onSelect: (String?) -> Unit) {
     val labels = LanguageOptions.associateWith { option ->
@@ -660,88 +804,111 @@ private fun LanguageRow(settings: AppSettings, onSelect: (String?) -> Unit) {
         testTag = "settings-language",
     )
     if (open) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(onDismissRequest = { open = false }, sheetState = sheetState) {
-            Text(
-                stringResource(R.string.settings_language),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-            )
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
-                items(LanguageOptions, key = { option -> option.tag ?: "system" }) { option ->
-                    val selected = option.tag == settings.localeOverride
-                    ListItem(
-                        headlineContent = {
-                            Text(labels[option].orEmpty(), style = MaterialTheme.typography.bodyLarge)
-                        },
-                        leadingContent = { RadioButton(selected = selected, onClick = null) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .selectable(selected = selected, role = Role.RadioButton) {
-                                open = false
-                                onSelect(option.tag)
-                            },
-                    )
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-        }
+        SettingsOptionSheet(
+            title = stringResource(R.string.settings_language),
+            options = LanguageOptions.map { option ->
+                val key = option.tag ?: "system"
+                SettingsChoice(
+                    key = key,
+                    label = labels[option].orEmpty(),
+                    testTag = "settings-language-$key",
+                )
+            },
+            selectedKey = current.tag ?: "system",
+            onSelect = { key ->
+                val option = LanguageOptions.firstOrNull { (it.tag ?: "system") == key }
+                onSelect(option?.tag)
+            },
+            onDismiss = { open = false },
+            listTestTag = "settings-language-list",
+        )
     }
 }
 
 @Composable
 private fun ChatDisplaySection(settings: AppSettings, onSet: ((AppSettings) -> AppSettings) -> Unit) {
-    SettingsSectionHeader(SettingsSection.ChatDisplay.titleRes)
-    SettingsSwitchRow(
-        title = stringResource(R.string.settings_follow_streaming),
-        checked = settings.followStreamingReply,
-        onCheckedChange = { onSet { it.copy(followStreamingReply = !it.followStreamingReply) } },
-        supporting = stringResource(R.string.settings_follow_streaming_hint),
+    var deliveryOpen by rememberSaveable { mutableStateOf(false) }
+    val delivery = normalizeDeliveryMode(settings.defaultDeliveryMode)
+    val deliveryLabel = stringResource(
+        if (delivery == DELIVERY_STEER) R.string.chat_composer_steer else R.string.chat_composer_queue,
     )
-    SettingsFieldLabel(stringResource(R.string.settings_default_delivery_mode))
-    // The composer's own labels, not copies: the same two modes must not be named differently in
-    // the sheet and here, in any of the eleven languages.
-    SettingsSegmentedChoice(
-        options = listOf(
-            SettingsChoice(DELIVERY_QUEUE, stringResource(R.string.chat_composer_queue)),
-            SettingsChoice(DELIVERY_STEER, stringResource(R.string.chat_composer_steer)),
-        ),
-        selectedKey = normalizeDeliveryMode(settings.defaultDeliveryMode),
-        onSelect = { mode -> onSet { it.copy(defaultDeliveryMode = mode) } },
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-    )
-    SettingsHintText(stringResource(R.string.settings_default_delivery_mode_hint))
-    WorkStepDisplayPicker(
-        selected = WorkStepDisplay.of(settings.workStepDisplay),
-        onSelect = { level -> onSet { it.copy(workStepDisplay = level.key) } },
-    )
+    SettingsSectionCard(SettingsSection.ChatDisplay.titleRes) {
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_follow_streaming),
+            checked = settings.followStreamingReply,
+            onCheckedChange = { onSet { it.copy(followStreamingReply = !it.followStreamingReply) } },
+            supporting = stringResource(R.string.settings_follow_streaming_hint),
+            position = SettingsCardPosition.First,
+        )
+        SettingsActionRow(
+            title = stringResource(R.string.settings_default_delivery_mode),
+            supporting = deliveryLabel,
+            onClick = { deliveryOpen = true },
+            testTag = "settings-delivery-mode",
+            position = SettingsCardPosition.Last,
+        )
+        SettingsNoteRow(stringResource(R.string.settings_default_delivery_mode_hint))
+    }
+    if (deliveryOpen) {
+        SettingsOptionSheet(
+            title = stringResource(R.string.settings_default_delivery_mode),
+            options = listOf(
+                SettingsChoice(DELIVERY_QUEUE, stringResource(R.string.chat_composer_queue), testTag = "settings-delivery-queue"),
+                SettingsChoice(DELIVERY_STEER, stringResource(R.string.chat_composer_steer), testTag = "settings-delivery-steer"),
+            ),
+            selectedKey = delivery,
+            onSelect = { mode -> onSet { it.copy(defaultDeliveryMode = mode) } },
+            onDismiss = { deliveryOpen = false },
+            listTestTag = "settings-delivery-list",
+        )
+    }
+}
+
+@Composable
+private fun WorkStepsSection(settings: AppSettings, onSet: ((AppSettings) -> AppSettings) -> Unit) {
+    SettingsSectionCard(SettingsSection.WorkSteps.titleRes) {
+        WorkStepDisplayPicker(
+            selected = WorkStepDisplay.of(settings.workStepDisplay),
+            onSelect = { level -> onSet { it.copy(workStepDisplay = level.key) } },
+        )
+    }
 }
 
 @Composable
 private fun ModelsApiKeysSection(connected: Boolean) {
     if (!connected) return
-    SettingsSectionHeader(SettingsSection.ModelsApiKeys.titleRes)
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        ModelsSettingsRow()
+    SettingsSectionCard(SettingsSection.ModelsApiKeys.titleRes) {
+        SettingsCard { ModelsSettingsRow() }
     }
 }
 
 @Composable
 private fun BalanceSection(settings: AppSettings, onSelect: (String) -> Unit) {
-    SettingsSectionHeader(SettingsSection.Balance.titleRes)
-    BalanceCurrencyRow(settings = settings, onSelect = onSelect)
+    SettingsSectionCard(SettingsSection.Balance.titleRes) {
+        BalanceCurrencyRow(settings = settings, onSelect = onSelect)
+    }
 }
 
 @Composable
-private fun TranslationDictationSection(
+private fun AutoTranslateSection(
     settings: AppSettings,
     onSet: ((AppSettings) -> AppSettings) -> Unit,
 ) {
-    SettingsSectionHeader(SettingsSection.TranslationDictation.titleRes)
-    AutoTranslateReasoningRow(settings.autoTranslateReasoning) {
-        onSet { it.copy(autoTranslateReasoning = !it.autoTranslateReasoning) }
+    SettingsSectionCard(SettingsSection.AutoTranslate.titleRes) {
+        AutoTranslateReasoningRow(settings.autoTranslateReasoning) {
+            onSet { it.copy(autoTranslateReasoning = !it.autoTranslateReasoning) }
+        }
     }
-    DictationSettingsRows(settings = settings, onSet = onSet)
+}
+
+@Composable
+private fun DictationSection(
+    settings: AppSettings,
+    onSet: ((AppSettings) -> AppSettings) -> Unit,
+) {
+    SettingsSectionCard(SettingsSection.Dictation.titleRes) {
+        DictationSettingsRows(settings = settings, onSet = onSet)
+    }
 }
 
 @Composable
@@ -751,23 +918,23 @@ private fun PluginsMarketSection(
     onOpen: () -> Unit,
 ) {
     when {
-        pluginManagementAvailable != false -> {
-            SettingsSectionHeader(SettingsSection.PluginsMarket.titleRes)
+        pluginManagementAvailable != false -> SettingsSectionCard(SettingsSection.PluginsMarket.titleRes) {
             SettingsActionRow(
                 title = stringResource(R.string.ux_a_manage_plugins),
                 supporting = if (plugins == null) stringResource(R.string.common_loading) else null,
                 onClick = onOpen,
+                testTag = "settings-plugins-manage",
             )
         }
-        plugins != null -> {
-            SettingsSectionHeader(SettingsSection.PluginsMarket.titleRes)
+        plugins != null -> SettingsSectionCard(SettingsSection.PluginsMarket.titleRes) {
             if (plugins.entries.isEmpty()) {
-                SettingsHintText(stringResource(R.string.plugins_empty))
+                SettingsNoteRow(stringResource(R.string.plugins_empty))
             } else {
                 SettingsActionRow(
                     title = stringResource(R.string.settings_plugins_inventory),
                     supporting = plugins.entries.size.toString(),
                     onClick = onOpen,
+                    testTag = "settings-plugins-inventory",
                 )
             }
         }
@@ -778,13 +945,10 @@ private fun PluginsMarketSection(
 @Composable
 private fun TermuxSettingsSection(viewModel: SettingsViewModel) {
     if (!viewModel.termuxInstalled) return
-    SettingsSectionHeader(SettingsSection.Termux.titleRes)
     val harnessControl by viewModel.harnessControl.collectAsStateWithLifecycle()
     val loopback by viewModel.loopback.collectAsStateWithLifecycle()
     val loopbackPort by viewModel.loopbackPort.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    // Which button opened the permission dialog; saveable for the same reason as on the connect
-    // card, since it can outlive a rotation.
     var pendingStop by rememberSaveable { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -794,79 +958,83 @@ private fun TermuxSettingsSection(viewModel: SettingsViewModel) {
         }
     }
     LaunchedEffect(Unit) { viewModel.refreshLoopback() }
-    SettingsInfoRow(
-        label = stringResource(R.string.settings_termux_status),
-        value = loopbackStatusText(loopback, harnessControl, loopbackPort),
-    )
-    (harnessControl as? HarnessControl.Failed)?.let { failed ->
-        SettingsHintText(harnessFailureMessage(failed.reason), color = MaterialTheme.colorScheme.error)
-        harnessFailureCommand(failed.reason)?.let { command ->
+    SettingsSectionCard(SettingsSection.Termux.titleRes) {
+        SettingsInfoRow(
+            label = stringResource(R.string.settings_termux_status),
+            value = loopbackStatusText(loopback, harnessControl, loopbackPort),
+        )
+        (harnessControl as? HarnessControl.Failed)?.let { failed ->
+            SettingsNoteRow(harnessFailureMessage(failed.reason), color = MaterialTheme.colorScheme.error)
+            harnessFailureCommand(failed.reason)?.let { command ->
+                Text(
+                    command,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+        }
+        SettingsCard {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val busy = harnessControl.busy
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                when (loopback) {
+                    is LoopbackStatus.Down -> OutlinedButton(
+                        onClick = {
+                            if (viewModel.hasTermuxPermission()) {
+                                viewModel.startHarness()
+                            } else {
+                                pendingStop = false
+                                permissionLauncher.launch(TermuxPaths.PERMISSION)
+                            }
+                        },
+                        enabled = !busy,
+                    ) {
+                        Text(stringResource(R.string.connect_loopback_start))
+                    }
+                    LoopbackStatus.Unknown -> Unit
+                    else -> OutlinedButton(
+                        onClick = {
+                            if (viewModel.hasTermuxPermission()) {
+                                viewModel.stopHarness()
+                            } else {
+                                pendingStop = true
+                                permissionLauncher.launch(TermuxPaths.PERMISSION)
+                            }
+                        },
+                        enabled = !busy,
+                    ) {
+                        Text(stringResource(R.string.connect_loopback_stop))
+                    }
+                }
+                TextButton(
+                    onClick = {
+                        viewModel.openTermuxIntent()?.let { intent ->
+                            runCatching { context.startActivity(intent) }
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.connect_loopback_open_termux))
+                }
+                if (harnessControl is HarnessControl.Failed) {
+                    TextButton(onClick = viewModel::acknowledgeHarnessControl) {
+                        Text(stringResource(R.string.common_ok))
+                    }
+                }
+            }
             Text(
-                command,
-                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                stringResource(R.string.settings_termux_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-    }
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        val busy = harnessControl.busy
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            when (loopback) {
-                is LoopbackStatus.Down -> OutlinedButton(
-                    onClick = {
-                        if (viewModel.hasTermuxPermission()) {
-                            viewModel.startHarness()
-                        } else {
-                            pendingStop = false
-                            permissionLauncher.launch(TermuxPaths.PERMISSION)
-                        }
-                    },
-                    enabled = !busy,
-                ) {
-                    Text(stringResource(R.string.connect_loopback_start))
-                }
-                LoopbackStatus.Unknown -> Unit
-                else -> OutlinedButton(
-                    onClick = {
-                        if (viewModel.hasTermuxPermission()) {
-                            viewModel.stopHarness()
-                        } else {
-                            pendingStop = true
-                            permissionLauncher.launch(TermuxPaths.PERMISSION)
-                        }
-                    },
-                    enabled = !busy,
-                ) {
-                    Text(stringResource(R.string.connect_loopback_stop))
-                }
-            }
-            TextButton(
-                onClick = {
-                    viewModel.openTermuxIntent()?.let { intent ->
-                        runCatching { context.startActivity(intent) }
-                    }
-                },
-            ) {
-                Text(stringResource(R.string.connect_loopback_open_termux))
-            }
-            if (harnessControl is HarnessControl.Failed) {
-                TextButton(onClick = viewModel::acknowledgeHarnessControl) {
-                    Text(stringResource(R.string.common_ok))
-                }
-            }
         }
-        Text(
-            stringResource(R.string.settings_termux_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
@@ -876,54 +1044,46 @@ private fun SessionDataSection(
     onForgetHosts: () -> Unit,
     onClearLastSessions: () -> Unit,
 ) {
-    SettingsSectionHeader(SettingsSection.SessionData.titleRes)
-    SettingsActionRow(
-        title = stringResource(R.string.settings_archived_page_title),
-        onClick = onArchived,
-    )
-    // Both ask first. Forgetting the harnesses also drops every relay credential, so each relay
-    // needs a fresh QR pairing, and neither can be taken back.
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        FilledTonalButton(
+    SettingsSectionCard(SettingsSection.SessionData.titleRes) {
+        SettingsActionRow(
+            title = stringResource(R.string.settings_archived_page_title),
+            onClick = onArchived,
+            testTag = "settings-archived",
+            position = SettingsCardPosition.First,
+        )
+        SettingsActionRow(
+            title = stringResource(R.string.settings_forget_hosts),
             onClick = onForgetHosts,
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.filledTonalButtonColors(
-                containerColor = MaterialTheme.colorScheme.errorContainer,
-                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-            ),
-        ) {
-            Text(stringResource(R.string.settings_forget_hosts))
-        }
-        OutlinedButton(onClick = onClearLastSessions, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.settings_clear_last_sessions))
-        }
+            titleColor = MaterialTheme.colorScheme.error,
+            testTag = "settings-forget-hosts",
+            position = SettingsCardPosition.Middle,
+        )
+        SettingsActionRow(
+            title = stringResource(R.string.settings_clear_last_sessions),
+            onClick = onClearLastSessions,
+            testTag = "settings-clear-sessions",
+            position = SettingsCardPosition.Last,
+        )
     }
 }
 
 @Composable
 private fun AboutVersionSection() {
-    SettingsSectionHeader(SettingsSection.AboutVersion.titleRes)
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text(
+    SettingsSectionCard(SettingsSection.AboutVersion.titleRes) {
+        SettingsNoteRow(
             stringResource(
                 R.string.settings_about_version,
                 BuildConfig.VERSION_NAME,
                 DshCore.PROTOCOL_BASELINE,
             ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
 
 @Composable
 private fun SupportSection() {
-    SettingsSectionHeader(SettingsSection.Support.titleRes)
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        SupportSettingsRows()
+    SettingsSectionCard(SettingsSection.Support.titleRes) {
+        SettingsCard { SupportSettingsRows() }
     }
 }
 
@@ -943,7 +1103,11 @@ internal fun PluginsSheet(inventory: PluginInventorySnapshot, onDismiss: () -> U
         }
     }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -951,7 +1115,7 @@ internal fun PluginsSheet(inventory: PluginInventorySnapshot, onDismiss: () -> U
                 .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(stringResource(R.string.settings_plugins), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.settings_plugins), style = MaterialTheme.typography.titleLargeEmphasized)
             Text(
                 inventory.entries.size.toString(),
                 style = MaterialTheme.typography.bodyMedium,
