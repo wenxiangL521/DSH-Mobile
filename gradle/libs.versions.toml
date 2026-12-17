@@ -22,6 +22,8 @@ kotlinxIo = "0.5.4"
 # with `kotlin`: the plugin rewrites compiled classes, so a Kotlin upgrade is where it breaks.
 atomicfu = "0.31.0"
 okhttp = "4.12.0"
+# Pure-Java SSH client for the Android-only SSH remote-host tunnel (local port forward).
+jsch = "0.2.21"
 gson = "2.11.0"
 zxingEmbedded = "4.3.0"
 datastore = "1.1.1"
@@ -105,6 +107,7 @@ eddsa = { group = "net.i2p.crypto", name = "eddsa", version.ref = "eddsa" }
 zstd-jni = { group = "com.github.luben", name = "zstd-jni", version.ref = "zstdJni" }
 play-billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "playBilling" }
 okhttp-logging = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttp" }
+jsch = { group = "com.github.mwiede", name = "jsch", version.ref = "jsch" }
 zxing-android-embedded = { group = "com.journeyapps", name = "zxing-android-embedded", version.ref = "zxingEmbedded" }
 ktor-server-core = { group = "io.ktor", name = "ktor-server-core", version.ref = "ktor" }
 ktor-server-netty = { group = "io.ktor", name = "ktor-server-netty", version.ref = "ktor" }

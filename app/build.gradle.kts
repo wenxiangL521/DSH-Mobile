@@ -237,6 +237,8 @@ dependencies {
     // QR scanning for relay pairing. ZXing rather than ML Kit: it needs no Google Play Services, so
     // it works on a de-Googled device, and pairing is the one flow a user cannot route around.
     implementation(libs.zxing.android.embedded)
+    // SSH remote-host tunnel (local port forward to the harness port).
+    implementation(libs.jsch)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

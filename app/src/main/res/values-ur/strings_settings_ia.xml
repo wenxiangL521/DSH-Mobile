@@ -49,4 +49,5 @@
     <string name="settings_section_permissions">اجازتیں اور پس منظر</string>
     <string name="settings_section_diagnostics">تشخیص</string>
     <string name="settings_section_help">مدد اور رہنمائی</string>
+    <string name="settings_section_ssh_hosts">SSH ہوسٹس</string>
 </resources>

@@ -29,6 +29,7 @@ class HarnessClientFactory @Inject constructor(
     private val okHttpClient: OkHttpClient,
     private val credentials: RelayCredentialStore,
     private val sessions: HarnessSessionStore,
+    private val sshTunnel: SshTunnelManager,
 ) {
     /**
      * Pinned clients, one per fingerprint.
@@ -70,9 +71,10 @@ class HarnessClientFactory @Inject constructor(
      * a long `session/page` on a big session is not a stalled request.
      */
     suspend fun clientFor(config: HostConfig, timeouts: ProbeTimeouts? = null): DshApiClient {
-        val http = httpClient(config.relayFingerprint)
-        val authorization = authorizationFor(config)
-        val base = config.baseUrl
+        val target = endpointFor(config)
+        val http = httpClient(target.relayFingerprint)
+        val authorization = authorizationFor(target)
+        val base = target.baseUrl
         return DshApiClient(
             transport = OkHttpRpcTransport(
                 baseUrl = base,
@@ -93,12 +95,13 @@ class HarnessClientFactory @Inject constructor(
      * the unary client outlives both.
      */
     suspend fun muxFor(config: HostConfig): RemoteStreamMux {
+        val target = endpointFor(config)
         // The mux pings on its own, shorter interval so a link left half-open by a network switch is
         // noticed in seconds rather than at the app-wide 20 s ping (see WsChannel.MUX_PING_INTERVAL_MS).
-        val http = WsChannel.livenessClient(httpClient(config.relayFingerprint))
-        val authorization = authorizationFor(config)
-        val base = config.baseUrl
-        val cookie = cookieFor(config)
+        val http = WsChannel.livenessClient(httpClient(target.relayFingerprint))
+        val authorization = authorizationFor(target)
+        val base = target.baseUrl
+        val cookie = cookieFor(target)
         return RemoteStreamMux { sink ->
             WsChannel(com.labteto.dshmobile.core.wire.resolveHarnessUrl(base, REMOTE_STREAM_MUX_PATH).toString(), http, sink, authorization, cookie)
         }
@@ -118,6 +121,20 @@ class HarnessClientFactory @Inject constructor(
             readTimeoutMs = timeouts.readMs,
         ),
     )
+
+    /** A client built from the connected host's state follows the active SSH tunnel, when one is open. */
+    private fun endpointFor(config: HostConfig): HostConfig {
+        val ssh = config.ssh ?: return config
+        val port = sshTunnel.localPort(config.id) ?: return config
+        return config.copy(
+            host = "127.0.0.1",
+            port = port,
+            useTls = false,
+            basePath = "",
+            ssh = null,
+            isLoopback = false,
+        )
+    }
 
     private companion object {
         /** The transport's own default, restated so a null [ProbeTimeouts] is explicit rather than magic. */

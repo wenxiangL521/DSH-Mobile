@@ -15,6 +15,7 @@ enum class SettingsSection(
     @StringRes val titleRes: Int,
 ) {
     CurrentHost("current_host", R.string.settings_section_current_host),
+    SshHosts("ssh_hosts", R.string.settings_section_ssh_hosts),
     AutoConnect("auto_connect", R.string.settings_section_auto_connect),
     Background("background", R.string.settings_section_background),
     Notifications("notifications", R.string.settings_section_notifications),
@@ -65,6 +66,7 @@ enum class SettingsCategory(
         titleRes = R.string.settings_category_connection,
         sections = listOf(
             SettingsSection.CurrentHost,
+            SettingsSection.SshHosts,
             SettingsSection.AutoConnect,
         ),
     ),

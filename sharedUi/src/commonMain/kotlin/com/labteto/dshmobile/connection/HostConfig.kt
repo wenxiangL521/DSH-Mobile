@@ -2,6 +2,7 @@ package com.labteto.dshmobile.connection
 
 import com.labteto.dshmobile.core.wire.dto.HostDescription
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /**
  * One remembered harness endpoint, reached directly or through a `dsh-relay`.
@@ -46,9 +47,18 @@ data class HostConfig(
     val relayDeviceId: String? = null,
     /** Epoch millis the device token expires, as the relay reported it at pairing. */
     val relayTokenExpiresAt: Long = 0L,
+    /**
+     * SSH tunnel used for this connection, when the harness sits behind an SSH server.
+     *
+     * Transient: the descriptor is persisted separately by the SSH host store, and the tunnel
+     * credential lives in encrypted storage. A copied HostConfig used for the tunneled transport
+     * clears it once the local forwarded port is known.
+     */
+    @Transient val ssh: com.labteto.dshmobile.connection.SshHostConfig? = null,
 ) {
     /** Endpoint identity and display form, including TLS and the reverse-proxy root. */
-    val authority: String get() = endpointKey(host, port, useTls, basePath)
+    val authority: String get() = ssh?.let { "${it.sshUser}@${it.sshHost}:${it.sshPort} (${it.remoteHost}:${it.remotePort})" }
+        ?: endpointKey(host, port, useTls, basePath)
     val baseUrl: String get() = harnessBaseUrl(host, port, useTls, basePath)
 
     /** What a card prints: the authority, scheme-qualified only when it is not the plain default. */

@@ -702,3 +702,23 @@ node tools/shared-strings/sync.mjs --check
 - 消息操作栏新增「朗读消息」：Android 系统 TTS 实现，带 TTS_SERVICE 包可见性查询；其他平台未提供 speaker 时不显示该按钮。
 - 新增 11 语言字符串：strings_settings_tools.xml、共享 chat_speak_message；更新 SettingsCategoryTest（33 个持久化字段）、SettingsScreenStructureTest、DsIconsMatchMaterialTest。
 - 验证通过：testGithubDebugUnitTest、assembleGithubDebug、compilePlayDebugKotlin、testPlayDebugUnitTest、compileGithubDebugAndroidTestKotlin。
+
+## 18. SSH 远程主机（2026-12-17 目标第 1 轮）
+
+- Android 端新增 SSH 隧道连接：JSch 0.2.21 在本机 127.0.0.1 分配转发端口，连接管理器把普通 HTTP/WebSocket 客户端指向隧道，不改 Harness 协议。
+- 设置 → 连接与主机新增「SSH 远程主机」section 与配置页：保存主机名、端口、用户名、密码或私钥（文件选择 + 可选口令）、Harness 主机与端口；支持连接、删除、连接中取消、错误显示。
+- 凭据单独保存在 AndroidKeyStore AES-GCM 加密的 SshCredentialStore；SSH 服务端主机密钥使用 TOFU SHA-256 指纹固定，变化时拒绝连接。
+- SSH 主机不写入普通 Recent 主机列表；连接断开时关闭隧道；重连沿用已建立的隧道本地端口。
+- 派生客户端（模型设置监听等）通过 HarnessClientFactory 自动走当前活动的 SSH 隧道端口；主机密钥 SHA-256 首次信任、变化拒绝。
+- 网络切换时 SSH 主机自动重开隧道并重启连接循环；新增 SshHostConfigTest（SSH 配置 JSON、HostConfig 瞬态字段、authority）与 SettingsToolsStringsTest（11 语言键一致）；JSch 0.2.21 已在服务器 OpenSSH 上用密钥认证和本地端口转发实测通过。
+- 11 语言新增 settings_section_ssh_hosts 与 SSH 页面文案；设置 IA 测试同步全部 31 个 section。
+- 验证通过：testGithubDebugUnitTest、assembleGithubDebug、compilePlayDebugKotlin、testPlayDebugUnitTest、compileGithubDebugAndroidTestKotlin。
+
+
+## 19. SSH 主机密钥重置（2026-12-17 目标第 3 轮）
+
+- 连接失败时可在 SSH 页面确认后重置该服务器已固定的主机密钥指纹（防止服务器主动换密钥后永久连不上）；删除 SSH 主机时一并清除固定指纹。
+- SshHostConfig 提供统一的 hostKeyId()（主机名小写 + 端口），隧道与 UI 共用；新增用例覆盖大小写规范化。
+- 11 语言新增重置主机密钥确认/完成文案；WindowRulesTest 允许新的 SSH 设置页使用 Material 3 AlertDialog。
+- 验证通过：testGithubDebugUnitTest、assembleGithubDebug、compilePlayDebugKotlin、testPlayDebugUnitTest、compileGithubDebugAndroidTestKotlin。
+- 仍受宿主协议限制：会话只有导出接口（无导入/恢复 RPC）；插件管理只有 list/inspect/install/toggle/remove（无本地文件上传/安装和 MCP 配置 RPC），通用设置表单已支持宿主声明的任意设置命名空间。

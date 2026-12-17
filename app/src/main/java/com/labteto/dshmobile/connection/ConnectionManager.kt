@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
 import android.os.SystemClock
+import android.util.Log
 import androidx.core.content.ContextCompat
 import com.labteto.dshmobile.core.wire.ConnectionLoop
 import com.labteto.dshmobile.core.wire.ConnectionState
@@ -42,6 +43,7 @@ class ConnectionManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val clientFactory: HarnessClientFactory,
     private val hostsStore: HostsStore,
+    private val sshTunnel: SshTunnelManager,
 ) : HarnessConnection {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -51,6 +53,8 @@ class ConnectionManager @Inject constructor(
     private var loop: ConnectionLoop? = null
     private var api: DshApiClient? = null
     private var activeHost: HostConfig? = null
+    /** The host the transport actually opens sockets to: loopback tunnel copy for SSH hosts. */
+    private var transportHost: HostConfig? = null
 
     /** Handshakes completed over the manager's life: each CONNECTED state is numbered (`connectedGeneration`). */
     private var generationsOpened = 0
@@ -86,7 +90,7 @@ class ConnectionManager @Inject constructor(
             connectedAt = openingSince
             this@ConnectionManager.generation = generation
             val host = activeHost
-            if (host != null) scope.launch { hostsStore.touchHost(host.id) }
+            if (host != null && host.ssh == null) scope.launch { hostsStore.touchHost(host.id) }
             // Numbered, so a reconnect is a new value even to a collector that missed the drop before it: the
             // state is otherwise equal to the last generation's (see ConnectionUiState.connectedGeneration).
             generationsOpened += 1
@@ -156,12 +160,31 @@ class ConnectionManager @Inject constructor(
             host = config,
             stage = ConnectStage.OpeningStreams,
         )
-        api = clientFactory.clientFor(config)
-        val loop = ConnectionLoop(muxFactory(config), sinks, LoopConfig())
+        val sshConfig = config.ssh
+        val transport = if (sshConfig != null) {
+            val localPort = try {
+                sshTunnel.open(config.id, sshConfig)
+            } catch (failure: Exception) {
+                Log.w(TAG, "SSH tunnel open failed: ${failure.javaClass.simpleName}")
+                activeHost = null
+                transportHost = null
+                _state.value = ConnectionUiState(
+                    phase = ConnectionPhase.DISCONNECTED,
+                    host = config,
+                    stage = ConnectStage.Idle,
+                    failure = ConnectFailure.Other(failure.message ?: "SSH tunnel failed"),
+                )
+                return
+            }
+            transportCopy(config, localPort)
+        } else config
+        transportHost = transport
+        api = clientFactory.clientFor(transport)
+        val loop = ConnectionLoop(muxFactory(transport), sinks, LoopConfig())
         this.loop = loop
         loop.start()
         watchDefaultNetwork(config)
-        hostsStore.upsertHost(config)
+        if (config.ssh == null) hostsStore.upsertHost(config)
     }
 
     override fun disconnect() {
@@ -171,22 +194,67 @@ class ConnectionManager @Inject constructor(
         api = null
         generation = null
         activeHost = null
+        transportHost = null
+        sshTunnel.close()
         stopService()
         _state.value = ConnectionUiState()
     }
 
     override fun reconnectIfNeeded() {
         val host = activeHost ?: return
+        val ssh = host.ssh
         loop?.stop()
         scope.launch {
             // Rebuilding through the factory rather than reusing `api` blindly: a relay token can be
             // rotated or dropped while the app is backgrounded, and the credential is baked into the
             // client at construction. This is the path [KeepAliveWorker] takes, which is exactly
             // when that is most likely to have happened.
-            api = clientFactory.clientFor(host)
-            loop = ConnectionLoop(muxFactory(host), sinks, LoopConfig()).also { it.start() }
+            val transport = if (ssh != null) {
+                val port = runCatching { sshTunnel.open(host.id, ssh) }.getOrNull()
+                if (activeHost?.id != host.id) return@launch
+                if (port == null) {
+                    _state.value = _state.value.copy(
+                        phase = ConnectionPhase.DISCONNECTED,
+                        stage = ConnectStage.Idle,
+                        failure = ConnectFailure.Other("SSH tunnel failed"),
+                    )
+                    return@launch
+                }
+                transportHost = transportCopy(host, port)
+                transportHost!!
+            } else {
+                transportHost ?: host
+            }
+            api = clientFactory.clientFor(transport)
+            loop = ConnectionLoop(muxFactory(transport), sinks, LoopConfig()).also { it.start() }
             watchDefaultNetwork(host)
         }
+    }
+
+    /** The loopback transport copy a tunneled host's HTTP and stream sockets use. */
+    private fun transportCopy(host: HostConfig, localPort: Int): HostConfig = host.copy(
+        host = "127.0.0.1",
+        port = localPort,
+        useTls = false,
+        basePath = "",
+        ssh = null,
+        isLoopback = false,
+    )
+
+    /** Reopen an SSH tunnel after a network change, then restart the loop on the fresh port. */
+    private suspend fun reconnectSshTunnel(host: HostConfig) {
+        val ssh = host.ssh ?: return
+        val port = runCatching { sshTunnel.open(host.id, ssh) }.getOrNull()
+        if (activeHost?.id != host.id) return
+        if (port == null) {
+            loop?.reconnectNow()
+            return
+        }
+        val transport = transportCopy(host, port)
+        transportHost = transport
+        api = clientFactory.clientFor(transport)
+        loop?.stop()
+        loop = ConnectionLoop(muxFactory(transport), sinks, LoopConfig()).also { it.start() }
     }
 
     /** The registered default-network callback, while a connection to a non-loopback host is wanted. */
@@ -227,7 +295,12 @@ class ConnectionManager @Inject constructor(
                 android.util.Log.i(TAG, "default network changed; the connection already uses it")
             } else {
                 android.util.Log.i(TAG, "default network changed; reconnecting now")
-                loop?.reconnectNow()
+                val host = activeHost
+                if (host?.ssh != null) {
+                    scope.launch { reconnectSshTunnel(host) }
+                } else {
+                    loop?.reconnectNow()
+                }
             }
         }
         // Default-network callbacks arrive one at a time on the system's connectivity thread, which is

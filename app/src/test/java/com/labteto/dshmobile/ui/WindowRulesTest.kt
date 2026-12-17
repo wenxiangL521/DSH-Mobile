@@ -74,6 +74,7 @@ class WindowRulesTest {
     private val settingsScreenFile = "com/labteto/dshmobile/ui/screens/settings/SettingsScreen.kt"
     private val balancePickerFile = "com/labteto/dshmobile/ui/screens/settings/BalanceCurrencyPicker.kt"
     private val settingsComponentsFile = "com/labteto/dshmobile/ui/screens/settings/SettingsComponents.kt"
+    private val sshHostsPageFile = "com/labteto/dshmobile/ui/screens/settings/SshHostsPage.kt"
 
     /** DsWindow's iOS half: Compose's own dialog, since the Android window fix has nothing to fix there. */
     private val iosWindowFile = "com/labteto/dshmobile/ui/components/DsWindow.ios.kt"
@@ -112,7 +113,7 @@ class WindowRulesTest {
         Rule(
             what = "an `AlertDialog(`",
             pattern = Regex("""(?<![A-Za-z0-9_])(Basic)?AlertDialog\s*\("""),
-            allowedIn = setOf(settingsScreenFile) + m3DialogFiles,
+            allowedIn = setOf(settingsScreenFile, sshHostsPageFile) + m3DialogFiles,
             useInstead = "DsDialog, or Material 3 AlertDialog directly in the rewritten Settings page",
         ),
         Rule(

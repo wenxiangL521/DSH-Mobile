@@ -49,4 +49,5 @@
     <string name="settings_section_permissions">Permissões e segundo plano</string>
     <string name="settings_section_diagnostics">Diagnóstico</string>
     <string name="settings_section_help">Ajuda e guia</string>
+    <string name="settings_section_ssh_hosts">Hosts SSH</string>
 </resources>

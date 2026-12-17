@@ -152,6 +152,7 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
     var openCategoryKey by rememberSaveable { mutableStateOf<String?>(null) }
     val openCategory = openCategoryKey?.let { key -> SETTINGS_CATEGORIES.firstOrNull { it.key == key } }
     var hapticsOpen by rememberSaveable { mutableStateOf(false) }
+    var sshHostsOpen by rememberSaveable { mutableStateOf(false) }
     var allSettingsOpen by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var focusSectionKey by rememberSaveable { mutableStateOf<String?>(null) }
@@ -192,6 +193,7 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
     }
     BackHandler {
         when {
+            sshHostsOpen -> sshHostsOpen = false
             allSettingsOpen -> allSettingsOpen = false
             archivedOpen -> archivedOpen = false
             hapticsOpen -> hapticsOpen = false
@@ -250,6 +252,11 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
                 )
             }
         }
+
+        sshHostsOpen -> SshHostsPage(
+            onBack = { sshHostsOpen = false },
+            onConnected = onClose,
+        )
 
         allSettingsOpen -> SettingsScaffold(
             title = stringResource(R.string.settings_all_settings_title),
@@ -320,6 +327,7 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
                                 SettingsSection.CurrentHost -> CurrentHostSection(connectionState) {
                                     showDisconnectDialog = true
                                 }
+                                SettingsSection.SshHosts -> SshHostsSection(onOpen = { sshHostsOpen = true })
                                 SettingsSection.AutoConnect -> AutoConnectSection(
                                     settings = settings,
                                     onSet = viewModel::set,

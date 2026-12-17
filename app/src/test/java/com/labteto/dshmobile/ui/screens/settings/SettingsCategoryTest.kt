@@ -55,6 +55,7 @@ class SettingsCategoryTest {
         val expected = mapOf(
             SettingsCategory.ConnectionHosts to listOf(
                 SettingsSection.CurrentHost,
+                SettingsSection.SshHosts,
                 SettingsSection.AutoConnect,
             ),
             SettingsCategory.Notifications to listOf(

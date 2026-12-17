@@ -49,4 +49,5 @@
     <string name="settings_section_permissions">अनुमतियाँ और पृष्ठभूमि</string>
     <string name="settings_section_diagnostics">डायग्नोस्टिक्स</string>
     <string name="settings_section_help">सहायता और मार्गदर्शन</string>
+    <string name="settings_section_ssh_hosts">SSH होस्ट</string>
 </resources>

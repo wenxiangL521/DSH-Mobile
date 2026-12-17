@@ -49,4 +49,5 @@
     <string name="settings_section_permissions">Autorisations et arrière-plan</string>
     <string name="settings_section_diagnostics">Diagnostic</string>
     <string name="settings_section_help">Aide et guide</string>
+    <string name="settings_section_ssh_hosts">Hôtes SSH</string>
 </resources>
