@@ -72,7 +72,7 @@ import kotlin.math.max
 @Composable
 fun FullScreenDialog(
     onDismissRequest: () -> Unit,
-    containerColor: Color = MaterialTheme.colorScheme.background,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     visibleState: MutableTransitionState<Boolean>? = null,
     onWindowReady: (() -> Unit)? = null,
     hideSystemBars: Boolean = false,

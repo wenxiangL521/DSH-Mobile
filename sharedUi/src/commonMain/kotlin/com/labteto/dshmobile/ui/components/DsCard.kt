@@ -46,7 +46,7 @@ fun DsCard(
     val interactive = onClick != null || pressSource != null
     val pressed by watched.collectIsPressedAsState()
     val fill by animateColorAsState(
-        targetValue = if (interactive && pressed) colors.surfaceContainerHigh else colors.surfaceContainerLow,
+        targetValue = if (interactive && pressed) colors.surfaceContainerHigh else colors.surfaceContainerLowest,
         label = "cardFill",
     )
     val focusBorder = if (interactive) rememberFocusBorder(watched) else null
@@ -56,7 +56,7 @@ fun DsCard(
             .fillMaxWidth()
             .clip(shape)
             .drawBehind { drawRect(fill) }
-            .border(focusBorder ?: BorderStroke(1.dp, colors.outlineVariant), shape)
+            .then(if (focusBorder != null) Modifier.border(focusBorder, shape) else Modifier)
             .then(
                 if (onClick != null) {
                     Modifier.clickable(interactionSource = interaction, indication = null) {

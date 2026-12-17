@@ -35,7 +35,7 @@ internal actual fun FullScreenPage(
             }
         }
         val page: @Composable () -> Unit = {
-            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {
                 Column(Modifier.fillMaxSize().windowInsetsPadding(insets), content = content)
             }
         }

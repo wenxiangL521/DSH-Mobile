@@ -45,11 +45,11 @@ fun DsPill(
         label = "pillScale",
     )
     val tappable = onClick != null
-    val shape = if (tappable) CircleShape else MaterialTheme.shapes.small
+    val shape = CircleShape
     val background = when {
         warn -> colors.tertiaryContainer
         selected -> colors.primaryContainer
-        tappable -> colors.surfaceContainerLow
+        tappable -> colors.surfaceContainerLowest
         else -> colors.surfaceContainerHigh
     }
     val contentColor = when {

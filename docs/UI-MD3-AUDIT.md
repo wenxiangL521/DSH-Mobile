@@ -757,3 +757,11 @@ node tools/shared-strings/sync.mjs --check
 - **插件本地化与官方插件**：`PluginBundle`/`PluginBundleRow` 解析宿主返回的 `meta.title/description`（多语言），插件卡片、详情与搜索使用本地化名称/描述，因此宿主支持的官方插件会按当前语言显示（此前因 DTO 丢弃 meta，只显示英文包名和 package.json 描述）。
 - **新增应用侧插件市场**：插件页新增「插件市场」标签，不依赖宿主可选 `pluginMarket` bundle；App 直接拉取 DSH Market Pro 索引（含多个镜像，失败回退 dshfind），支持搜索、本地化标题/描述、版本/来源展示，并通过现有 `pluginManager` 确认安装流程安装/更新。离线时也可浏览市场，安装仍需连接主机；新增 5 个 11 语言文案。
 - **验证**：Github Debug 单测/构建、Play 编译/单测、Github androidTest 编译通过。
+
+## 24. 全应用 M3E 主题复审（2026-12-17）
+
+- 全局 `DshTheme` 现在提供 SmartSidebar 派生的 Material 3 Expressive `Shapes`（14/16/22/28dp），统一所有默认 Material 3 组件（卡片、输入框、Chip、弹窗、BottomSheet、菜单）的圆角语言。
+- 共享组件统一：`DsCard` 改亮色无描边 22dp 卡片，`DsPill` 使用胶囊形状，`DsIconButton` 改为圆形 tonal 按钮，`DsBottomSheet` 标题强调化并使用 tonal 关闭按钮，`DsDialog` 使用 28dp 亮色弹窗与强调标题，全屏页默认背景改为 `surfaceContainer`。
+- 补齐遗漏页面：`OutputViewer` 改用 `MediumFlexibleTopAppBar`+圆形按钮，Models 页刷新按钮/页面底色/搜索框/分组标题/卡片统一 M3E，Desktop 页使用 `surfaceContainer`、强调标题和圆形返回按钮。
+- 复查页面壳：Settings/Connect/Pair/Plugins/Harness 设置/Add-ons/Harness 功能/Workspace/Runtime/Projects 均使用大标题折叠或柔性顶栏与圆形 tonal 按钮；仅有意的紧凑 ChatTopBar（已按 M3E 着色、按钮和胶囊样式迁移）。
+- 验证：Github Debug 单测与构建、Play 编译/单测、Github androidTest 编译通过。

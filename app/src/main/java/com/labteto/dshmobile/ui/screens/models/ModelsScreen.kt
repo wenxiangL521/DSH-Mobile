@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -154,10 +155,10 @@ fun ModelsScreen(
     SecureContent()
     PlatformBackHandler(enabled = true, onBack = onClose)
     val scheme = MaterialTheme.colorScheme
-    Surface(modifier = Modifier.fillMaxSize(), color = scheme.surfaceContainerLow) {
+    Surface(modifier = Modifier.fillMaxSize(), color = scheme.surfaceContainer) {
         Scaffold(
             modifier = Modifier.fillMaxSize().imePadding(),
-            containerColor = scheme.surfaceContainerLow,
+            containerColor = scheme.surfaceContainer,
             topBar = {
                 MediumFlexibleTopAppBar(
                     title = {
@@ -178,7 +179,7 @@ fun ModelsScreen(
                         }
                     },
                     actions = {
-                        IconButton(onClick = { controller?.load() }, enabled = controller != null) {
+                        FilledTonalIconButton(onClick = { controller?.load() }, enabled = controller != null) {
                             Icon(
                                 Icons.Filled.Refresh,
                                 contentDescription = stringResource(R.string.ux_a_refresh),
@@ -186,7 +187,7 @@ fun ModelsScreen(
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = scheme.surfaceContainerLow,
+                        containerColor = scheme.surfaceContainerLowest,
                         titleContentColor = scheme.onSurface,
                         navigationIconContentColor = scheme.onSurface,
                         actionIconContentColor = scheme.onSurface,
@@ -268,8 +269,8 @@ private fun ModelsBody(
             if (directory.yours.isNotEmpty()) {
                 Text(
                     stringResource(R.string.models_section_yours),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = scheme.onSurface,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = scheme.primary,
                     modifier = Modifier.semantics { heading() },
                 )
                 directory.yours.forEach { row -> ProviderCard(row, state, controller, hostLabel) }
@@ -277,8 +278,8 @@ private fun ModelsBody(
             if (directory.addable.isNotEmpty()) {
                 Text(
                     stringResource(R.string.models_section_add),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = scheme.onSurface,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = scheme.primary,
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(stringResource(R.string.models_add_hint), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
@@ -286,6 +287,7 @@ private fun ModelsBody(
                 if (directory.addable.size > 8) {
                     val searchLabel = stringResource(R.string.common_search)
                     OutlinedTextField(
+                        shape = RoundedCornerShape(22.dp),
                         value = query,
                         onValueChange = { query = it },
                         modifier = Modifier.fillMaxWidth(),
@@ -482,6 +484,7 @@ private fun ProviderEditor(row: ProviderRow, state: ModelsState, controller: Mod
             val clipboard = LocalClipboardManager.current
             CompositionLocalProvider(LocalTextToolbar provides safeToolbar) {
                 OutlinedTextField(
+                        shape = RoundedCornerShape(22.dp),
                     value = key,
                     onValueChange = {
                         key = it
@@ -567,6 +570,7 @@ private fun ProviderEditor(row: ProviderRow, state: ModelsState, controller: Mod
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val valid = baseUrlLooksValid(editor.baseUrlDraft)
                     OutlinedTextField(
+                        shape = RoundedCornerShape(22.dp),
                         value = editor.baseUrlDraft,
                         onValueChange = controller::setBaseUrl,
                         modifier = Modifier.fillMaxWidth(),

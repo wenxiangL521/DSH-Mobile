@@ -18,7 +18,10 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.MediumFlexibleTopAppBar
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -70,7 +73,7 @@ private class ViewerText(val text: String, val index: LineIndex)
  *
  * [contentKey] says when [load] would give a different text, so the page reloads only then.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun OutputViewerDialog(
     title: String,
@@ -89,35 +92,36 @@ fun OutputViewerDialog(
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     FullScreenPage(onDismissRequest = onDismiss) {
-        TopAppBar(
+        MediumFlexibleTopAppBar(
             title = {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleLargeEmphasized,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             },
             navigationIcon = {
-                IconButton(onClick = onDismiss) {
+                FilledTonalIconButton(onClick = onDismiss) {
                     Icon(DsIcons.Close, contentDescription = stringResource(Res.string.common_close))
                 }
             },
             actions = {
-                IconButton(onClick = { searching = !searching }) {
+                FilledTonalIconButton(onClick = { searching = !searching }) {
                     Icon(
                         DsIcons.Search,
                         contentDescription = stringResource(Res.string.output_viewer_search),
                         tint = if (searching) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                IconButton(
+                FilledTonalIconButton(
                     onClick = { loaded?.let { copy(it.text) } },
                     enabled = loaded != null,
                 ) {
                     Icon(DsIcons.ContentCopy, contentDescription = stringResource(Res.string.hold_copy_all))
                 }
             },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             windowInsets = WindowInsets(0, 0, 0, 0),
         )
         val ready = loaded
@@ -169,6 +173,7 @@ private fun ColumnScope.ViewerBody(ready: ViewerText, searching: Boolean, query:
         ) {
             OutlinedTextField(
                 value = query,
+                shape = RoundedCornerShape(22.dp),
                 onValueChange = onQuery,
                 placeholder = { Text(searchPlaceholder) },
                 singleLine = true,

@@ -18,8 +18,10 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
@@ -75,7 +77,7 @@ const val DS_SHEET_CLOSE_TAG = "ds-sheet-close"
  * grabber, and a close button at the end of every titled header row. [trailing] holds an optional
  * action beside the title; the close button always follows it at the row's end.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DsBottomSheet(
     title: String?,
@@ -139,13 +141,13 @@ fun DsBottomSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(title, style = MaterialTheme.typography.titleLarge, color = colors.onSurface, modifier = Modifier.fillMaxWidth())
+                        Text(title, style = MaterialTheme.typography.titleLargeEmphasized, color = colors.onSurface, modifier = Modifier.fillMaxWidth())
                         if (subtitle != null) {
                             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                         }
                     }
                     trailing?.invoke()
-                    IconButton(
+                    FilledTonalIconButton(
                         onClick = { hide { onDismiss() } },
                         modifier = Modifier.testTag(DS_SHEET_CLOSE_TAG),
                     ) {

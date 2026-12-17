@@ -57,8 +57,7 @@ fun DsIconButton(
     )
 
     val rest = when {
-        bordered -> colors.surfaceContainerLow
-        fill -> colors.surfaceContainerHigh
+        bordered || fill -> colors.surfaceContainerHighest
         else -> Color.Transparent
     }
     val background = when {
@@ -80,8 +79,8 @@ fun DsIconButton(
             .semantics { role = Role.Button },
         enabled = enabled,
         color = background,
-        shape = if (bordered) MaterialTheme.shapes.medium else CircleShape,
-        border = focusBorder ?: if (bordered) BorderStroke(1.dp, if (selected) colors.primary else colors.outlineVariant) else null,
+        shape = CircleShape,
+        border = focusBorder,
         interactionSource = interactionSource,
     ) {
         HoverTooltip(contentDescription, interactionSource) {

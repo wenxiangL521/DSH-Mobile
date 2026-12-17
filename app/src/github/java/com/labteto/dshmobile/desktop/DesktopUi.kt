@@ -33,6 +33,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
@@ -157,7 +158,7 @@ fun DesktopOverlayHost() {
     FullScreenDialog(
         onDismissRequest = close,
         hideSystemBars = true,
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Box(Modifier.fillMaxSize()) {
             DesktopContent(manager, onClose = close)
@@ -179,7 +180,7 @@ private fun DesktopContent(manager: DesktopManager, onClose: () -> Unit) {
     }
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = colors.background,
+        containerColor = colors.surfaceContainer,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             MediumFlexibleTopAppBar(
@@ -191,7 +192,7 @@ private fun DesktopContent(manager: DesktopManager, onClose: () -> Unit) {
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onClose) {
+                    FilledTonalIconButton(onClick = onClose) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },

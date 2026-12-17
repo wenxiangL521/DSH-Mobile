@@ -6,6 +6,8 @@ import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -15,6 +17,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import com.labteto.dshmobile.ui.components.HapticPlatform
 import com.labteto.dshmobile.ui.components.LocalHapticPlatform
+
+/** SmartSidebar-derived expressive shapes shared by every Material 3 component. */
+private val DshShapes = Shapes(
+    extraSmall = RoundedCornerShape(14.dp),
+    small = RoundedCornerShape(16.dp),
+    medium = RoundedCornerShape(22.dp),
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(28.dp),
+)
 
 /** The active appearance configuration. */
 val LocalThemeCustomization = staticCompositionLocalOf { ThemeCustomization.Default }
@@ -60,7 +71,7 @@ fun DshTheme(
             colorScheme = scheme,
             motionScheme = MotionScheme.expressive(),
             typography = Typography(),
-            shapes = Shapes(),
+            shapes = DshShapes,
             content = content,
         )
     }

@@ -1,5 +1,7 @@
 package com.labteto.dshmobile.ui.components
 
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -105,6 +107,7 @@ fun DsDialog(
     DsDialogScaffold(title, onDismiss, body, actions)
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun DsDialogScaffold(
     title: String?,
@@ -152,8 +155,7 @@ private fun DsDialogScaffold(
                         // controls (rows, fields, scrolling) still win: they are hit first.
                         .pointerInput(Unit) { detectTapGestures { } },
                     shape = MaterialTheme.shapes.extraLarge,
-                    color = colors.surfaceContainerHigh,
-                    border = BorderStroke(1.dp, colors.outlineVariant),
+                    color = colors.surfaceContainerLowest,
                     shadowElevation = 8.dp,
                 ) {
                     Column(
@@ -163,7 +165,7 @@ private fun DsDialogScaffold(
                         title?.let {
                             // Full width for the same reason as DsBottomSheet's title: Arabic with
                             // negative letter spacing shapes wider than it measures.
-                            Text(it, style = MaterialTheme.typography.titleLarge, color = colors.onSurface, modifier = Modifier.fillMaxWidth())
+                            Text(it, style = MaterialTheme.typography.titleLargeEmphasized, color = colors.onSurface, modifier = Modifier.fillMaxWidth())
                         }
                         Column(
                             modifier = Modifier
