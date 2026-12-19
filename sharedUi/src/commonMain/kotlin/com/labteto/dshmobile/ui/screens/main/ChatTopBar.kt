@@ -113,10 +113,9 @@ private val BarGutter = 16.dp
 internal fun hasStatusRow(
     running: Boolean,
     needsYou: Boolean,
-    agentPresetLabel: String?,
     teamAvailable: Boolean,
     subagentCount: Int,
-): Boolean = running || needsYou || agentPresetLabel != null || teamAvailable || subagentCount > 0
+): Boolean = running || needsYou || teamAvailable || subagentCount > 0
 
 /**
  * The session chrome: a Material 3 top app bar, a status row when there is something to say, and
@@ -140,7 +139,6 @@ fun ChatTopBar(
     title: String,
     running: Boolean,
     models: SessionModelsValue?,
-    agentPresetLabel: String?,
     subagentCount: Int,
     detailsOpen: Boolean,
     tab: ChatTab,
@@ -266,10 +264,10 @@ fun ChatTopBar(
             ),
         )
 
-        if (hasStatusRow(running, needsYou, agentPresetLabel, teamAvailable, subagentCount)) {
+        if (hasStatusRow(running, needsYou, teamAvailable, subagentCount)) {
             // The Material 3 chips carry their own 48dp touch targets. When one is present the row
             // reserves that target so the chips keep their size inside the status strip.
-            val hasTrigger = agentPresetLabel != null || subagentCount > 0 || teamAvailable
+            val hasTrigger = subagentCount > 0 || teamAvailable
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -287,9 +285,6 @@ fun ChatTopBar(
                 // their mascot pill.
                 if (running || needsYou) {
                     RunStatusPill(running = running, needsYou = needsYou)
-                }
-                if (agentPresetLabel != null) {
-                    MetaChip(label = agentPresetLabel, onClick = { haptics.tap(); onOpenPresets() })
                 }
                 if (teamAvailable) {
                     AgentTeamTag(onClick = { haptics.tap(); onOpenTeam() })

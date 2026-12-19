@@ -330,14 +330,6 @@ fun DetailsPanel(
             shape = if (docked) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp),
         ) {
             Row(Modifier.fillMaxSize()) {
-                    // The rule on the chat side of the panel, drawn as a 1dp bar so it can sit on the
-                    // rounded edge without a border on the other three sides.
-                    Box(
-                        Modifier
-                            .fillMaxHeight()
-                            .width(1.dp)
-                            .background(colors.outline),
-                    )
                     Column(
                         Modifier
                             .fillMaxHeight()

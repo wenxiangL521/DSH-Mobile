@@ -705,22 +705,22 @@ fun SessionDrawer(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(scheme.surfaceContainerLow)
+                .clip(RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp))
+                .background(scheme.surfaceContainer)
                 .safeDrawingPadding()
                 .padding(horizontal = 16.dp)
                 // Kept, state and all, but not drawn while the opened card has the drawer.
                 .notPlacedWhen(needsYouExpanded),
         ) {
-            // ---- Wordmark, harness status, settings ------------------------------------------------
-            // Always pinned. The gear keeps its place at any pane width and text size; the wordmark and the
-            // pill give way to it (DrawerBrandRow).
+            // ---- Wordmark -------------------------------------------------------------------------
+            // The harness and Settings live once, in the foot; the top is the mark alone.
             DrawerBrandRow(
                 hostName = hostName,
                 phase = connection.phase,
-                onPill = if (features.settings) ({ hapticsTap(); onOpenSettings() }) else null,
-                onSettings = if (features.settings) onOpenSettings else null,
+                onPill = null,
+                onSettings = null,
                 pinControl = pinControl,
-                // A drawer on its side has no height to spare: the gear is the row.
+                showHarness = false,
                 modifier = Modifier.padding(top = if (shortDrawer) 0.dp else 8.dp),
             )
             DrawerQuickActions(
@@ -1063,55 +1063,7 @@ fun SessionDrawer(
                 M3ToastHost(toast, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth())
             }
 
-            // ---- Tools: management destinations, kept out of the More menu ----------------------
-            val toolsShape = RoundedCornerShape(22.dp)
-            Surface(
-                shape = toolsShape,
-                color = scheme.surfaceBright,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .clip(toolsShape)
-                        .clickable {
-                            toolsOpen = !toolsOpen
-                        }
-                        .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Box(
-                        Modifier.size(36.dp).clip(CircleShape).background(scheme.surfaceContainerHighest),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            FeatherIcons.Tool,
-                            contentDescription = null,
-                            tint = scheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    Text(
-                        stringResource(Res.string.chat_context_tools),
-                        style = typography.titleSmallEmphasized,
-                        color = scheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Box(
-                        Modifier.size(32.dp).clip(CircleShape).background(scheme.surfaceContainerHighest),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            DsIcons.KeyboardArrowDown,
-                            contentDescription = null,
-                            tint = scheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = if (toolsOpen) 180f else 0f },
-                        )
-                    }
-                }
-            }
+            // ---- Tools: shown by the foot's tool button -------------------------------------------
             if (toolsOpen) {
                 Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     DrawerToolRow(
@@ -1180,7 +1132,8 @@ fun SessionDrawer(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(scheme.surfaceContainerLow)
+                    .clip(RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp))
+                    .background(scheme.surfaceContainer)
                     .safeDrawingPadding()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {

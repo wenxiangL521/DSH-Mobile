@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -213,6 +214,8 @@ fun DrawerBrandRow(
     onSettings: (() -> Unit)?,
     modifier: Modifier = Modifier,
     pinControl: (@Composable () -> Unit)? = null,
+    /** False draws the wordmark alone: the drawer's status row already names the harness. */
+    showHarness: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
@@ -223,7 +226,7 @@ fun DrawerBrandRow(
     val wordmarkStart = 2.dp
     val gap = 4.dp
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val showWordmark = remember(maxWidth, label, onPill != null, onSettings != null, pinControl != null, density.density, density.fontScale, measurer) {
+        val showWordmark = if (!showHarness) true else remember(maxWidth, label, onPill != null, onSettings != null, pinControl != null, density.density, density.fontScale, measurer) {
             fun widthOf(text: String, style: TextStyle): Dp = with(density) {
                 measurer.measure(text, style, softWrap = false, maxLines = 1).size.width.toDp()
             }
@@ -257,8 +260,12 @@ fun DrawerBrandRow(
                     )
                 }
                 // The pill is pushed to the end of what is left and shrinks to it.
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                    HarnessPill(name = hostName, phase = phase, onClick = onPill)
+                if (showHarness) {
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                        HarnessPill(name = hostName, phase = phase, onClick = onPill)
+                    }
+                } else {
+                    Spacer(Modifier.weight(1f))
                 }
             }
             pinControl?.invoke()

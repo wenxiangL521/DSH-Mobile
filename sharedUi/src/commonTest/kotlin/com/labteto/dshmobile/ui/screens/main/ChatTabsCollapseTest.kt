@@ -111,16 +111,15 @@ class ChatTabsCollapseTest {
     @Test
     fun `the status row is left out when nothing applies`() {
         assertFalse(
-            hasStatusRow(running = false, needsYou = false, agentPresetLabel = null, teamAvailable = false, subagentCount = 0),
+            hasStatusRow(running = false, needsYou = false, teamAvailable = false, subagentCount = 0),
         )
     }
 
     @Test
     fun `each item that has something to say brings the status row back`() {
-        assertTrue(hasStatusRow(running = true, needsYou = false, agentPresetLabel = null, teamAvailable = false, subagentCount = 0))
-        assertTrue(hasStatusRow(running = false, needsYou = true, agentPresetLabel = null, teamAvailable = false, subagentCount = 0))
-        assertTrue(hasStatusRow(running = false, needsYou = false, agentPresetLabel = "Standard", teamAvailable = false, subagentCount = 0))
-        assertTrue(hasStatusRow(running = false, needsYou = false, agentPresetLabel = null, teamAvailable = true, subagentCount = 0))
-        assertTrue(hasStatusRow(running = false, needsYou = false, agentPresetLabel = null, teamAvailable = false, subagentCount = 2))
+        assertTrue(hasStatusRow(running = true, needsYou = false, teamAvailable = false, subagentCount = 0))
+        assertTrue(hasStatusRow(running = false, needsYou = true, teamAvailable = false, subagentCount = 0))
+        assertTrue(hasStatusRow(running = false, needsYou = false, teamAvailable = true, subagentCount = 0))
+        assertTrue(hasStatusRow(running = false, needsYou = false, teamAvailable = false, subagentCount = 2))
     }
 }

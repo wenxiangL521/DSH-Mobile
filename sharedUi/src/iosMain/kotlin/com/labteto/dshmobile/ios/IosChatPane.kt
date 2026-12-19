@@ -345,7 +345,6 @@ internal fun IosChatPane(
                 title = title,
                 running = running,
                 models = models,
-                agentPresetLabel = null,
                 subagentCount = 0,
                 detailsOpen = false,
                 tab = ChatTab.Chat,

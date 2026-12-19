@@ -49,7 +49,6 @@ class ChatTopBarTest {
         running: Boolean = false,
         needsYou: Boolean = false,
         subagents: Int = 0,
-        preset: String? = null,
         showTabs: Boolean = false,
         tabsVisible: Boolean = true,
         sessionOpen: Boolean = true,
@@ -62,7 +61,6 @@ class ChatTopBarTest {
                     title = title,
                     running = running,
                     models = models,
-                    agentPresetLabel = preset,
                     subagentCount = subagents,
                     detailsOpen = false,
                     tab = ChatTab.Chat,
@@ -113,10 +111,10 @@ class ChatTopBarTest {
     }
 
     @Test
-    fun anAgentPresetAddsTheStatusRow() {
-        bar(preset = "Standard")
+    fun aPresetAloneDoesNotAddAStatusRow() {
+        bar()
 
-        compose.onNodeWithTag("bar").assertHeightIsAtLeast(barOnly + 48.dp)
+        compose.onNodeWithTag("bar").assertHeightIsEqualTo(barOnly)
     }
 
     // ----- the view tabs -----
@@ -130,7 +128,6 @@ class ChatTopBarTest {
                     title = "Fix the login crash",
                     running = false,
                     models = models,
-                    agentPresetLabel = null,
                     subagentCount = 0,
                     detailsOpen = false,
                     tab = ChatTab.Chat,
