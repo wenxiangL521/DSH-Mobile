@@ -21,6 +21,7 @@ import com.labteto.dshmobile.ui.screens.main.DrawerProjects
 import com.labteto.dshmobile.ui.screens.main.SessionDrawerDialogs
 import com.labteto.dshmobile.ui.screens.main.SheetRow
 import com.labteto.dshmobile.ui.screens.main.WorkspaceListExtras
+import com.labteto.dshmobile.ui.screens.runtime.ProjectStart
 import com.labteto.dshmobile.ui.screens.runtime.ProjectStarters
 import com.labteto.dshmobile.ui.screens.runtime.ProjectsViewModel
 import com.labteto.dshmobile.ui.screens.runtime.rememberProjectStarters
@@ -44,10 +45,12 @@ fun rememberDrawerProjects(dialogs: SessionDrawerDialogs, onClose: () -> Unit): 
         open = true,
         onStarted = {
             dialogs.newSession = false
+            dialogs.newWorkspace = false
             projectJobShown = true
         },
         onCreated = {
             dialogs.newSession = false
+            dialogs.newWorkspace = false
             onClose()
         },
     )
@@ -86,6 +89,9 @@ fun rememberDrawerProjects(dialogs: SessionDrawerDialogs, onClose: () -> Unit): 
     return if (onBuiltInHarness) {
         DrawerProjects(
             onOpen = { projectsPageOpen = true },
+            pickFolderLabel = stringResource(R.string.projects_import_folder),
+            pickFolderHint = stringResource(R.string.projects_import_folder_hint),
+            onPickFolder = { projectStarters.request(ProjectStart.FOLDER) },
             newSessionRows = {
                 ProjectStartRows(
                     starters = projectStarters,

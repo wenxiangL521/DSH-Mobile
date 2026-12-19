@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +41,14 @@ import com.labteto.dshmobile.ui.components.DsIcons
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.OutlinedTextFieldDefaults
 
 /**
  * What a platform adds to the workspace list while it is open: actions at the end of each row, and the
@@ -85,30 +94,76 @@ internal fun NewSessionDialog(
 }
 
 @Composable
-internal fun NewWorkspaceDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit) {
+internal fun NewWorkspaceDialog(
+    onDismiss: () -> Unit,
+    onCreate: (String) -> Unit,
+    /** A platform folder picker (Android SAF): its label, a hint, and the action. Null hides it. */
+    folderLabel: String? = null,
+    folderHint: String? = null,
+    onPickFolder: (() -> Unit)? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
     var pathText by remember { mutableStateOf("") }
-    PickerDialog(title = stringResource(Res.string.chatlist_new_workspace), onDismiss = onDismiss) {
+    PickerDialog(
+        title = stringResource(Res.string.chatlist_new_workspace),
+        onDismiss = onDismiss,
+        showClose = false,
+    ) {
+        if (onPickFolder != null && folderLabel != null) {
+            FilledTonalButton(
+                onClick = onPickFolder,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                shape = RoundedCornerShape(22.dp),
+            ) {
+                Icon(DsIcons.FolderOpen, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(folderLabel, style = MaterialTheme.typography.titleSmall)
+            }
+            if (folderHint != null) {
+                Text(
+                    folderHint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+        }
         OutlinedTextField(
             value = pathText,
             onValueChange = { pathText = it },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
+            shape = RoundedCornerShape(22.dp),
             placeholder = {
                 Text(
                     stringResource(Res.string.chatlist_workspace_path),
                     style = MaterialTheme.typography.bodyLarge,
                 )
             },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = scheme.surfaceBright,
+                unfocusedContainerColor = scheme.surfaceBright,
+                focusedBorderColor = scheme.primary,
+                unfocusedBorderColor = scheme.outlineVariant.copy(alpha = 0.55f),
+            ),
         )
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             TextButton(onClick = onDismiss) {
                 Text(stringResource(Res.string.common_cancel))
             }
-            TextButton(
+            Spacer(Modifier.width(4.dp))
+            FilledTonalButton(
                 onClick = { onCreate(pathText.trim()) },
                 enabled = pathText.isNotBlank(),
+                shape = RoundedCornerShape(22.dp),
+                modifier = Modifier.heightIn(min = 40.dp),
             ) {
-                Text(stringResource(Res.string.common_save))
+                Text(stringResource(Res.string.common_save), style = MaterialTheme.typography.titleSmall)
             }
         }
     }

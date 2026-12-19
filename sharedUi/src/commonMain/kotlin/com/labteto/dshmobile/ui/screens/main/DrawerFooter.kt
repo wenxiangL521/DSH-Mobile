@@ -3,6 +3,7 @@ package com.labteto.dshmobile.ui.screens.main
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,6 +24,12 @@ import com.labteto.dshmobile.shared.resources.chat_composer_send
 import com.labteto.dshmobile.shared.resources.ink_chat_start_task
 import com.labteto.dshmobile.ui.components.DsIcons
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.clip
 
 /**
  * The bottom bar: a task starts from here, on this harness. [compact] (a drawer too short for the whole
@@ -30,32 +37,47 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 internal fun StartTaskBar(hostName: String, onClick: () -> Unit, compact: Boolean = false) {
-    Button(
+    val scheme = MaterialTheme.colorScheme
+    Surface(
         onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = if (compact) 48.dp else 56.dp),
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-        ),
-        contentPadding = PaddingValues(start = 16.dp, end = 12.dp),
+        color = scheme.surfaceBright,
+        contentColor = scheme.onSurface,
     ) {
-        Icon(DsIcons.Add, contentDescription = null, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(
-            stringResource(Res.string.ink_chat_start_task, hostName),
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(8.dp))
-        Icon(
-            DsIcons.ArrowUpward,
-            contentDescription = stringResource(Res.string.chat_composer_send),
-            modifier = Modifier.size(22.dp),
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = if (compact) 48.dp else 56.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+        ) {
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).background(scheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    DsIcons.Add,
+                    contentDescription = null,
+                    tint = scheme.onPrimaryContainer,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Text(
+                stringResource(Res.string.ink_chat_start_task, hostName),
+                style = MaterialTheme.typography.titleSmall,
+                color = scheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                DsIcons.ArrowUpward,
+                contentDescription = stringResource(Res.string.chat_composer_send),
+                tint = scheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }

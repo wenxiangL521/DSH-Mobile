@@ -182,6 +182,10 @@ class DrawerProjects(
      * dialog, so whatever it remembers lives as long as the list; [onDismiss] closes the list.
      */
     val workspaceExtras: @Composable (onDismiss: () -> Unit) -> WorkspaceListExtras,
+    /** The Android system folder picker offered by the New project dialog. */
+    val pickFolderLabel: String,
+    val pickFolderHint: String?,
+    val onPickFolder: () -> Unit,
 )
 
 /** A platform's Desktop entry in the Tools section: the label and the action that opens the viewer. */
@@ -1017,7 +1021,9 @@ fun SessionDrawer(
                         item(key = "empty") {
                             DrawerEmptyState(
                                 stringResource(if (filter == DrawerFilter.All) Res.string.chatlist_empty else Res.string.chatlist_search_empty),
-                                modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+                                modifier = Modifier
+                                    .fillParentMaxHeight(0.55f)
+                                    .padding(top = 12.dp, bottom = 4.dp),
                             )
                         }
                     }
@@ -1060,7 +1066,7 @@ fun SessionDrawer(
             }
 
             // ---- Tools: management destinations, kept out of the More menu ----------------------
-            val toolsShape = RoundedCornerShape(16.dp)
+            val toolsShape = RoundedCornerShape(22.dp)
             Surface(
                 shape = toolsShape,
                 color = scheme.surfaceBright,
@@ -1078,6 +1084,17 @@ fun SessionDrawer(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    Box(
+                        Modifier.size(36.dp).clip(CircleShape).background(scheme.surfaceContainerHighest),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            FeatherIcons.Tool,
+                            contentDescription = null,
+                            tint = scheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                     Text(
                         stringResource(Res.string.chat_context_tools),
                         style = typography.titleSmallEmphasized,
@@ -1199,6 +1216,14 @@ fun SessionDrawer(
                     dialogs.newWorkspace = false
                 }
             },
+            folderLabel = projects?.pickFolderLabel,
+            folderHint = projects?.pickFolderHint,
+            onPickFolder = projects?.let { p ->
+                {
+                    dialogs.newWorkspace = false
+                    p.onPickFolder()
+                }
+            },
         )
     }
 
@@ -1226,7 +1251,7 @@ private fun DrawerToolRow(
     tone: DrawerToolTone = DrawerToolTone.Primary,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(22.dp)
     val (container, content) = when (tone) {
         DrawerToolTone.Primary -> scheme.primaryContainer to scheme.onPrimaryContainer
         DrawerToolTone.Secondary -> scheme.secondaryContainer to scheme.onSecondaryContainer
@@ -1302,16 +1327,28 @@ private fun DrawerToolRow(
 @Composable
 private fun DrawerEmptyState(text: String, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = scheme.surfaceBright,
+    Column(
         modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
+        Box(
+            Modifier.size(48.dp).clip(CircleShape).background(scheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                FeatherIcons.MessageSquare,
+                contentDescription = null,
+                tint = scheme.onPrimaryContainer,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        Spacer(Modifier.height(12.dp))
         Text(
             text,
             style = MaterialTheme.typography.bodyMedium,
             color = scheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
     }
 }

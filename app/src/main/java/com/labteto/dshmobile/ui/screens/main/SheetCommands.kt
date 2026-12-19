@@ -44,6 +44,13 @@ import com.labteto.dshmobile.core.wire.dto.CommandDescriptor
 import com.labteto.dshmobile.core.wire.dto.SkillEntry
 import com.labteto.dshmobile.ui.components.FeatherIcons
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 
 /** The two catalogs this sheet can show. */
 private enum class SheetCatalog(val key: String) {
@@ -95,21 +102,34 @@ internal fun CommandSheet(
                 SheetCatalog.Commands to "$commandsLabel (${filteredCommands.size})",
                 if (skills.isEmpty()) null else SheetCatalog.Skills to "$skillsLabel (${filteredSkills.size})",
             )
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                tabs.forEachIndexed { index, (catalog, label) ->
-                    SegmentedButton(
-                        selected = active == catalog,
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                tabs.forEach { (catalog, label) ->
+                    val selected = active == catalog
+                    Surface(
                         onClick = { tab = catalog },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = tabs.size),
-                        label = {
+                        modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                        shape = RoundedCornerShape(22.dp),
+                        color = if (selected) scheme.primaryContainer else scheme.surfaceBright,
+                        contentColor = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            if (selected) {
+                                Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                            }
                             Text(
                                 label,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.labelLarge,
+                                style = MaterialTheme.typography.titleSmall,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                             )
-                        },
-                    )
+                        }
+                    }
                 }
             }
 
@@ -142,23 +162,25 @@ internal fun CommandSheet(
                             )
                         }
                         else -> items(filteredCommands, key = { "c:" + it.name }) { command ->
-                            SheetRow(
-                                leading = { GlyphTile(FeatherIcons.Terminal) },
-                                title = command.line,
-                                subtitle = listOfNotNull(
-                                    localizedCommandLabel(command.name),
-                                    command.description.takeIf { it.isNotBlank() },
-                                ).joinToString(" · "),
-                                trailing = command.input?.hint,
-                                onClick = {
-                                    onDismiss()
-                                    if (command.input == null) {
-                                        onRunCommand(command.line)
-                                    } else {
-                                        onPrefillDraft(command.draftPrefix)
-                                    }
-                                },
-                            )
+                            CommandCard {
+                                SheetRow(
+                                    leading = { GlyphTile(FeatherIcons.Terminal) },
+                                    title = command.line,
+                                    subtitle = listOfNotNull(
+                                        localizedCommandLabel(command.name),
+                                        command.description.takeIf { it.isNotBlank() },
+                                    ).joinToString(" · "),
+                                    trailing = command.input?.hint,
+                                    onClick = {
+                                        onDismiss()
+                                        if (command.input == null) {
+                                            onRunCommand(command.line)
+                                        } else {
+                                            onPrefillDraft(command.draftPrefix)
+                                        }
+                                    },
+                                )
+                            }
                         }
                     }
 
@@ -166,20 +188,22 @@ internal fun CommandSheet(
                         item { SheetEmptyText(stringResource(R.string.command_popup_no_matches)) }
                     } else {
                         items(filteredSkills, key = { "s:" + it.name }) { skill ->
-                            SheetRow(
-                                leading = { GlyphTile(FeatherIcons.Zap) },
-                                title = "/${skill.name}",
-                                subtitle = skill.description.ifBlank { null },
-                                trailing = if (!skill.modelInvocable) {
-                                    stringResource(R.string.skills_user_only)
-                                } else {
-                                    null
-                                },
-                                onClick = {
-                                    onDismiss()
-                                    onPrefillDraft("/${skill.name} ")
-                                },
-                            )
+                            CommandCard {
+                                SheetRow(
+                                    leading = { GlyphTile(FeatherIcons.Zap) },
+                                    title = "/${skill.name}",
+                                    subtitle = skill.description.ifBlank { null },
+                                    trailing = if (!skill.modelInvocable) {
+                                        stringResource(R.string.skills_user_only)
+                                    } else {
+                                        null
+                                    },
+                                    onClick = {
+                                        onDismiss()
+                                        onPrefillDraft("/${skill.name} ")
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -196,7 +220,7 @@ internal fun CommandSheet(
                         onAttach()
                     },
                     enabled = canAttach,
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.size(40.dp),
                 ) {
                     Icon(
                         Icons.Filled.Image,
@@ -209,7 +233,7 @@ internal fun CommandSheet(
                         onAttachFile()
                     },
                     enabled = canAttach && fileAttachEnabled,
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.size(40.dp),
                 ) {
                     Icon(
                         Icons.Filled.AttachFile,
@@ -221,14 +245,24 @@ internal fun CommandSheet(
                     DELIVERY_QUEUE to stringResource(R.string.chat_composer_queue),
                     DELIVERY_STEER to stringResource(R.string.chat_composer_steer),
                 )
-                SingleChoiceSegmentedButtonRow {
-                    modeOptions.forEachIndexed { index, (key, label) ->
-                        SegmentedButton(
-                            selected = (if (mode == DELIVERY_STEER) DELIVERY_STEER else DELIVERY_QUEUE) == key,
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val activeMode = if (mode == DELIVERY_STEER) DELIVERY_STEER else DELIVERY_QUEUE
+                    modeOptions.forEach { (key, label) ->
+                        val selected = activeMode == key
+                        Surface(
                             onClick = { onModeChange(key) },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = modeOptions.size),
-                            label = { Text(label, maxLines = 1) },
-                        )
+                            modifier = Modifier.heightIn(min = 40.dp),
+                            shape = CircleShape,
+                            color = if (selected) scheme.primaryContainer else scheme.surfaceBright,
+                            contentColor = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                        ) {
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -267,6 +301,16 @@ internal fun CommandSheet(
     }
 }
 
+/** One command or skill as a white SmartSidebar card. */
+@Composable
+private fun CommandCard(content: @Composable () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceBright,
+    ) { content() }
+}
+
 /** A one-line "there is nothing here, and why" note, in the sheet's quiet register. */
 @Composable
 private fun SheetEmptyText(text: String) {
@@ -282,16 +326,17 @@ private fun SheetEmptyText(text: String) {
 @Composable
 internal fun GlyphTile(icon: androidx.compose.ui.graphics.vector.ImageVector) {
     Surface(
-        modifier = Modifier.size(32.dp),
-        shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        modifier = Modifier.size(40.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 icon,
                 contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         }
     }
