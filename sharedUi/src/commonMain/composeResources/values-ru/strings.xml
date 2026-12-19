@@ -210,6 +210,7 @@
     <string name="chatlist_archived">В архиве</string>
     <string name="chatlist_archived_none">В архиве пока пусто</string>
     <string name="chatlist_drag_to_open">Потяните дальше или быстро смахните, чтобы открыть</string>
+    <string name="chatlist_all_conversations">Все чаты</string>
     <string name="chatlist_empty">Сеансов пока нет</string>
     <string name="chatlist_group_other">Другие</string>
     <string name="chatlist_hide">Скрыть чаты</string>

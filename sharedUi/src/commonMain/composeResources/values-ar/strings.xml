@@ -210,6 +210,7 @@
     <string name="chatlist_archived">المؤرشفة</string>
     <string name="chatlist_archived_none">لا شيء مؤرشف بعد</string>
     <string name="chatlist_drag_to_open">اسحب أكثر أو مرّر بسرعة للفتح</string>
+    <string name="chatlist_all_conversations">كل المحادثات</string>
     <string name="chatlist_empty">لا توجد جلسات بعد</string>
     <string name="chatlist_group_other">أخرى</string>
     <string name="chatlist_hide">إخفاء المحادثات</string>

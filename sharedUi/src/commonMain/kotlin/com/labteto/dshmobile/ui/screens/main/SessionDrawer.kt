@@ -109,6 +109,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import com.labteto.dshmobile.shared.resources.chatlist_all_conversations
+import com.labteto.dshmobile.shared.resources.connect_mode_loopback
 
 /**
  * Base nonblank prefix and Show more step for a compact workspace in the project view.
@@ -607,29 +609,16 @@ fun SessionDrawer(
         // The title is never cut: in a narrow pane it steps down a size, then the order moves into the
         // More menu, then the actions move under the title (DrawerTitleRow).
         DrawerTitleRow(
-            title = stringResource(Res.string.ink_chat_sessions),
+            title = stringResource(Res.string.chatlist_all_conversations),
             subtitle = listOfNotNull(
                 workspacePath?.takeIf { it.isNotBlank() }?.let { technicalDisplay(it) },
                 modelLabel,
             ).joinToString(" · "),
-            actionCount = 3,
-            foldedActionCount = 2,
+            actionCount = 2,
+            foldedActionCount = 1,
+            compactTitle = true,
         ) { sortFolded ->
             val pickSort: (String) -> Unit = { next -> scope.launch { prefs.setSessionSort(next) } }
-            ExpressiveTonalIconButton(
-                onClick = {
-                    searchOpen = !searchOpen
-                    if (!searchOpen) query = ""
-                },
-                containerColor = if (searchOpen) scheme.primaryContainer else scheme.surfaceContainerHighest,
-                contentColor = if (searchOpen) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
-            ) {
-                Icon(
-                    FeatherIcons.Search,
-                    contentDescription = stringResource(Res.string.common_search),
-                    tint = if (searchOpen) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
-                )
-            }
             if (!sortFolded) SortButton(sort, pickSort)
             MoreMenu(
                 onNewSession = { dialogs.newSession = true },
@@ -659,9 +648,13 @@ fun SessionDrawer(
         DrawerSearch(
             open = searchOpen,
             query = query,
-            onQueryChange = { query = it },
+            onQueryChange = {
+                query = it
+                if (it.isNotEmpty()) searchOpen = true
+            },
             focusTick = searchFocusTick,
             contentSearchAvailable = contentSearchAvailable,
+            alwaysShow = true,
         )
     }
 
@@ -729,6 +722,11 @@ fun SessionDrawer(
                 pinControl = pinControl,
                 // A drawer on its side has no height to spare: the gear is the row.
                 modifier = Modifier.padding(top = if (shortDrawer) 0.dp else 8.dp),
+            )
+            DrawerQuickActions(
+                onNewSession = { dialogs.newSession = true },
+                onNewWorkspace = { dialogs.newWorkspace = true },
+                modifier = Modifier.padding(top = if (shortDrawer) 4.dp else 8.dp),
             )
 
             // ---- Title, quick filters, the one session that needs a person, search --------------------
@@ -1165,11 +1163,12 @@ fun SessionDrawer(
                 }
             }
 
-            // ---- Start a task ---------------------------------------------------------------------
-            StartTaskBar(
-                hostName = hostName,
-                onClick = { hapticsTap(); dialogs.newSession = true },
-                compact = shortDrawer,
+            // ---- Harness status, Tools and Settings ------------------------------------------------
+            DrawerStatusFooter(
+                hostLabel = if (connection.host?.isLoopback == true) stringResource(Res.string.connect_mode_loopback) else hostName,
+                phase = connection.phase,
+                onOpenTools = { toolsOpen = !toolsOpen },
+                onOpenSettings = if (features.settings) onOpenSettings else null,
             )
             Spacer(Modifier.height(if (shortDrawer) 4.dp else 8.dp))
         }

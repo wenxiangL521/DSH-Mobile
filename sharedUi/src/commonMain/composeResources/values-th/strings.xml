@@ -210,6 +210,7 @@
     <string name="chatlist_archived">เก็บถาวรแล้ว</string>
     <string name="chatlist_archived_none">ยังไม่มีอะไรในที่เก็บถาวร</string>
     <string name="chatlist_drag_to_open">ลากให้ไกลขึ้นหรือปัดเร็วเพื่อเปิด</string>
+    <string name="chatlist_all_conversations">แชททั้งหมด</string>
     <string name="chatlist_empty">ยังไม่มีเซสชัน</string>
     <string name="chatlist_group_other">อื่น ๆ</string>
     <string name="chatlist_hide">ซ่อนรายการแชท</string>

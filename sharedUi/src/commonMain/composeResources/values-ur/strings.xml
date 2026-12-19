@@ -210,6 +210,7 @@
     <string name="chatlist_archived">آرکائیو شدہ</string>
     <string name="chatlist_archived_none">ابھی کچھ آرکائیو نہیں ہوا</string>
     <string name="chatlist_drag_to_open">مزید کھینچیں یا تیزی سے سوائپ کر کے کھولیں</string>
+    <string name="chatlist_all_conversations">تمام گفتگو</string>
     <string name="chatlist_empty">ابھی کوئی سیشن نہیں</string>
     <string name="chatlist_group_other">دیگر</string>
     <string name="chatlist_hide">چیٹس چھپائیں</string>

@@ -210,6 +210,7 @@
     <string name="chatlist_archived">Archived</string>
     <string name="chatlist_archived_none">Nothing archived yet</string>
     <string name="chatlist_drag_to_open">Drag farther or fling to open</string>
+    <string name="chatlist_all_conversations">All chats</string>
     <string name="chatlist_empty">No sessions yet</string>
     <string name="chatlist_group_other">Other</string>
     <string name="chatlist_hide">Hide chats</string>

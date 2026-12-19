@@ -210,6 +210,7 @@
     <string name="chatlist_archived">已归档</string>
     <string name="chatlist_archived_none">还没有归档的内容</string>
     <string name="chatlist_drag_to_open">继续拖动或快速滑动以打开</string>
+    <string name="chatlist_all_conversations">全部对话</string>
     <string name="chatlist_empty">暂无会话</string>
     <string name="chatlist_group_other">其他</string>
     <string name="chatlist_hide">隐藏会话列表</string>

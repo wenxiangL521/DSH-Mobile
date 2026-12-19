@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -202,12 +203,13 @@ fun DrawerTitleRow(
     subtitle: String,
     actionCount: Int,
     foldedActionCount: Int,
+    compactTitle: Boolean = false,
     actions: @Composable RowScope.(sortFolded: Boolean) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
-    val displayStyle = typography.headlineMediumEmphasized
-    val compactStyle = typography.titleLargeEmphasized
+    val displayStyle = if (compactTitle) typography.titleLargeEmphasized else typography.headlineMediumEmphasized
+    val compactStyle = if (compactTitle) typography.titleMedium else typography.titleLargeEmphasized
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -263,6 +265,49 @@ fun DrawerTitleRow(
                 }
                 actions(layout.sortFolded)
             }
+        }
+    }
+}
+
+/** The two primary things a person starts from the drawer, kept above the list instead of in a menu. */
+@Composable
+internal fun DrawerQuickActions(
+    onNewSession: () -> Unit,
+    onNewWorkspace: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Button(
+            onClick = onNewSession,
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+            shape = RoundedCornerShape(22.dp),
+        ) {
+            Icon(DsIcons.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                stringResource(Res.string.chatlist_new_session),
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        FilledTonalButton(
+            onClick = onNewWorkspace,
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+            shape = RoundedCornerShape(22.dp),
+        ) {
+            Icon(DsIcons.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                stringResource(Res.string.chatlist_new_workspace),
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -460,6 +505,7 @@ internal fun ColumnScope.DrawerSearch(
     onQueryChange: (String) -> Unit,
     focusTick: Int,
     contentSearchAvailable: Boolean,
+    alwaysShow: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val focus = remember { FocusRequester() }
@@ -474,7 +520,7 @@ internal fun ColumnScope.DrawerSearch(
             keyboard?.show()
         }
     }
-    AnimatedVisibility(visible = open) {
+    AnimatedVisibility(visible = open || alwaysShow) {
         Column(modifier = Modifier.padding(top = 8.dp)) {
             OutlinedTextField(
                 value = query,
